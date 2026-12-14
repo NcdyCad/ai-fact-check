@@ -1,0 +1,26 @@
+# ── 簽章：金鑰和密碼絕對不要進 git ──
+*.keystore
+*.jks
+android/keystore.properties
+
+# ── 本機環境 ──
+.venv/
+tools/
+android/local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ── 建置產物 ──
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+__pycache__/
+*.pyc
+
+# ── 成品（APK 放在 GitHub Release，不進 git）──
+成品/*.apk
+*.apk
+*.aab

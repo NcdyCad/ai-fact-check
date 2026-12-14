@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 判斷是不是用行動網路（下載影片畫面前提醒流量） -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 長影片在背景繼續處理：前景服務、通知列顯示進度、處理中不讓手機睡著 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- 讓 App 看得到手機上裝了哪些 AI App（設定頁標「未安裝」用） -->
+    <queries>
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.google.android.apps.bard" />
+        <package android:name="ai.perplexity.app.android" />
+        <package android:name="ai.x.grok" />
+        <package android:name="com.microsoft.copilot" />
+        <package android:name="com.deepseek.chat" />
+        <package android:name="com.android.vending" />
+    </queries>
+
+    <application
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:usesCleartextTraffic="true"
+        android:icon="@drawable/ic_app"
+        android:extractNativeLibs="true"
+        android:largeHeap="true"
+        android:theme="@style/AppTheme">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 分享網址或文字 -->
+            <intent-filter android:label="@string/share_label_link">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- 分享截圖／圖片 -->
+            <intent-filter android:label="@string/share_label_image">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- 在任何 App 選取文字後，選單裡的「AI 查證」 -->
+            <intent-filter android:label="@string/process_text_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".WorkService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- 第一次開 App 的介紹（新安裝才會自動出現；設定首頁可以再看一次）。
+             這兩頁可以換語言：自己處理語言變更，不讓系統重建畫面（重建會閃一下）。
+             換語言時系統送來的是 locale + layoutDirection + screenLayout，三個都要列 -->
+        <activity
+            android:name=".WelcomeActivity"
+            android:configChanges="locale|layoutDirection|screenLayout"
+            android:exported="false" />
+        <!-- 在 App 裡看截圖、影片畫面（轉螢幕不用重開，圖片自己重新放好） -->
+        <activity
+            android:name=".ImageActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|locale|layoutDirection"
+            android:exported="false"
+            android:theme="@style/ImageTheme" />
+        <activity
+            android:name=".SettingsActivity"
+            android:configChanges="locale|layoutDirection|screenLayout"
+            android:exported="false"
+            android:label="@string/settings" />
+        <!-- Android 12 以下：讓 AndroidX 記住使用者在 App 裡選的語言 -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

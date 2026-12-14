@@ -1,0 +1,14 @@
+<resources>
+    <color name="brand">#4F46E5</color>
+    <color name="brand_dark">#3730A3</color>
+    <color name="brand_light">#E0E7FF</color>
+    <color name="bg">#F5F6FB</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text_main">#1E1B2E</color>
+    <color name="text_sub">#6B6880</color>
+    <color name="outline">#DCDDE8</color>
+    <!-- 警告（AI 可能出錯）：琥珀色 -->
+    <color name="warn_bg">#FFF4E0</color>
+    <color name="warn_line">#F59E0B</color>
+    <color name="warn_text">#7C3A00</color>
+</resources>

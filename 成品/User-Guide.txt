@@ -1,0 +1,228 @@
+﻿AI Fact Check: User Guide (version 1.0)
+=======================================
+
+中文版：使用說明.txt
+
+[Files]
+  AI-Fact-Check.apk  → for Android phones (Android 7.0 or later, 64-bit; almost every phone from recent years)
+
+[Installing / updating]
+  Send the APK to your phone (a chat app, LocalSend or USB) and tap it to install.
+  If you see "Install unknown apps is not allowed", allow it once as shown on screen.
+  If an older version is installed ("影片轉文字 / Video to Text" 2.x, or the AI Fact Check 2.9.1 / 2.10 test
+  versions), just install over it. Your settings and downloaded models are kept.
+
+[Version 1.0]
+  - The first official release. The app used to be called "影片轉文字" (Video to Text); after the rename
+    to AI Fact Check, version numbers start again from 1.0
+  - Settings → "ℹ️ About": tap it to see the open-source licenses and the privacy note
+  - The app is now open source under the GPL-3.0 (see [Open-source components and license] at the end)
+
+[First launch]
+  - A short four-page intro: choose your language → what the app does → how to use it →
+    which AI app "Ask AI" should open, and whether to download a transcription model now. You can tap "Skip"
+  - The first time, you confirm that "AI can be wrong" (tap "I understand")
+  - To see it again: ⚙ Settings → "👋 Welcome tour" (without the language page)
+
+[What you can check]
+  - Videos: YouTube, Facebook, Instagram, TikTok, X, Bilibili… In the video, tap "Share" → "AI Fact Check"
+  - X (Twitter) posts: share or paste the link. The full text, images, quoted posts and Community Notes are read
+  - Links to news, articles, forums and public Facebook posts (including share/p links): the text, author,
+    date and images are extracted automatically
+  - Screenshots: saw a suspicious post, picture or chat message? Take a screenshot, tap "Share" →
+    "AI Fact Check / Ask AI about this"
+    (or tap "Screenshot" in the app to pick up to 10 images; you can add a question in the text box)
+    After a video or article is converted, you can still add images: tap "+ Image", or share images from
+    another app and choose "Add". The text is kept and the images go to the AI with it
+    ("Start over" checks only the new images)
+  - A piece of text: paste it, or select text in any app → "Fact-check with AI" in the menu
+  - For songs, landscape photos, memes and other things with nothing to check, the AI tells you what it is
+  * Posts in private groups, friends-only posts and pages that need a login can't be read; use a screenshot.
+    When a site blocks bots or needs a login, the app passes on only the link ("Link only") and lets the AI
+    try to open it
+
+[How to use it]
+  1. Sharing into the app starts automatically (or paste a link / text and tap "Start" at the bottom)
+     For long videos you can switch apps or turn off the screen. The notification shows the progress
+     (with a "Cancel" button), and you get another notification when it's done
+  2. When it's ready, the button at the bottom becomes "Ask Claude" (or the AI you chose).
+     Before tapping it, you can change how to ask ("Ask"):
+       🤖 Auto: not sure? Use this. The AI works out what kind of content it is and how strict to be
+       📰 News & facts: strict fact-check of each claim, with sources
+       💊 Health: checks for medical evidence; flags claims that could harm you, delay treatment or sell products
+       💰 Money: checks figures and ideas; warns about scams, "guaranteed returns" and paid promotion
+       📖 Stories: novels and dramas of any kind; no nitpicking the plot, only separates real background facts
+       📝 Key points: a summary that also marks doubtful claims
+       ✏️ Custom: write your own question (remembered); tap "💾 Save to my prompts" to keep it
+       📌 My prompts: prompts you saved (sent to the AI as-is, without the shared fact-checking rules)
+     The AI gives a verdict first (✅ true / ⚠️ partly true / ❌ false / ❓ can't verify), then goes claim by claim.
+     How many claims it checks depends on how much information there is: 3–5 for light content,
+     up to 10 for dense content; the rest are listed as "not checked in detail"
+  3. "Options" (on the main screen, change them any time):
+       🪶 Save usage: the AI won't search the web. Uses less, but accuracy drops
+       🔎 Search the fact-check database: needs a Google API key. Reports found are listed under the result
+          (they may be about something else; the AI judges). Turn it off for topics that obviously won't be there (faster)
+       💬 Reply for social media: the AI adds a short reply at the end that you can paste into comments.
+          Pick a tone (Friendly / Neutral / Light-hearted / Short and direct / Sharp and pointed),
+          or tap "＋ Custom" to write your own
+       🖼️ Also check video frames: see [Also check video frames] below (off by default)
+  4. Tap "Ask Claude" → the AI app opens with the content (a copy is also put on the clipboard)
+     If you chose "Right here, using your own API key", the answer appears in the app: long links are
+     shortened to "🔗site name", and "Copy reply" copies the social media reply
+  5. Top right of the result card: ↻ Process again (videos and web pages only), ✕ Clear.
+     To remove one of your images or an automatically picked video frame, tap the ✕ on its thumbnail
+
+[Also check video frames]
+  - After the video is converted to text, the app picks frames on the phone that look like charts, figures,
+    news info boxes or text slides (up to 4 by default). They appear in the image row of the result and go to
+    the AI with the timestamp and what the narrator said at that moment. The AI is asked to check the numbers,
+    data sources, axes and periods, and whether a photo is old or from another event
+  - No API key needed: the app picks the frames itself, so it works with ChatGPT, Gemini and other AI apps too
+  - Built-in Google ML Kit text recognition (Chinese and English) reads the words and numbers on screen first;
+    the text read is also given to the AI (it may contain errors). Recognition runs entirely on the phone,
+    frames are not uploaded, and nothing extra needs to be downloaded
+  - Off by default; turn it on in "Options" on the main screen. It downloads a silent copy of the video
+    (720p up to 20 minutes, lower quality for longer videos, nothing over 3 hours), so it uses more data:
+    Wi-Fi recommended. On mobile data, the status line reminds you
+  - You can turn it on after the text is ready: the frames for that item are fetched right away,
+    without converting the text again
+  - Max frames: ⚙ → Advanced settings → "Max video frames to pick" (2 / 4 / 6 / 8)
+  - Wrong picks: tap ✕ to remove them. Videos without charts or figures (cartoons, street interviews, food)
+    usually get no frames at all; that's normal
+
+[Viewing screenshots and video frames]
+  - Tap a thumbnail in the result to view it full screen in the app: pinch to zoom, drag, double-tap to
+    zoom in / reset, swipe left and right when there is more than one, tap once to hide the buttons
+
+[Sharing to AI apps]
+  - Images are sent within each app's limit per message: 20 for Claude, 10 for Gemini, ChatGPT and the
+    others. If there are too many, video frames are dropped first (your own images come first) and a
+    message tells you. Automatically picked frames don't count toward the 10 images of "+ Image"
+  - Gemini drops the text when it receives images: the app reminds you first. In Gemini, long-press the
+    message box → "Paste", then send (the full content is already copied). You can tick "Don't remind me again"
+  - In other apps, if the message box is empty, long-press and paste the same way
+  - Opening an AI app carries up to about 100,000 characters
+
+[Settings (⚙ at the top right)]
+  The first page has only the common settings:
+  - Where the AI answers:
+      Open the AI app (uses your own AI app account)
+      Right here in this app (uses your own API key; the service bills you directly)
+  - AI app: Claude, ChatGPT, Gemini, Perplexity, Grok, Copilot, DeepSeek, or choose each time
+  - AI service & model (shown only when the answer comes "right here"):
+      Claude, ChatGPT, Gemini, Groq, Perplexity, OpenRouter, Grok, DeepSeek,
+      or "Other (OpenAI-compatible)" with your own server URL (e.g. Ollama or LM Studio)
+      Type a model name or tap "Choose from list", then tap "Test connection"
+      Groq uses openai/gpt-oss-120b by default (can search the web)
+      If a Claude model declines a request, it is automatically retried on another Claude model
+      (server-side fallback)
+  - On-device models (tap to download, Wi-Fi recommended; you can pause and resume later;
+    the main screen also shows the download progress):
+      SenseVoice (about 239 MB): Chinese, English, Japanese, Korean, Cantonese; fast, with punctuation
+      1600+ languages (about 365 MB): for other languages; no punctuation, weaker than SenseVoice for Chinese
+      With both downloaded, the app tries SenseVoice first and switches to the multilingual model
+      if SenseVoice doesn't understand the language
+  - App language: follow the phone, or choose one of 12 languages (settings that only matter for one
+    language adjust automatically)
+  - 👋 Welcome tour, ℹ️ About (version, open-source licenses, privacy note)
+  * The switches for the social media reply, Save usage, the fact-check database and video frames are in
+    "Options" on the main screen
+
+  ⚙️ Advanced settings (everything used less often):
+  - AI reply language: same as the app, same as the content, or one of 12 languages
+  - Edit prompts: every way of asking, the shared rules, the Save-usage note and the social media reply text
+      Saved separately for each app language; clear the text or tap "Reset" to go back to the default
+      Below them, "My prompts" and "My reply tones": add, edit or delete
+  - Instruction card with images: off by default (instead you are reminded to paste the full text in the AI app;
+      when on, the card takes up one of the images and very long content is cut)
+  - Fact-check database (Google): off by default; needs a free Google API key (no credit card needed).
+      Tap "How to get one" in the dialog for step-by-step instructions (easier on a computer, about 5 minutes):
+      sign in to Google Cloud → create a project → enable "Fact Check Tools API" → ☰ → "APIs & Services" →
+      "Credentials" → "+ Create credentials" → "API key" → copy it back into the app
+      (restricting the key to this API is recommended)
+      It searches reports already published by fact-checkers worldwide (Taiwan FactCheck Center, MyGoPen,
+      AFP, Reuters…). If an AI API key is set, the AI first picks 2–3 key claims from the full text to search
+      for (this uses a tiny bit of your API credit); otherwise the title is used
+  - Read X posts via FxTwitter: on by default; when off, only X's official embed is used (text only, no images)
+  - Max video frames to pick: 2 / 4 / 6 / 8
+  - Transcription (only for videos without subtitles):
+      Auto (recommended): cloud if set up; otherwise, or if the cloud fails, on-device
+  - Cloud transcription service: Groq (free quota), OpenAI, or any OpenAI-compatible server
+      Groq key: tap "Get an API key" or "How to get one" next to the key field:
+      sign in with a Google account → Create API Key → any name → Submit →
+      copy the key that starts with gsk_ (shown only once) → paste it into "API key" (never share your key)
+      The same Groq key also works for "AI service & model" → Groq
+  - Transcribe even with subtitles; Simplified → Traditional Chinese (only in the Traditional Chinese interface)
+  - Update the download engine
+
+[Videos in different languages]
+  - Videos with subtitles: any language
+  - No subtitles, cloud transcription (Groq Whisper): about 100 languages, the most accurate
+  - No subtitles, on-device: SenseVoice for Chinese, English, Japanese, Korean and Cantonese;
+    other languages need the "1600+ languages" model
+    If you only have SenseVoice and it meets a language it doesn't know, the app suggests downloading
+    the multilingual model or setting up cloud transcription
+  - If a transcript is full of repeated words and looks like garbage, the app shortens it and adds a note
+    telling the AI not to trust it
+
+[Common questions]
+  - Suddenly everything fails: YouTube / Facebook changed something. ⚙ Settings → Advanced settings →
+    "Update the download engine" (the app also updates it automatically every 3 days)
+  - "Link only": the site blocks bots or needs a login, so the app can't read it. The AI can sometimes open
+    it; if not, use a screenshot
+  - "Groq free quota used up for now": wait a while and try again, or download an on-device model
+    (Auto mode switches by itself)
+  - "Not enough storage": downloading a model needs its size plus about 100 MB free
+  - Videos up to about 4 hours (Groq); on-device transcription has no length limit, it just takes longer
+  - No notification while working in the background: the first time, the app asks whether it may send
+    notifications. If you said no, turn them on in the phone's Settings → Apps → AI Fact Check → Notifications
+    (the work still finishes in the background)
+  - To process the same video again (e.g. after changing the transcription method): tap ↻ on the result card
+  - Very long content (e.g. a one- or two-hour audiobook):
+      Transcription: Groq handles up to about 4 hours (the free quota is roughly 2 hours of audio per hour);
+      on-device models have no limit but are slower
+      Asking the AI: opening an AI app carries up to about 100,000 characters; through the API, Gemini and
+      Claude both handle it. Groq's free plan has a small per-minute limit, so very long content gives
+      "content too long": switch to Gemini
+      Choose "📖 Stories" and turn off the fact-check database in "Options"
+  - "No speech was heard in this video": videos with only sound effects, music or text slides can't be
+    transcribed; the app attaches the post description instead
+  - API errors such as "wrong key", "out of credit" or "model not found": check ⚙ → AI service & model,
+    then tap "Test connection"
+  - Groq "Test connection" shows 404 / model_not_found: Groq retired the model. Tap "Model" →
+    "Choose from list" and pick another (the default is openai/gpt-oss-120b; the retired groq/compound is
+    replaced automatically)
+  - "Paste" says the clipboard only has the question this app copied for the AI: the clipboard still holds
+    what was last sent to the AI. Copy the link or text you want to check in another app first
+  - X posts can't be read: FxTwitter may be down. Turn it off in Advanced settings to use X's official
+    embed, or use a screenshot
+  - Fact-check database "Lookup failed": check the Google API key and that the Fact Check Tools API is
+    enabled. "No related fact-check reports found" is normal: no fact-checker has written about it yet
+  - The AI only helps you sort things out and check them; it is not always right. For anything important,
+    open the sources and check them yourself
+
+[Privacy]
+  - The app has no server of its own and collects nothing about you; API keys are stored only on the phone
+  - What you check is sent only to the services you use: the AI app or AI API you pick, cloud transcription
+    (the video's audio), FxTwitter (X links), Google Fact Check (a few key claims or the title) and the
+    websites you paste
+  - Google ML Kit text recognition runs on the phone and does not upload frames or text, but it sends usage
+    statistics (such as speed, errors, phone model and app version) to Google
+  - Downloading transcription models (Hugging Face) and updating the download engine (GitHub) connect to
+    those sites
+  - Full details: docs/PRIVACY.md on GitHub, or ⚙ → "ℹ️ About" in the app
+
+[Open-source components and license]
+  - AI Fact Check is free software under the GNU GPL-3.0 (or any later version): you may use, modify and
+    share it, but when you share it (modified or not) you must also provide the source code under the
+    same license
+  - Source code: https://github.com/NcdyCad/ai-fact-check
+  - Open-source components used:
+      Video download: youtubedl-android (GPL-3.0), yt-dlp (Unlicense), FFmpeg (GPL), Python (PSF)
+      X posts: FxTwitter (open-source service, MIT)
+      On-device transcription: sherpa-onnx (Apache-2.0), ONNX Runtime (MIT),
+                SenseVoice (Tongyi Lab, Alibaba Group / FunAudioLLM; FunASR Model Open Source License),
+                Omnilingual ASR (Meta, Apache-2.0)
+      Text in video frames: Google ML Kit (Google's ML Kit Terms of Service)
+      Chinese conversion: OpenCC (Apache-2.0)
+  - Full license texts: ⚙ → "ℹ️ About" in the app, or docs/THIRD_PARTY_NOTICES.md on GitHub

@@ -1,0 +1,381 @@
+package tw.v2t.app
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** 呼叫方式：Anthropic Messages、OpenAI Responses、Gemini、其他 OpenAI 相容（chat/completions） */
+enum class Kind { ANTHROPIC, OPENAI, GEMINI, CHAT }
+
+/**
+ * 可以用 API 直接在 App 裡回答的 AI 服務（使用者自己的 Key）。
+ * model 只是預設值，設定頁可以改或從清單挑；search = 這個服務能不能上網查。
+ */
+enum class Llm(val label: String, val kind: Kind, val base: String, val model: String, val keyUrl: String?,
+               val search: Boolean, val vision: Boolean) {
+    ANTHROPIC("Claude (Anthropic)", Kind.ANTHROPIC, "https://api.anthropic.com/v1", "claude-opus-5-5",
+        "https://console.anthropic.com/settings/keys", true, true),
+    OPENAI("ChatGPT (OpenAI)", Kind.OPENAI, "https://api.openai.com/v1", "gpt-5",
+        "https://platform.openai.com/api-keys", true, true),
+    GEMINI("Gemini (Google)", Kind.GEMINI, "https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash",
+        "https://aistudio.google.com/apikey", true, true),
+    // groq/compound 已在 2026/9/21 停用；改用 GPT-OSS 120B ＋ Groq 內建的 browser_search 上網查
+    GROQ("Groq", Kind.CHAT, "https://api.groq.com/openai/v1", "openai/gpt-oss-120b",
+        "https://console.groq.com/keys", true, false),
+    PERPLEXITY("Perplexity", Kind.CHAT, "https://api.perplexity.ai", "sonar-pro",
+        "https://www.perplexity.ai/account/api/keys", true, true),
+    OPENROUTER("OpenRouter", Kind.CHAT, "https://openrouter.ai/api/v1", "openrouter/auto",
+        "https://openrouter.ai/keys", true, true),
+    XAI("Grok (xAI)", Kind.CHAT, "https://api.x.ai/v1", "grok-4", "https://console.x.ai", false, true),
+    DEEPSEEK("DeepSeek", Kind.CHAT, "https://api.deepseek.com/v1", "deepseek-chat",
+        "https://platform.deepseek.com/api_keys", false, false),
+    CUSTOM("OpenAI-compatible", Kind.CHAT, "", "", null, false, true);
+
+    companion object {
+        fun of(name: String?) = entries.firstOrNull { it.name == name } ?: GEMINI
+
+        /** 服務商已經停用的模型：設定裡存的是這些的話，自動改用預設模型 */
+        val RETIRED = setOf("groq/compound", "groq/compound-mini", "qwen/qwen3-32b", "qwen/qwen3.6-27b",
+            "meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "moonshotai/kimi-k2-instruct-0905", "moonshotai/kimi-k2-instruct")
+    }
+}
+
+/** 一次 API 呼叫需要的設定（從偏好設定讀出來） */
+data class LlmCfg(val llm: Llm, val key: String, val model: String, val base: String, val search: Boolean)
+
+/** AI 的回答：正文、引用來源（標題, 網址）、實際用的模型、有沒有上網查 */
+data class Answer(val text: String, val sources: List<Pair<String, String>>, val model: String, val searched: Boolean)
+
+/** API 回的錯誤，message 是給使用者看的 */
+class ApiError(val code: Int, msg: String) : Exception(msg)
+
+/** ApiError.code：AI 拒答（安全機制） */
+const val REFUSED = -1
+
+object AiClient {
+
+    /** 目前的連線（按取消時直接斷線） */
+    @Volatile private var conn: HttpURLConnection? = null
+    @Volatile private var stopped = false
+
+    fun cancel() { stopped = true; runCatching { conn?.disconnect() } }
+
+    // ───── HTTP ─────
+
+    private fun http(method: String, url: String, headers: Map<String, String>, body: String?, timeoutSec: Int = 300): Pair<Int, String> {
+        if (stopped) throw InterruptedException()
+        val c = URL(url).openConnection() as HttpURLConnection
+        conn = c
+        try {
+            c.requestMethod = method
+            c.connectTimeout = 30_000; c.readTimeout = timeoutSec * 1000
+            c.setRequestProperty("Accept", "application/json")
+            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            if (body != null) {
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                c.outputStream.use { it.write(body.toByteArray()) }
+            }
+            val code = c.responseCode
+            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+            return code to text
+        } catch (e: Exception) {
+            if (stopped) throw InterruptedException()
+            throw e
+        } finally { conn = null; c.disconnect() }
+    }
+
+    private fun authHeaders(cfg: LlmCfg): Map<String, String> = when (cfg.llm.kind) {
+        Kind.ANTHROPIC -> mapOf("x-api-key" to cfg.key, "anthropic-version" to "2023-06-01")
+        Kind.GEMINI -> mapOf("x-goog-api-key" to cfg.key)
+        else -> if (cfg.key.isEmpty()) emptyMap() else mapOf("Authorization" to "Bearer ${cfg.key}")
+    }
+
+    /** 從錯誤回應裡挑出人看得懂的訊息 */
+    fun errorText(body: String): String {
+        val j = runCatching { JSONObject(body) }.getOrNull() ?: return body.take(300)
+        val e = j.opt("error")
+        return when (e) {
+            is JSONObject -> e.optString("message").ifEmpty { e.toString() }
+            is String -> e
+            else -> j.optString("message").ifEmpty { body.take(300) }
+        }.take(400)
+    }
+
+    // ───── 圖片：縮小成 JPEG 再用 base64 傳 ─────
+
+    data class Img(val mime: String, val b64: String)
+
+    fun encodeImage(f: File, maxSide: Int = 1568): Img? = runCatching {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.absolutePath, o)
+        var s = 1
+        while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= maxSide) s *= 2
+        var bmp = BitmapFactory.decodeFile(f.absolutePath, BitmapFactory.Options().apply { inSampleSize = s })!!
+        val big = maxOf(bmp.width, bmp.height)
+        if (big > maxSide) {
+            val r = maxSide.toFloat() / big
+            bmp = Bitmap.createScaledBitmap(bmp, (bmp.width * r).toInt(), (bmp.height * r).toInt(), true)
+        }
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        Img("image/jpeg", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
+    }.getOrNull()
+
+    // ───── 問問題 ─────
+
+    /** Claude 4.6 以後的模型用新版網路搜尋工具，更舊的用基本版 */
+    private fun claudeSearchTool(model: String): String =
+        if (Regex("claude-(3|instant|2)|claude-(sonnet|opus|haiku)-4-[015](\\b|-)|claude-(sonnet|opus)-4$").containsMatchIn(model))
+            "web_search_20250305" else "web_search_20260318"
+
+    /** 這些模型可以開伺服器端備援（被安全分類器拒答時自動改用其他模型） */
+    private val fallbackModels = setOf("claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5")
+
+    /**
+     * quick：小問題（例如挑關鍵說法），請模型少想一點、回短一點，比較快也比較省。
+     * 不支援這些參數的模型回 400 時，自動拿掉重試。
+     */
+    fun ask(cfg: LlmCfg, text: String, images: List<File>, quick: Boolean = false, log: (String) -> Unit): Answer {
+        stopped = false
+        val imgs = if (cfg.llm.vision || cfg.llm == Llm.CUSTOM) images.mapNotNull { encodeImage(it) } else emptyList()
+        if (images.isNotEmpty() && imgs.isEmpty()) log("⚠️ ${cfg.llm.label} 不支援看圖片，只送文字")
+        log("API：${cfg.llm.name} ${cfg.model}，上網查：${cfg.search}，圖片 ${imgs.size} 張，文字 ${text.length} 字")
+        return when (cfg.llm.kind) {
+            Kind.ANTHROPIC -> anthropic(cfg, text, imgs, quick, log)
+            Kind.OPENAI -> openai(cfg, text, imgs, quick, log)
+            Kind.GEMINI -> gemini(cfg, text, imgs, quick, log)
+            Kind.CHAT -> chat(cfg, text, imgs, quick, log)
+        }
+    }
+
+    private fun anthropic(cfg: LlmCfg, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
+        var quick = quick0
+        val content = JSONArray()
+        for (i in imgs) content.put(JSONObject().put("type", "image").put("source",
+            JSONObject().put("type", "base64").put("media_type", i.mime).put("data", i.b64)))
+        content.put(JSONObject().put("type", "text").put("text", text))
+        val messages = JSONArray().put(JSONObject().put("role", "user").put("content", content))
+        var tool = claudeSearchTool(cfg.model)
+        val out = StringBuilder()
+        val src = LinkedHashMap<String, String>()
+        var searched = false
+        var turns = 0
+        while (true) {
+            val body = JSONObject().put("model", cfg.model).put("max_tokens", if (quick) 2048 else 16000).put("messages", messages)
+            if (quick) body.put("output_config", JSONObject().put("effort", "low"))
+            if (cfg.search) body.put("tools", JSONArray().put(JSONObject().put("type", tool).put("name", "web_search").put("max_uses", 6)))
+            val h = HashMap(authHeaders(cfg))
+            if (cfg.model in fallbackModels) {
+                body.put("fallbacks", "default")
+                h["anthropic-beta"] = "server-side-fallback-2026-07-01"
+            }
+            val (code, resp) = http("POST", "${cfg.base}/messages", h, body.toString())
+            log("Claude 回應：HTTP $code，${resp.length} 字")
+            if (code == 400 && quick && (resp.contains("effort") || resp.contains("output_config"))) {
+                log("這個模型不支援 effort，改成一般方式"); quick = false; continue
+            }
+            if (code == 400 && cfg.search && tool != "web_search_20250305" && resp.contains("web_search")) {
+                log("改用基本版網路搜尋工具重試"); tool = "web_search_20250305"; continue
+            }
+            if (code !in 200..299) throw ApiError(code, errorText(resp))
+            val j = JSONObject(resp)
+            val blocks = j.optJSONArray("content") ?: JSONArray()
+            for (k in 0 until blocks.length()) {
+                val b = blocks.getJSONObject(k)
+                when (b.optString("type")) {
+                    "text" -> {
+                        out.append(b.optString("text"))
+                        val cites = b.optJSONArray("citations")
+                        if (cites != null) for (m in 0 until cites.length()) {
+                            val ci = cites.getJSONObject(m)
+                            val u = ci.optString("url")
+                            if (u.isNotEmpty()) src.putIfAbsent(u, ci.optString("title"))
+                        }
+                    }
+                    "server_tool_use" -> searched = true
+                }
+            }
+            val stop = j.optString("stop_reason")
+            log("stop_reason=$stop，模型 ${j.optString("model")}")
+            when (stop) {
+                // 搜尋太多次被暫停：把這次的內容原樣送回去讓它接著做
+                "pause_turn" -> if (++turns < 4) {
+                    messages.put(JSONObject().put("role", "assistant").put("content", blocks)); continue
+                }
+                "refusal" -> {
+                    val why = j.optJSONObject("stop_details")?.optString("explanation").orEmpty()
+                    if (out.isBlank()) throw ApiError(REFUSED, why)
+                }
+            }
+            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), searched)
+        }
+    }
+
+    private fun openai(cfg: LlmCfg, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
+        var quick = quick0
+        val content = JSONArray().put(JSONObject().put("type", "input_text").put("text", text))
+        for (i in imgs) content.put(JSONObject().put("type", "input_image").put("image_url", "data:${i.mime};base64,${i.b64}"))
+        var search = cfg.search
+        while (true) {
+            val body = JSONObject().put("model", cfg.model)
+                .put("input", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
+            if (search) body.put("tools", JSONArray().put(JSONObject().put("type", "web_search")))
+            if (quick) body.put("reasoning", JSONObject().put("effort", "low"))
+            val (code, resp) = http("POST", "${cfg.base}/responses", authHeaders(cfg), body.toString())
+            log("OpenAI 回應：HTTP $code，${resp.length} 字")
+            if (code == 400 && quick && resp.contains("reasoning")) { log("這個模型不支援 reasoning，改成一般方式"); quick = false; continue }
+            if (code == 400 && search && resp.contains("web_search")) { log("這個模型不能上網查，改成不查"); search = false; continue }
+            if (code !in 200..299) throw ApiError(code, errorText(resp))
+            val j = JSONObject(resp)
+            val out = StringBuilder()
+            val src = LinkedHashMap<String, String>()
+            var searched = false
+            val items = j.optJSONArray("output") ?: JSONArray()
+            for (k in 0 until items.length()) {
+                val it = items.getJSONObject(k)
+                when (it.optString("type")) {
+                    "web_search_call" -> searched = true
+                    "message" -> {
+                        val cs = it.optJSONArray("content") ?: continue
+                        for (m in 0 until cs.length()) {
+                            val c = cs.getJSONObject(m)
+                            if (c.optString("type") == "refusal") out.append(c.optString("refusal"))
+                            if (c.optString("type") != "output_text") continue
+                            out.append(c.optString("text"))
+                            val an = c.optJSONArray("annotations") ?: continue
+                            for (n in 0 until an.length()) {
+                                val a = an.getJSONObject(n)
+                                if (a.optString("type") == "url_citation") src.putIfAbsent(a.optString("url"), a.optString("title"))
+                            }
+                        }
+                    }
+                }
+            }
+            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), searched)
+        }
+    }
+
+    private fun gemini(cfg: LlmCfg, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
+        var quick = quick0
+        val parts = JSONArray()
+        for (i in imgs) parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", i.mime).put("data", i.b64)))
+        parts.put(JSONObject().put("text", text))
+        val model = cfg.model.removePrefix("models/")
+        var search = cfg.search
+        while (true) {
+            val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
+            if (search) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
+            // Flash 系列可以把思考關掉（Pro 不行，會回 400，就改成一般方式）
+            if (quick) body.put("generationConfig", JSONObject().put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
+            val (code, resp) = http("POST", "${cfg.base}/models/$model:generateContent", authHeaders(cfg), body.toString())
+            log("Gemini 回應：HTTP $code，${resp.length} 字")
+            if (code == 400 && quick && resp.contains("thinking", true)) { log("這個模型不能關掉思考，改成一般方式"); quick = false; continue }
+            if (code == 400 && search && resp.contains("google_search", true)) { log("這個模型不能上網查，改成不查"); search = false; continue }
+            if (code !in 200..299) throw ApiError(code, errorText(resp))
+            val j = JSONObject(resp)
+            val cand = j.optJSONArray("candidates")?.optJSONObject(0)
+            if (cand == null) {
+                val why = j.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
+                throw ApiError(REFUSED, why)
+            }
+            val out = StringBuilder()
+            val ps = cand.optJSONObject("content")?.optJSONArray("parts") ?: JSONArray()
+            for (k in 0 until ps.length()) {
+                val p = ps.getJSONObject(k)
+                if (!p.optBoolean("thought")) out.append(p.optString("text"))
+            }
+            val src = LinkedHashMap<String, String>()
+            val gm = cand.optJSONObject("groundingMetadata")
+            val chunks = gm?.optJSONArray("groundingChunks")
+            if (chunks != null) for (k in 0 until chunks.length()) {
+                val w = chunks.getJSONObject(k).optJSONObject("web") ?: continue
+                src.putIfAbsent(w.optString("uri"), w.optString("title"))
+            }
+            log("finishReason=${cand.optString("finishReason")}")
+            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("modelVersion", model), gm != null)
+        }
+    }
+
+    /** Groq 的 GPT-OSS 才有內建的 browser_search（其他 Groq 模型不能上網） */
+    private fun groqSearch(model: String) = model.startsWith("openai/gpt-oss")
+
+    private fun chat(cfg: LlmCfg, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
+        val content: Any = if (imgs.isEmpty()) text else JSONArray().apply {
+            put(JSONObject().put("type", "text").put("text", text))
+            for (i in imgs) put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:${i.mime};base64,${i.b64}")))
+        }
+        val groq = cfg.llm == Llm.GROQ
+        var search = cfg.search && (!groq || groqSearch(cfg.model))
+        var quick = quick0 && groq
+        var code: Int; var resp: String
+        while (true) {
+            val body = JSONObject().put("model", cfg.model)
+                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
+            if (search && cfg.llm == Llm.OPENROUTER) body.put("plugins", JSONArray().put(JSONObject().put("id", "web")))
+            if (search && groq) body.put("tools", JSONArray().put(JSONObject().put("type", "browser_search"))).put("tool_choice", "required")
+            if (quick) body.put("reasoning_effort", "low")
+            val r = http("POST", "${cfg.base.trimEnd('/')}/chat/completions", authHeaders(cfg), body.toString())
+            code = r.first; resp = r.second
+            log("${cfg.llm.label} 回應：HTTP $code，${resp.length} 字")
+            if (code == 400 && quick && resp.contains("reasoning")) { log("這個模型不支援 reasoning_effort，改成一般方式"); quick = false; continue }
+            if (code == 400 && search && groq && (resp.contains("browser_search") || resp.contains("tool"))) {
+                log("這個模型不能上網查，改成不查"); search = false; continue
+            }
+            break
+        }
+        if (code !in 200..299) throw ApiError(code, errorText(resp))
+        val j = JSONObject(resp)
+        val msg = j.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message") ?: throw ApiError(200, errorText(resp))
+        // 有些模型（DeepSeek R1、本地模型）會把思考過程包在 <think> 裡；Groq 上網查的引用標記【2†L6-L10】也拿掉
+        val out = msg.optString("content").replace(Regex("(?s)<think>.*?</think>"), "")
+            .replace(Regex("【[^】]*†[^】]*】"), "").trim()
+        val src = LinkedHashMap<String, String>()
+        j.optJSONArray("search_results")?.let { a ->
+            for (k in 0 until a.length()) a.optJSONObject(k)?.let { src.putIfAbsent(it.optString("url"), it.optString("title")) }
+        }
+        j.optJSONArray("citations")?.let { a -> for (k in 0 until a.length()) src.putIfAbsent(a.optString(k), "") }
+        msg.optJSONArray("annotations")?.let { a ->
+            for (k in 0 until a.length()) a.optJSONObject(k)?.optJSONObject("url_citation")?.let {
+                src.putIfAbsent(it.optString("url"), it.optString("title"))
+            }
+        }
+        src.remove("")
+        val searched = search && (cfg.llm == Llm.OPENROUTER || cfg.llm == Llm.PERPLEXITY || groq) || src.isNotEmpty()
+        return Answer(out, src.map { it.value to it.key }, j.optString("model", cfg.model), searched)
+    }
+
+    // ───── 模型清單 ─────
+
+    private val notChat = Regex("embed|tts|whisper|transcribe|dall-e|image|audio|realtime|moderation|davinci|babbage|" +
+        "search-preview|computer-use|guard|veo|imagen|aqa|lyria", RegexOption.IGNORE_CASE)
+
+    fun listModels(cfg: LlmCfg): List<String> {
+        stopped = false
+        val (url, field) = when (cfg.llm.kind) {
+            Kind.ANTHROPIC -> "${cfg.base}/models?limit=100" to "data"
+            Kind.GEMINI -> "${cfg.base}/models?pageSize=200" to "models"
+            else -> "${cfg.base.trimEnd('/')}/models" to "data"
+        }
+        val (code, resp) = http("GET", url, authHeaders(cfg), null, 30)
+        if (code !in 200..299) throw ApiError(code, errorText(resp))
+        val a = JSONObject(resp).optJSONArray(field) ?: JSONArray()
+        val out = ArrayList<String>()
+        for (k in 0 until a.length()) {
+            val m = a.getJSONObject(k)
+            if (cfg.llm.kind == Kind.GEMINI) {
+                val methods = m.optJSONArray("supportedGenerationMethods")?.toString().orEmpty()
+                if ("generateContent" !in methods) continue
+                out.add(m.optString("name").removePrefix("models/"))
+            } else out.add(m.optString("id"))
+        }
+        return out.filter { it.isNotEmpty() && !notChat.containsMatchIn(it) }.sorted()
+    }
+}

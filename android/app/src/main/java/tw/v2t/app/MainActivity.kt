@@ -1,0 +1,1992 @@
+package tw.v2t.app
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.method.LinkMovementMethod
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import android.text.style.URLSpan
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.RadioGroup
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.addCallback
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.NestedScrollView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.android.material.radiobutton.MaterialRadioButton
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.DateFormat
+import java.util.Date
+
+class MainActivity : AppCompatActivity() {
+
+    companion object {
+        /** 這次開 App 已經提示過「可以切到別的 App」 */
+        private var bgHinted = false
+        /** 舊版送給 Whisper 的提示句；現在不送了，只拿來辨認 Whisper 有沒有亂吐這句 */
+        const val ZH_PROMPT = "以下是繁體中文的影片內容，請使用繁體中文與標點符號。"
+        const val MAX_IMAGES = 10
+        /** 分享給 AI App 的文字上限（再長 Android 會傳不過去；AI App 通常也收不下） */
+        const val MAX_SHARE = 100_000
+        /** 提問卡每張最多幾行（1080 寬、約 3000 像素高，AI App 縮圖後還看得清楚） */
+        const val CARD_LINES = 46
+        const val UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+    }
+
+    /**
+     * 一筆要拿去問 AI 的內容。kind：video 影片、web 網頁／貼文、text 文字、image 截圖、link 只有網址。
+     * full 是實際送給 AI 的全文（不含提問），images 是圖片檔案路徑（截圖或貼文圖片）。
+     * fc 是事實查核資料庫找到的相關報告（顯示在畫面上用，一行一筆「機構：結論｜網址」）。
+     * shots 是轉好文字之後，使用者另外加進來的截圖張數（全文最後會註明）。
+     * fcAi 是要給 AI 看的查核報告（主畫面「選項」關掉事實查核時就不附）。
+     * frames 是 App 從影片自動挑出的畫面（放在 images 最前面；問 AI 時附上時間和旁白）。
+     */
+    data class Result(val kind: String, val title: String, val meta: String, val source: String, val body: String,
+                      val full: String, val desc: String = "", val images: List<String> = emptyList(), val noSpeech: Boolean = false,
+                      val fc: String = "", val shots: Int = 0, val fcAi: String = "", val frames: List<FrameGrab.Frame> = emptyList())
+
+    /** 直接顯示給使用者看的錯誤訊息 */
+    private class UserMsg(msg: String) : Exception(msg)
+    private class Cancelled : Exception()
+
+    private lateinit var url: TextInputEditText
+    private lateinit var urlLayout: TextInputLayout
+    private lateinit var status: TextView
+    private lateinit var go: MaterialButton
+    private lateinit var progress: LinearProgressIndicator
+    private lateinit var tips: MaterialCardView
+    private lateinit var resultCard: MaterialCardView
+    private lateinit var ansCard: MaterialCardView
+    private lateinit var scroll: NestedScrollView
+    private lateinit var scrim: View
+    private lateinit var modeChip: Chip
+    private lateinit var optsChip: Chip
+    private lateinit var budgetWarn: TextView
+    private lateinit var pick: MaterialButton
+    private val prefs by lazy { Core.prefs(this) }
+    @Volatile private var busy = false
+    private var asking = false   // 正在等 API 回答（不是在抓內容）
+    @Volatile private var cancelled = false
+    @Volatile private var asrConn: HttpURLConnection? = null   // 雲端聽寫上傳中：取消時直接中斷
+    private var result: Result? = null
+    private var answer: Answer? = null
+    private val procId = "job"
+    /** 讀網頁失敗的原因（給「只有網址」的說明用） */
+    private var webFail = ""
+    /** 目前結果是用哪段輸入做出來的（輸入沒改就不用再按一次開始） */
+    private var doneInput: String? = null
+    /** 畫面在前景（做完時不在前景才跳通知） */
+    private var resumed = false
+    /** 處理中切換了深色模式：等做完再重建畫面，不要中斷長影片 */
+    private var pendingRecreate = false
+    private var night = 0
+    /** 處理中按返回鍵：只把 App 收到背景，工作繼續 */
+    private val backWhileBusy by lazy { onBackPressedDispatcher.addCallback(this, false) { moveTaskToBack(true) } }
+    private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private val picker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_IMAGES)) { uris ->
+        if (uris.isNotEmpty()) {
+            val t = url.text.toString().trim()
+            // 已經有結果、輸入框也沒改成別的內容：截圖加到目前的內容，不要把轉好的文字清掉
+            val r = result
+            val attach = r != null && (r.kind == "image" || t.isEmpty() || t == doneInput)
+            loadImages(uris, if (TextTools.findUrl(t) == null) t else "", attach)
+        }
+    }
+
+    private fun ai() = Ai.of(prefs.getString("ai", null))
+    private fun useApi() = Cfg.useApi(prefs)
+    private fun budget() = prefs.getBoolean("budget", false)
+    /** 事實查核資料庫：有 Key 而且主畫面「選項」沒關掉 */
+    private fun fcOn() = fcKey().isNotEmpty() && prefs.getBoolean("fcOn", true)
+    /** 實際送給 AI 的整段文字：提問 + 內容（+ 查核報告）+ 結尾提醒 */
+    private fun askText(r: Result) = Prompt.wrap(this, prefs, r.full + framesText(r) +
+        if (fcOn() && r.fcAi.isNotEmpty()) "\n\n" + s(R.string.sec_factcheck) + "\n" + r.fcAi else "")
+    /** 也查影片畫面（主畫面「選項」）：要多下載影片，預設關閉 */
+    private fun framesOn() = prefs.getBoolean("frames", false)
+
+    /** 開 AI App 時一次能送幾張圖（每家不同）；在 App 裡用 API 回答就全部送 */
+    private fun imageCap() = if (Cfg.useApi(prefs)) Int.MAX_VALUE else ai().maxImages
+
+    /**
+     * 實際送給 AI 的圖片和順序：自己加的截圖、網頁圖片在前，App 挑的影片畫面在後，
+     * 超過張數上限時先少送影片畫面。提問裡的「第幾張圖」照這個順序算。
+     */
+    private fun toSend(r: Result): List<String> {
+        val fp = r.frames.map { it.path }.toSet()
+        return (r.images.filter { it !in fp } + r.images.filter { it in fp }).filter { File(it).exists() }
+    }
+
+    /**
+     * 自動挑出的影片畫面：第幾張圖、影片第幾秒、當時的旁白、畫面上讀到的字，加上看圖表要檢查什麼。
+     * 超過 AI App 張數上限、送不出去的畫面不列（第幾張要和實際送出的一致；提問卡排在最後，不影響編號）。
+     */
+    private fun framesText(r: Result): String {
+        val sent = toSend(r).take(imageCap())
+        val fs = r.frames.filter { it.path in sent }
+        if (fs.isEmpty()) return ""
+        return buildString {
+            append("\n\n").append(s(R.string.sec_frames)).append('\n').append(s(R.string.frames_intro)).append('\n')
+            for (f in fs) {
+                append(s(R.string.frame_line, sent.indexOf(f.path) + 1, FrameScore.mmss(f.sec)))
+                if (f.said.isNotEmpty()) append(s(R.string.frame_said, f.said))
+                if (f.text.isNotEmpty()) append(s(R.string.frame_text, f.text))
+                append('\n')
+            }
+            append(s(R.string.frames_check))
+        }
+    }
+    private fun s(id: Int, vararg a: Any): String = if (a.isEmpty()) getString(id) else getString(id, *a)
+    /** 中日文用全形標點，其他語言用半形 */
+    private val cjk get() = Prompt.appLang().let { it.startsWith("zh") || it == "ja" }
+    private fun colon() = if (cjk) "：" else ": "
+    private val sep get() = s(R.string.sep)
+
+    /** 底部大按鈕上的字 */
+    private fun askLabel(): String {
+        if (!useApi()) return ai().button(this)
+        val l = Cfg.llm(prefs).llm
+        return if (l == Llm.CUSTOM) s(R.string.ask_ai) else s(R.string.check_with_x, shortName(l))
+    }
+
+    /** 按鈕、標題用的短名字；自訂服務就叫 AI */
+    private fun shortName(l: Llm) = if (l == Llm.CUSTOM) "AI" else l.label.substringBefore(" (")
+
+    // ───────────────────────────── 介面 ─────────────────────────────
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        setContentView(R.layout.activity_main)
+        // 2.9：提問卡改成預設關（會佔圖片張數、長內容會被截掉），改成提醒自己貼上完整文字。
+        // 開過進階設定的人已經存了舊的預設值 true，升級時改一次；之後自己再打開就照自己的
+        if (!prefs.getBoolean("mig29", false)) prefs.edit().putBoolean("card", false).putBoolean("mig29", true).apply()
+        // 1.0：拿掉「查看上次的除錯紀錄」，舊版存在手機裡的紀錄（有輸入的網址）一起清掉
+        if (prefs.contains("dbg")) prefs.edit().remove("dbg").apply()
+
+        url = findViewById(R.id.url)
+        urlLayout = findViewById(R.id.urlLayout)
+        status = findViewById(R.id.status)
+        go = findViewById(R.id.go)
+        progress = findViewById(R.id.progress)
+        tips = findViewById(R.id.tips)
+        resultCard = findViewById(R.id.resultCard)
+        ansCard = findViewById(R.id.ansCard)
+        scroll = findViewById(R.id.scroll)
+        modeChip = findViewById(R.id.modeChip)
+        optsChip = findViewById(R.id.optsChip)
+        budgetWarn = findViewById(R.id.budgetWarn)
+        pick = findViewById(R.id.pick)
+
+        // 讓內容避開狀態列、導覽列與鍵盤
+        val header = findViewById<View>(R.id.header)
+        scrim = findViewById(R.id.statusScrim)
+        val headerTop = header.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            header.setPadding(header.paddingLeft, headerTop + bars.top, header.paddingRight, header.paddingBottom)
+            v.setPadding(0, 0, 0, maxOf(bars.bottom, ime.bottom))
+            scrim.layoutParams = scrim.layoutParams.apply { height = bars.top }
+            insets
+        }
+        // 標題區捲出畫面後，狀態列底下補上漸層色塊
+        scroll.setOnScrollChangeListener { _: NestedScrollView, _: Int, y: Int, _: Int, _: Int ->
+            // 標題文字一碰到狀態列就蓋上（色塊和標題同一種漸層，看起來是連在一起的）
+            scrim.alpha = (y / (scrim.height * 0.6f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+        }
+
+        modeChip.setOnClickListener { showModeSheet() }
+        optsChip.setOnClickListener { showOptsSheet() }
+        urlLayout.setEndIconOnClickListener { paste() }
+        go.setOnClickListener { primary() }
+        // 結果右上角：重新處理同一個網址（例如換了聽寫方式）、清掉這筆
+        findViewById<MaterialButton>(R.id.rRedo).setOnClickListener {
+            if (busy) return@setOnClickListener
+            doneInput?.let { url.setText(it) }
+            start(force = true)
+        }
+        findViewById<MaterialButton>(R.id.rClose).setOnClickListener { clearAll() }
+        url.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: android.text.Editable?) = refreshGo()
+        })
+        backWhileBusy.isEnabled = false
+        night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        pick.setOnClickListener {
+            if (busy) toast(s(R.string.wait_busy))
+            else picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        findViewById<MaterialButton>(R.id.settings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<MaterialButton>(R.id.ansCopy).setOnClickListener {
+            answer?.let { Core.copy(this, "AI", it.text + sourcesText(it)); toast(s(R.string.copied)) }
+        }
+        findViewById<MaterialButton>(R.id.ansReply).setOnClickListener {
+            val r = answer?.let { TextTools.socialReply(it.text) } ?: return@setOnClickListener
+            Core.copy(this, "reply", r); toast(s(R.string.reply_copied))
+        }
+        findViewById<MaterialButton>(R.id.ansShare).setOnClickListener {
+            val a = answer ?: return@setOnClickListener
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, a.text + sourcesText(a)), null))
+        }
+
+        refreshAsk()
+        restoreLast()
+        refreshGo()
+        showIdleStatus()
+        Core.init(this) { log(it) }
+        // 新安裝第一次從桌面打開：先看介紹。從別的 App 分享進來的就先處理分享的內容，下次從桌面打開再看
+        val welcome = WelcomeActivity.needed(this)
+        if (welcome && savedInstanceState == null && intent?.action == Intent.ACTION_MAIN)
+            startActivity(Intent(this, WelcomeActivity::class.java))
+        handleIntent(intent)
+        // 處理到一半畫面被系統重建（例如切換深色模式）：重新開始，不要默默停掉
+        when (savedInstanceState?.getString("rerun")) {
+            "start" -> if (!url.text.isNullOrBlank() && !busy) url.post { start() }
+            "ask" -> if (result != null && !busy) url.post { askApi() }
+        }
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putString("rerun", if (!busy) null else if (asking) "ask" else "start")
+    }
+
+    override fun onDestroy() {
+        if (busy && isChangingConfigurations) {   // 舊畫面的工作停掉，交給新畫面重跑
+            cancelled = true
+            runCatching { YoutubeDL.getInstance().destroyProcessById(procId) }
+            AiClient.cancel()
+        }
+        super.onDestroy()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        WorkService.clearDone(this)
+        refreshAsk()   // 從設定頁回來時，AI 或回答方式可能換了
+        if (result == null) showIdleStatus()
+        // 聽寫模型在背景下載（例如介紹最後一頁勾的）：狀態列顯示進度
+        LocalAsr.listener = { runOnUiThread { if (result == null) showIdleStatus() } }
+    }
+
+    override fun onPause() {
+        resumed = false
+        LocalAsr.listener = null
+        super.onPause()
+    }
+
+    /** 深色模式切換：沒在處理就馬上重建畫面換顏色；處理中先等做完（以前會中斷、從頭再跑一次） */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val n = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        if (n == night) return
+        night = n
+        if (busy) pendingRecreate = true else recreate()
+    }
+
+    /** 做完時人不在 App 裡（切到別的 App 或關了螢幕）：跳通知 */
+    private fun notifyDone(title: String, text: String) {
+        if (!resumed) WorkService.done(this, title, text)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    /** 底部的提問方式、選項、大按鈕 */
+    private fun refreshAsk() {
+        modeChip.text = Prompt.modeLabel(this, prefs) + "  ▾"
+        optsChip.text = optsSummary() + "  ▾"
+        budgetWarn.visibility = if (budget() && result?.kind == "link") View.VISIBLE else View.GONE
+        refreshGo()
+    }
+
+    /** 「選項」按鈕上的字：開了哪些（🪶 省用量、🔎 查核資料庫、💬 社群回覆） */
+    private fun optsSummary(): String {
+        val on = listOfNotNull(if (budget()) "🪶" else null, if (fcOn()) "🔎" else null,
+            if (Prompt.toneLabel(this, prefs) != null) "💬" else null, if (framesOn()) "🖼️" else null)
+        return s(R.string.opts_chip) + if (on.isEmpty()) "" else " " + on.joinToString("")
+    }
+
+    /** 其他 App 分享過來：網址／文字、截圖，或是選取文字後的「AI 查證」 */
+    private fun handleIntent(i: Intent?) {
+        if (i == null) return
+        when (i.action) {
+            Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> {
+                val uris = ArrayList<Uri>()
+                if (i.action == Intent.ACTION_SEND)
+                    IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { uris.add(it) }
+                else
+                    IntentCompat.getParcelableArrayListExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { uris.addAll(it) }
+                val text = i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
+                val isImage = i.type?.startsWith("image/") == true && uris.isNotEmpty()
+                i.action = null
+                if (isImage) shareImages(uris, text.orEmpty())
+                else if (!text.isNullOrEmpty()) { url.setText(text); if (!busy) url.post { start() } }
+            }
+            WorkService.ACTION_CANCEL -> { i.action = null; if (busy) start() }
+            Intent.ACTION_PROCESS_TEXT -> {
+                val t = i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.trim()
+                i.action = null
+                if (!t.isNullOrEmpty()) { url.setText(t); if (!busy) url.post { start() } }
+            }
+        }
+    }
+
+    /** 從別的 App 分享圖片進來：已經有轉好的內容時，問要加進去還是重新開始 */
+    private fun shareImages(uris: List<Uri>, note: String) {
+        val r = result
+        if (r == null || busy || r.kind == "image") { loadImages(uris, note, attach = false); return }
+        MaterialAlertDialogBuilder(this).setTitle(R.string.add_images_title)
+            .setMessage(s(R.string.add_images_msg, r.title))
+            .setPositiveButton(R.string.add_images_yes) { _, _ -> loadImages(uris, note, attach = true) }
+            .setNegativeButton(R.string.add_images_new) { _, _ -> loadImages(uris, note, attach = false) }
+            .show()
+    }
+
+    private fun showIdleStatus() {
+        if (busy) return
+        val dl = LocalModel.entries.firstOrNull { LocalAsr.isDownloading(it) }
+        val noAsr = !Cfg.asr(prefs).ready && !LocalAsr.anyReady(this)
+        status.text = when {
+            dl != null -> s(R.string.model_dl_status, (LocalAsr.downloadedBytes(this, dl) * 100 / dl.total).toInt())
+            noAsr -> s(R.string.no_asr_hint)
+            else -> ""
+        }
+        status.visibility = if (status.text.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun ui(f: () -> Unit) = runOnUiThread(f)
+    /** 更新狀態列並寫進除錯紀錄 */
+    private fun log(s: String) { d("▶ $s"); say(s) }
+    /** 只更新狀態列（進度百分比這種不寫進紀錄） */
+    private fun say(s: String) {
+        if (busy) WorkService.update(this, s)
+        ui { status.visibility = View.VISIBLE; status.text = s }
+    }
+
+    // 等 AI 回答時，每秒更新經過幾秒
+    private val tick = Handler(Looper.getMainLooper())
+    private var tickStart = 0L
+    private var tickLabel = ""
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (!busy || tickLabel.isEmpty()) return
+            status.text = tickLabel + "  " + s(R.string.secs_fmt, ((System.currentTimeMillis() - tickStart) / 1000).toInt())
+            WorkService.update(this@MainActivity, status.text.toString())
+            tick.postDelayed(this, 1000)
+        }
+    }
+
+    /** 等很久的步驟（雲端聽寫、AI 回答）：狀態列每秒更新經過幾秒，看得出來還在動 */
+    private fun tickOn(label: String) = ui {
+        tickLabel = label; tickStart = System.currentTimeMillis()
+        status.visibility = View.VISIBLE
+        tick.removeCallbacks(ticker); tick.post(ticker)
+    }
+    private fun tickOff() = ui { tickLabel = ""; tick.removeCallbacks(ticker) }
+
+    // ───── 除錯紀錄：記下每一步發生什麼事（不含 API Key）。只寫到 Logcat（開發時用 adb logcat -s AIFactCheck 看），App 裡不顯示、也不存 ─────
+    private val dbg = StringBuilder()
+    private var dbgStart = 0L
+    private fun d(s: String) = synchronized(dbg) {
+        val t = (System.currentTimeMillis() - dbgStart) / 100 / 10.0
+        dbg.append("[").append(String.format("%5.1f", t)).append("s] ").append(s).append('\n')
+    }
+    private fun dbgReset(u: String) = synchronized(dbg) {
+        dbg.setLength(0); dbgStart = System.currentTimeMillis()
+        val v = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()
+        d("App $v ・Android ${android.os.Build.VERSION.RELEASE} ・${android.os.Build.MODEL} ・${Prompt.appLocale().toLanguageTag()}")
+        d("yt-dlp " + (Core.version(this) ?: "?"))
+        d("輸入：${u.take(300)}")
+        val asr = Cfg.asr(prefs)
+        val llm = Cfg.llm(prefs)
+        d("提問：${prefs.getString("mode", "AUTO")}　回答：${if (useApi()) "API ${llm.llm.name} ${llm.model} 搜尋=${llm.search} Key=${if (llm.key.isEmpty()) "未設定" else "已設定"}" else "App ${ai().name}"}" +
+            "　回覆語言：${prefs.getString("lang", "auto")}　省用量：${budget()}　查核資料庫：${fcOn()}　社群回覆：${Prompt.toneLabel(this, prefs) != null}")
+        d("聽寫：${Cfg.engine(prefs)}　雲端：${asr.p.name} ${asr.model} Key=${if (asr.key.isEmpty()) "未設定" else "已設定"}" +
+            "　本地：SV=${LocalAsr.isReady(this, LocalModel.SENSEVOICE)} 多國=${LocalAsr.isReady(this, LocalModel.OMNI)}" +
+            "　一律聽寫：${prefs.getBoolean("asr", false)}　轉繁體：${twOn()}")
+    }
+    private fun dbgSave() = synchronized(dbg) {
+        dbg.lineSequence().filter { it.isNotEmpty() }.forEach { android.util.Log.i("AIFactCheck", it) }
+        dbg.setLength(0)
+    }
+
+    /** bg：可能要很久（影片、AI 回答），開背景服務讓切到別的 App 也繼續做 */
+    private fun setBusy(b: Boolean, bg: Boolean = true) {
+        busy = b; Core.busy = b
+        if (!b) asking = false
+        progress.visibility = if (b) View.VISIBLE else View.GONE
+        url.isEnabled = !b
+        backWhileBusy.isEnabled = b
+        if (b && bg) {
+            askNotifyOnce()
+            WorkService.start(this, status.text.toString())
+        }
+        if (!b) {
+            WorkService.stop(this)
+            tickLabel = ""; tick.removeCallbacks(ticker)
+            if (pendingRecreate) { pendingRecreate = false; url.post { recreate() } }
+        }
+        refreshGo()
+    }
+
+    /** 第一次處理時問一次能不能發通知（Android 13 以上要問；不給也照樣能用，只是看不到進度和完成通知） */
+    private fun askNotifyOnce() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || WorkService.canNotify(this) || prefs.getBoolean("askedNotif", false)) return
+        prefs.edit().putBoolean("askedNotif", true).apply()
+        notifPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    /**
+     * 已經轉好、輸入也沒換成別的：大按鈕直接變成「問 AI」（再按開始只是重跑一次，沒必要）。
+     * 截圖：輸入框裡打的是補充說明，不是新網址，也算同一筆。
+     */
+    private fun sameAsDone(): Boolean {
+        val r = result ?: return false
+        val t = url.text.toString().trim()
+        return if (r.kind == "image") TextTools.findUrl(t) == null else t.isEmpty() || t == doneInput
+    }
+
+    /** 大按鈕：處理中 → 取消；轉好了 → 問 AI；其他 → 開始 */
+    private fun primary() {
+        when {
+            busy -> start()
+            sameAsDone() -> if (useApi()) askApi() else share()
+            else -> start()
+        }
+    }
+
+    private fun refreshGo() {
+        if (!::go.isInitialized) return
+        val ask = !busy && sameAsDone()
+        go.text = when { busy -> s(R.string.cancel); ask -> askLabel(); else -> s(R.string.start) }
+        go.setIconResource(when { busy -> R.drawable.ic_clear; ask && !useApi() -> R.drawable.ic_share; else -> R.drawable.ic_magic })
+        pick.text = s(if (result != null) R.string.pick_add else R.string.pick)
+    }
+
+    /** 清掉目前這筆（結果右上角的 ✕） */
+    private fun clearAll() {
+        if (busy) return
+        showResult(null); showAnswer(null); doneInput = null; url.setText("")
+        prefs.edit().remove("last").remove("lastAns").apply()
+        File(cacheDir, "shots").deleteRecursively()
+        showIdleStatus()
+    }
+
+    private fun showResult(r: Result?) {
+        result = r
+        if (r == null) {
+            resultCard.visibility = View.GONE; tips.visibility = View.VISIBLE
+            refreshAsk()
+            return
+        }
+        findViewById<TextView>(R.id.rTitle).text = r.title
+        findViewById<TextView>(R.id.rMeta).apply { text = r.meta; visibility = if (r.meta.isEmpty()) View.GONE else View.VISIBLE }
+        findViewById<Chip>(R.id.rSource).text = r.source
+        findViewById<TextView>(R.id.rBody).text = r.body
+        findViewById<TextView>(R.id.rDesc).text = r.desc
+        findViewById<TextView>(R.id.rDescLabel).text = s(if (r.kind == "web") R.string.label_summary else R.string.label_desc)
+        findViewById<TextView>(R.id.rBodyLabel).text = s(if (r.kind == "web") R.string.label_body else R.string.label_video)
+        findViewById<View>(R.id.rDescBox).visibility = if (r.desc.isEmpty()) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.rRedo).visibility = if (r.kind in setOf("video", "web", "link")) View.VISIBLE else View.GONE
+        showFc(if (fcOn()) r.fc else "")
+        // 自己加的截圖可以一張一張刪：截圖查證的每一張，或轉好文字後另外加的那幾張；
+        // 自動挑的影片畫面也可以刪（排在另外加的截圖前面，影片沒有其他圖片，所以一樣是最後幾張）
+        showImages(r.images, if (r.kind == "image") r.images.size else r.shots + r.frames.count { it.path in r.images })
+        tips.visibility = View.GONE
+        resultCard.visibility = View.VISIBLE
+        refreshAsk()
+    }
+
+    /** 事實查核資料庫的結果：每行「機構：結論｜網址」，網址做成可以點的連結 */
+    private fun showFc(fc: String) {
+        val tv = findViewById<TextView>(R.id.rFc)
+        if (fc.isBlank()) { tv.visibility = View.GONE; return }
+        val sb = SpannableStringBuilder()
+        sb.append(s(R.string.fc_title), StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        for (line in fc.lines().filter { it.isNotBlank() }) {
+            sb.append("\n• ")
+            val (label, u) = line.split("｜", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+            val st = sb.length
+            sb.append(label)
+            if (u.startsWith("http")) {
+                sb.setSpan(URLSpan(u), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.setSpan(ForegroundColorSpan(getColor(R.color.brand)), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        tv.text = sb; tv.movementMethod = LinkMovementMethod.getInstance(); tv.visibility = View.VISIBLE
+    }
+
+    private fun sourcesText(a: Answer): String = if (a.sources.isEmpty()) "" else
+        "\n\n" + s(R.string.sources) + "\n" + a.sources.mapIndexed { i, (t, u) -> "${i + 1}. ${t.ifEmpty { u }}\n   $u" }.joinToString("\n")
+
+    private fun showAnswer(a: Answer?, provider: String = "") {
+        answer = a
+        if (a == null) { ansCard.visibility = View.GONE; return }
+        val dp = resources.displayMetrics.density
+        findViewById<TextView>(R.id.ansTitle).text = s(R.string.answer_title, provider.ifEmpty { "AI" })
+        findViewById<TextView>(R.id.ansMeta).text = a.model + sep + s(if (a.searched) R.string.answer_searched else R.string.answer_not_searched)
+        findViewById<TextView>(R.id.ansBody).apply {
+            text = Markdown.render(a.text.ifEmpty { s(R.string.answer_empty) }, getColor(R.color.brand), getColor(R.color.text_sub), (18 * dp).toInt())
+            movementMethod = LinkMovementMethod.getInstance()
+        }
+        val src = findViewById<TextView>(R.id.ansSrc)
+        if (a.sources.isEmpty()) src.visibility = View.GONE else {
+            val sb = SpannableStringBuilder()
+            sb.append(s(R.string.sources), StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            a.sources.take(20).forEachIndexed { i, (t, u) ->
+                sb.append("\n${i + 1}. ")
+                val st = sb.length
+                sb.append(t.ifEmpty { Uri.parse(u).host ?: u })
+                sb.setSpan(URLSpan(u), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            src.text = sb; src.movementMethod = LinkMovementMethod.getInstance(); src.visibility = View.VISIBLE
+        }
+        findViewById<View>(R.id.ansReply).visibility = if (TextTools.socialReply(a.text) != null) View.VISIBLE else View.GONE
+        ansCard.visibility = View.VISIBLE
+    }
+
+    private fun scrollTo(v: View) = scroll.post { scroll.smoothScrollTo(0, v.top - scrim.height - 24) }
+
+    /** deletable：最後幾張是使用者自己加的截圖，右上角有 ✕ 可以單獨刪掉 */
+    private fun showImages(paths: List<String>, deletable: Int = 0) {
+        val box = findViewById<View>(R.id.rImgsBox)
+        val row = findViewById<LinearLayout>(R.id.rImgs)
+        row.removeAllViews()
+        box.visibility = if (paths.isEmpty()) View.GONE else View.VISIBLE
+        val dp = resources.displayMetrics.density
+        val h = (dp * 150).toInt()
+        val gap = (dp * 8).toInt()
+        paths.forEachIndexed { i, p ->
+            val bmp = thumb(p, h) ?: return@forEachIndexed
+            val img = ImageView(this).apply {
+                setImageBitmap(bmp); adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_CENTER
+                background = getDrawable(R.drawable.bg_thumb); clipToOutline = true
+                contentDescription = s(R.string.image)
+                setOnClickListener { ImageActivity.open(this@MainActivity, paths, i) }   // 在 App 裡看，不用跳到別的 App
+            }
+            if (i < paths.size - deletable) {
+                row.addView(img, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h).apply { marginEnd = gap })
+                return@forEachIndexed
+            }
+            val cell = FrameLayout(this)
+            cell.addView(img, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h))
+            cell.addView(ImageView(this).apply {
+                setImageResource(R.drawable.ic_clear); imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                // 看得到的圓圈 24dp，按得到的範圍 36dp（縮圖很窄，不要蓋住太多）
+                background = android.graphics.drawable.InsetDrawable(getDrawable(R.drawable.bg_badge), (dp * 6).toInt())
+                val pd = (dp * 10).toInt(); setPadding(pd, pd, pd, pd)
+                contentDescription = s(R.string.img_delete)
+                setOnClickListener { deleteImage(p) }
+            }, FrameLayout.LayoutParams((dp * 36).toInt(), (dp * 36).toInt(), Gravity.TOP or Gravity.END))
+            row.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h).apply { marginEnd = gap })
+        }
+    }
+
+    /** 刪掉一張自己加的截圖（全部刪光的截圖查證就整筆清掉） */
+    private fun deleteImage(p: String) {
+        val r = result ?: return
+        if (busy || p !in r.images) return
+        val rest = r.images - p
+        val nr = if (r.kind == "image") {
+            if (rest.isEmpty()) { clearAll(); return }
+            imageResult(rest, url.text.toString().trim())
+        } else if (r.frames.any { it.path == p }) {
+            r.copy(images = rest, frames = r.frames.filter { it.path != p })
+        } else {
+            val old = if (r.shots > 0) "\n\n" + s(R.string.img_extra, r.shots) else ""
+            val shots = (r.shots - 1).coerceAtLeast(0)
+            r.copy(images = rest, shots = shots,
+                full = r.full.removeSuffix(old) + if (shots > 0) "\n\n" + s(R.string.img_extra, shots) else "")
+        }
+        File(p).delete()
+        saveLast(nr, if (r.kind == "image") url.text.toString().trim() else doneInput.orEmpty(), keepAns = true)
+        showResult(nr)
+    }
+
+    private fun thumb(p: String, h: Int): Bitmap? = runCatching {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(p, o)
+        var sc = 1
+        while (o.outHeight / (sc * 2) >= h) sc *= 2
+        BitmapFactory.decodeFile(p, BitmapFactory.Options().apply { inSampleSize = sc })
+    }.getOrNull()
+
+    private fun uriOf(p: String): Uri = FileProvider.getUriForFile(this, "$packageName.files", File(p))
+
+    private fun restoreLast() {
+        val j = prefs.getString("last", null) ?: return
+        runCatching {
+            val o = JSONObject(j)
+            val imgs = o.optJSONArray("i")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+                .filter { File(it).exists() }
+            val kind = o.optString("k", "video")
+            if (kind == "image" && imgs.isEmpty()) return   // 截圖被系統清掉了
+            val frames = o.optJSONArray("fr")?.let { a -> (0 until a.length()).map { a.getJSONArray(it) } }.orEmpty()
+                .map { FrameGrab.Frame(it.getString(0), it.getInt(1), it.optString(2), it.optString(3)) }.filter { it.path in imgs }
+            showResult(Result(kind, o.getString("t"), o.getString("m"), o.getString("s"), o.getString("b"),
+                o.getString("f"), o.optString("d"), imgs, o.optBoolean("n"), o.optString("c"), o.optInt("x"), o.optString("fa"), frames))
+            doneInput = o.optString("u")
+            url.setText(o.optString("u"))
+        }
+        runCatching {
+            val a = JSONObject(prefs.getString("lastAns", null) ?: return)
+            val src = a.optJSONArray("s")?.let { x -> (0 until x.length()).map { x.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } } }.orEmpty()
+            showAnswer(Answer(a.getString("t"), src, a.optString("m"), a.optBoolean("w")), a.optString("p"))
+        }
+    }
+
+    /** keepAns：只是加了截圖，之前的 AI 回答先留著 */
+    private fun saveLast(r: Result, u: String, keepAns: Boolean = false) {
+        doneInput = u
+        val e = prefs.edit().putString("last", JSONObject().put("k", r.kind).put("t", r.title).put("m", r.meta).put("s", r.source)
+            .put("b", r.body).put("f", r.full).put("d", r.desc).put("i", JSONArray(r.images)).put("u", u)
+            .put("n", r.noSpeech).put("c", r.fc).put("x", r.shots).put("fa", r.fcAi)
+            .put("fr", JSONArray(r.frames.map { JSONArray().put(it.path).put(it.sec).put(it.said).put(it.text) })).toString())
+        if (!keepAns) e.remove("lastAns")
+        e.apply()
+    }
+
+    private fun saveAnswer(a: Answer, provider: String) {
+        val src = JSONArray(); a.sources.forEach { src.put(JSONArray().put(it.first).put(it.second)) }
+        prefs.edit().putString("lastAns", JSONObject().put("t", a.text).put("s", src).put("m", a.model)
+            .put("w", a.searched).put("p", provider).toString()).apply()
+    }
+
+    /**
+     * 貼上剪貼簿。按「問 AI」時 App 會把提問複製到剪貼簿備用，
+     * 那份不是要查的內容，不要貼回來（以前會把整段提問貼進輸入框）。
+     */
+    /** 提示寫在狀態列（Android 讀剪貼簿時自己也會跳提示，只用 toast 可能被蓋掉） */
+    private fun clipIsOurs() { say(s(R.string.clip_is_ours)); toast(s(R.string.clip_is_ours)) }
+
+    private fun paste() {
+        // 剪貼簿裡是本 App 剛複製給 AI 的提問：提醒一下，不要貼上
+        if (Core.clipIsMine(this)) { clipIsOurs(); return }
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val t = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+        if (t.isNullOrBlank()) { toast(s(R.string.clipboard_empty)); return }
+        if (Core.isMyClip(this, t)) { clipIsOurs(); return }
+        url.setText(t.trim())
+        url.setSelection(url.text?.length ?: 0)
+    }
+
+    // ───── 提問方式（底部的按鈕點開） ─────
+
+    /** 粗體標題＋灰色小字說明（提問方式、選項共用） */
+    private fun twoLine(title: String, sub: String): CharSequence {
+        val sb = SpannableStringBuilder()
+        sb.append(title, StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (sub.isEmpty()) return sb
+        sb.append("\n")
+        val st = sb.length
+        sb.append(sub)
+        sb.setSpan(RelativeSizeSpan(0.82f), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(ForegroundColorSpan(getColor(R.color.text_sub)), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return sb
+    }
+
+    /**
+     * 提問方式：內建的、自己存的（📌，右邊 ✕ 可以刪），和「✏️ 自訂」。
+     * 自訂寫好的提問可以按「存成我的提問」，之後直接選。
+     */
+    private fun showModeSheet() {
+        val dlg = BottomSheetDialog(this)
+        val v = layoutInflater.inflate(R.layout.sheet_mode, null)
+        val group = v.findViewById<RadioGroup>(R.id.group)
+        val customLayout = v.findViewById<View>(R.id.customLayout)
+        val custom = v.findViewById<TextInputEditText>(R.id.custom)
+        val save = v.findViewById<MaterialButton>(R.id.saveMode)
+        custom.setText(prefs.getString("custom", ""))
+        val cur = prefs.getString("mode", null).let { if (it?.startsWith(MyModes.PREFIX) == true && MyModes.current(prefs) == null) Mode.AUTO.name else it ?: Mode.AUTO.name }
+        val pad = (resources.displayMetrics.density * 8).toInt()
+        val radios = ArrayList<MaterialRadioButton>()
+        fun choose(key: String, b: MaterialRadioButton) {
+            radios.forEach { it.isChecked = it === b }
+            prefs.edit().putString("mode", key).apply()
+            refreshAsk()
+            val isCustom = key == Mode.CUSTOM.name
+            customLayout.visibility = if (isCustom) View.VISIBLE else View.GONE
+            save.visibility = customLayout.visibility
+            if (isCustom) custom.requestFocus() else group.postDelayed({ dlg.dismiss() }, 200)
+        }
+        fun radio(key: String, label: CharSequence): MaterialRadioButton = MaterialRadioButton(this).apply {
+            text = label; textSize = 16f; setPadding(paddingLeft + pad, pad, 0, pad)
+            isChecked = key == cur
+            setOnClickListener { choose(key, this) }
+            radios.add(this)
+        }
+        val builtIn = Mode.entries.filter { it != Mode.CUSTOM }
+        for (m in builtIn) group.addView(radio(m.name, twoLine(s(m.label), s(m.desc))),
+            RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        for (my in MyModes.list(prefs)) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            row.addView(radio(MyModes.PREFIX + my.id, twoLine("📌 " + my.name, my.text.replace(Regex("\\s+"), " ").take(50))),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialIconButtonStyle).apply {
+                setIconResource(R.drawable.ic_clear); contentDescription = s(R.string.delete)
+                setOnClickListener {
+                    MaterialAlertDialogBuilder(this@MainActivity).setMessage(s(R.string.delete_q, my.name))
+                        .setPositiveButton(R.string.delete) { _, _ ->
+                            MyModes.delete(prefs, my.id); refreshAsk(); dlg.dismiss(); showModeSheet()
+                        }.setNegativeButton(R.string.cancel, null).show()
+                }
+            })
+            group.addView(row, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        group.addView(radio(Mode.CUSTOM.name, twoLine(s(Mode.CUSTOM.label), s(Mode.CUSTOM.desc))),
+            RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        customLayout.visibility = if (cur == Mode.CUSTOM.name) View.VISIBLE else View.GONE
+        save.visibility = customLayout.visibility
+        save.setOnClickListener {
+            val t = custom.text.toString().trim()
+            if (t.isEmpty()) { custom.requestFocus(); return@setOnClickListener }
+            askName(s(R.string.mode_save_title), t.lineSequence().first().take(12)) { name ->
+                val m = MyModes.add(prefs, name, t)
+                prefs.edit().putString("mode", MyModes.PREFIX + m.id).putString("custom", "").apply()
+                custom.setText("")
+                refreshAsk(); toast(s(R.string.mode_saved, m.name)); dlg.dismiss()
+            }
+        }
+        v.findViewById<View>(R.id.ok).setOnClickListener { dlg.dismiss() }
+        dlg.setOnDismissListener { prefs.edit().putString("custom", custom.text.toString()).apply() }
+        dlg.setContentView(v)
+        dlg.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dlg.behavior.skipCollapsed = true
+        dlg.show()
+    }
+
+    /** 輸入一行名稱的小對話框 */
+    private fun askName(title: String, cur: String, hint: String = "", ok: (String) -> Unit) {
+        val et = EditText(this).apply {
+            setText(cur); setHint(hint); setSingleLine(true); inputType = InputType.TYPE_CLASS_TEXT; setSelection(text.length)
+        }
+        val pad = (resources.displayMetrics.density * 22).toInt()
+        val box = FrameLayout(this).apply { setPadding(pad, pad / 3, pad, 0); addView(et) }
+        MaterialAlertDialogBuilder(this).setTitle(title).setView(box)
+            .setPositiveButton(R.string.save) { _, _ -> et.text.toString().trim().takeIf { it.isNotEmpty() }?.let(ok) }
+            .setNegativeButton(R.string.cancel, null).show()
+        et.requestFocus()
+    }
+
+    /**
+     * 選項（主畫面「選項」）：省用量、要不要搜尋事實查核資料庫、要不要附社群回覆（語氣可以自己加）。
+     * 改了馬上生效，送出前都可以換。
+     */
+    private fun showOptsSheet() {
+        val dlg = BottomSheetDialog(this)
+        val dp = resources.displayMetrics.density
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((22 * dp).toInt(), (22 * dp).toInt(), (22 * dp).toInt(), (20 * dp).toInt())
+        }
+        box.addView(TextView(this).apply {
+            text = s(R.string.opts_title); textSize = 19f; setTypeface(typeface, Typeface.BOLD); setTextColor(getColor(R.color.text_main))
+        })
+        fun sw(title: String, sub: String, on: Boolean, change: (Boolean) -> Unit) =
+            MaterialSwitch(this).apply {
+                text = twoLine(title, sub); textSize = 16f; isChecked = on
+                val pd = (10 * dp).toInt(); setPadding(0, pd, 0, pd)
+                setOnCheckedChangeListener { _, b -> change(b); refreshAsk() }
+            }.also { box.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+        sw(s(R.string.budget_chip), s(R.string.opt_budget_sum), budget()) { prefs.edit().putBoolean("budget", it).apply() }
+        val hasKey = fcKey().isNotEmpty()
+        lateinit var fcSw: MaterialSwitch
+        fcSw = sw(s(R.string.opt_fc), s(if (hasKey) R.string.opt_fc_sum else R.string.opt_fc_nokey), fcOn()) { on ->
+            if (!hasKey) {   // 還沒有 Key：直接帶去進階設定填
+                if (on) {
+                    fcSw.isChecked = false; dlg.dismiss()
+                    startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.PAGE, "adv"))
+                }
+                return@sw
+            }
+            prefs.edit().putBoolean("fcOn", on).apply()
+            // 打開時，這筆還沒查過資料庫的話現在補查
+            result?.let { if (on && it.fc.isEmpty()) fcNow() else showResult(it) }
+        }
+        sw(s(R.string.opt_frames), s(R.string.opt_frames_sum), framesOn()) {
+            prefs.edit().putBoolean("frames", it).apply()
+            if (it) {
+                toast(s(R.string.frames_wifi))
+                // 文字已經轉好才打開：這一筆現在補抓畫面（文字不用重跑）
+                if (canAddFrames()) { dlg.dismiss(); framesNow() }
+            }
+        }
+        box.addView(TextView(this).apply {
+            text = twoLine(s(R.string.pref_social), s(R.string.opt_social_sum)); textSize = 16f; setTextColor(getColor(R.color.text_main))
+            setPadding(0, (12 * dp).toInt(), 0, (4 * dp).toInt())
+        })
+        val chips = ChipGroup(this).apply { isSingleSelection = true; isSelectionRequired = true }
+        box.addView(chips)
+        fun fill() {
+            chips.removeAllViews()
+            // 目前選的語氣（自己加的被刪掉了就當成「不要」）
+            val cur = prefs.getString("social", null).orEmpty().let { v ->
+                if (v.startsWith(MyTones.PREFIX) && v.removePrefix(MyTones.PREFIX) in MyTones.list(prefs)) v else Social.of(v).name
+            }
+            fun chip(label: String, value: String, mine: Boolean = false) {
+                val c = layoutInflater.inflate(R.layout.chip_choice, chips, false) as Chip
+                c.text = label; c.id = View.generateViewId(); c.isChecked = value == cur
+                c.setOnCheckedChangeListener { _, b -> if (b) { prefs.edit().putString("social", value).apply(); refreshAsk() } }
+                if (mine) {
+                    c.isCloseIconVisible = true
+                    c.closeIconContentDescription = s(R.string.delete)
+                    c.setOnCloseIconClickListener {
+                        MaterialAlertDialogBuilder(this).setMessage(s(R.string.delete_q, label))
+                            .setPositiveButton(R.string.delete) { _, _ -> MyTones.delete(prefs, label); refreshAsk(); fill() }
+                            .setNegativeButton(R.string.cancel, null).show()
+                    }
+                }
+                chips.addView(c)
+            }
+            for (t in Social.entries) chip(s(t.label), t.name)
+            for (t in MyTones.list(prefs)) chip(t, MyTones.PREFIX + t, mine = true)
+            chips.addView((layoutInflater.inflate(R.layout.chip_choice, chips, false) as Chip).apply {
+                text = s(R.string.tone_add); isCheckable = false; id = View.generateViewId()
+                setOnClickListener {
+                    askName(s(R.string.tone_add_title), "", s(R.string.tone_add_hint)) { t ->
+                        val v = MyTones.add(prefs, t)
+                        if (v.isNotEmpty()) prefs.edit().putString("social", MyTones.PREFIX + v).apply()
+                        refreshAsk(); fill()
+                    }
+                }
+            })
+        }
+        fill()
+        dlg.setContentView(androidx.core.widget.NestedScrollView(this).apply { addView(box) })
+        dlg.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dlg.behavior.skipCollapsed = true
+        dlg.show()
+    }
+
+    // ───── 複製／分享給 AI App ─────
+
+    /** 截圖：圖片準備好之後才在輸入框打的說明也要算進去 */
+    private fun current(): Result? {
+        val r = result ?: return null
+        if (r.kind != "image" || busy) return r
+        val note = url.text.toString().trim()
+        val nr = imageResult(r.images, note)
+        if (nr.full != r.full) { result = nr; saveLast(nr, note); findViewById<TextView>(R.id.rBody).text = nr.body }
+        return nr
+    }
+
+    /**
+     * 把提問印成圖片（提問卡）。有些 AI App（例如 Gemini）收到截圖時會丟掉文字，
+     * 附上提問卡後，使用者在 AI App 裡直接按送出，AI 也看得到要做什麼。
+     * 文字很長時分成幾張（每張最多 [CARD_LINES] 行、最多 [maxPages] 張），不會變成一張超長、讀不清楚的圖；
+     * 放不下的部分在最後一張註明「完整內容已複製到剪貼簿」。
+     */
+    private fun promptCards(text0: String, maxPages: Int): List<File> = runCatching {
+        val dir = File(cacheDir, "shots").apply { mkdirs() }
+        dir.listFiles()?.filter { it.name.startsWith("card_") }?.forEach { it.delete() }
+        val text = if (text0.length > 8000) text0.take(8000) + "…" else text0
+        val w = 1080; val pad = 64; val inner = w - pad * 2
+        val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1F2937.toInt(); textSize = 40f }
+        val head = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF4338CA.toInt(); textSize = 46f; isFakeBoldText = true }
+        val foot = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF6366F1.toInt(); textSize = 36f }
+        val l2 = StaticLayout.Builder.obtain(text, 0, text.length, body, inner).setLineSpacing(12f, 1f).build()
+        val need = (l2.lineCount + CARD_LINES - 1) / CARD_LINES
+        val pages = need.coerceIn(1, maxPages)
+        val cut = need > pages || text.length < text0.length
+        val stamp = System.currentTimeMillis()
+        (0 until pages).map { p ->
+            val title = s(R.string.card_title) + if (pages > 1) "  (${p + 1}/$pages)" else ""
+            val l1 = StaticLayout.Builder.obtain(title, 0, title.length, head, inner).build()
+            val first = p * CARD_LINES
+            val last = minOf(l2.lineCount, first + CARD_LINES) - 1
+            val top = l2.getLineTop(first); val textH = l2.getLineBottom(last) - top
+            val more = if (cut && p == pages - 1) s(R.string.card_more) else ""
+            val l3 = if (more.isEmpty()) null else StaticLayout.Builder.obtain(more, 0, more.length, foot, inner).build()
+            val h = pad + l1.height + 32 + textH + (l3?.let { 28 + it.height } ?: 0) + pad
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            try {
+                val cv = Canvas(bmp)
+                cv.drawColor(0xFFF8FAFC.toInt())
+                cv.drawRect(0f, 0f, 14f, h.toFloat(), Paint().apply { color = 0xFF6366F1.toInt() })
+                cv.translate(pad.toFloat(), pad.toFloat()); l1.draw(cv)
+                cv.translate(0f, l1.height + 32f)
+                cv.save(); cv.clipRect(0, 0, inner, textH); cv.translate(0f, -top.toFloat()); l2.draw(cv); cv.restore()
+                if (l3 != null) { cv.translate(0f, textH + 28f); l3.draw(cv) }
+                File(dir, "card_${stamp}_${p + 1}.png").also { f -> f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            } finally { bmp.recycle() }
+        }
+    }.getOrElse { d("提問卡失敗：$it"); emptyList() }
+
+    /** 直接開選好的 AI App（圖片也一起帶過去）；同時複製一份文字到剪貼簿備用 */
+    private fun share() {
+        val r = current() ?: return
+        val full = askText(r)
+        // 幾小時的影片逐字稿可能超過 Android 在 App 之間傳資料的上限（約 1MB），會直接閃退：太長就截斷
+        val text = if (full.length > MAX_SHARE) full.take(MAX_SHARE) + "\n…\n" + s(R.string.text_cut) else full
+        if (runCatching { Core.copy(this, "AI", text) }.isFailure) d("剪貼簿放不下（${text.length} 字）")
+        val a = ai()
+        // 每家 AI App 一則訊息能收的圖片張數不同：超過會整個失敗或被擋，只送前面幾張（自己加的截圖排在影片畫面前面）
+        val all = toSend(r)
+        val files = all.take(imageCap()).toMutableList()
+        val dropped = all.size - files.size
+        if (dropped > 0) d("${a.name} 一次最多 ${a.maxImages} 張，少送 $dropped 張")
+        var card = false
+        // 提問卡（進階設定，預設關）：只用剩下的張數，不擠掉圖片
+        val room = minOf(3, a.maxImages - files.size)
+        if (files.isNotEmpty() && room > 0 && prefs.getBoolean("card", false)) {
+            val cards = promptCards(text, room)
+            d("提問卡：${cards.size} 張（提問 ${text.length} 字）")
+            // 排在最後：提問裡的「第幾張圖」才會對得上
+            if (cards.isNotEmpty()) { files.addAll(cards.map { it.absolutePath }); card = true }
+        }
+        val uris = files.map { uriOf(it) }
+        val send = when {
+            uris.isEmpty() -> Intent(Intent.ACTION_SEND).setType("text/plain")
+            uris.size == 1 -> Intent(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, uris[0])
+            else -> Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/*")
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        }.putExtra(Intent.EXTRA_TEXT, text)
+        if (uris.isNotEmpty()) {
+            send.clipData = ClipData.newRawUri("image", uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        if (text.length < full.length) d("提問太長（${full.length} 字），分享時截到 ${text.length} 字")
+        if (a.pkg == null) { startActivity(chooser(send)); return }
+        // 會丟掉文字的 App（Gemini）：先提醒到那邊要自己貼上（剪貼簿裡是完整內容，比提問卡完整）
+        if (uris.isNotEmpty() && a.dropsText && !card && !prefs.getBoolean("pasteTip_${a.name}", false)) {
+            pasteTip(a, dropped) { openAi(a, send, uris.isNotEmpty(), card, dropped) }
+            return
+        }
+        openAi(a, send, uris.isNotEmpty(), card, dropped)
+    }
+
+    /** 「這個 App 會把文字丟掉，請自己貼上」的提醒；勾「不再提醒」之後只會跳短短的提示 */
+    private fun pasteTip(a: Ai, dropped: Int, go: () -> Unit) {
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val box = android.widget.CheckBox(this).apply { text = s(R.string.dont_remind) }
+        val msg = TextView(this).apply {
+            text = s(R.string.paste_tip_msg, a.label) + if (dropped > 0) "\n\n" + s(R.string.images_capped, a.label, a.maxImages) else ""
+            textSize = 15f
+            setLineSpacing(0f, 1.15f)
+        }
+        val v = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad + pad / 4, pad / 2, pad, 0)
+            addView(msg); addView(box)
+        }
+        MaterialAlertDialogBuilder(this).setTitle(s(R.string.paste_tip_title, a.label)).setView(v)
+            .setPositiveButton(s(R.string.open_x, a.label)) { _, _ ->
+                if (box.isChecked) prefs.edit().putBoolean("pasteTip_${a.name}", true).apply()
+                go()
+            }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    private fun openAi(a: Ai, send: Intent, hasImages: Boolean, card: Boolean, dropped: Int) {
+        val pkg = a.pkg ?: return
+        try {
+            startActivity(Intent(send).setPackage(pkg))
+            if (hasImages) {
+                val tip = when {
+                    card -> s(R.string.toast_card)
+                    a.dropsText -> s(R.string.toast_paste_now, a.label)
+                    else -> s(R.string.toast_paste_if_empty)
+                }
+                longToast(if (dropped > 0) s(R.string.images_capped, a.label, a.maxImages) + "\n" + tip else tip)
+            }
+        } catch (_: ActivityNotFoundException) {
+            val launch = packageManager.getLaunchIntentForPackage(pkg)
+            if (launch != null) {
+                startActivity(launch)
+                toast(s(R.string.toast_no_share, a.label))
+            } else {
+                MaterialAlertDialogBuilder(this).setTitle(s(R.string.not_installed_title, a.label))
+                    .setMessage(s(R.string.not_installed_msg, a.label))
+                    .setPositiveButton(R.string.install) { _, _ -> openStore(pkg) }
+                    .setNeutralButton(R.string.use_other_app) { _, _ -> startActivity(chooser(send)) }
+                    .setNegativeButton(R.string.cancel, null).show()
+            }
+        }
+    }
+
+    /** 分享選單（不列出本 App 自己） */
+    private fun chooser(send: Intent) = Intent.createChooser(send, s(R.string.which_ai)).putExtra(
+        Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(this, MainActivity::class.java)))
+
+    private fun openStore(pkg: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))) }
+        catch (_: ActivityNotFoundException) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg"))) }
+        }
+    }
+
+    private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_SHORT).show()
+    private fun longToast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
+
+    // ───── 用 API 直接在 App 裡回答 ─────
+
+    private fun askApi() {
+        if (busy) return
+        val r = current() ?: return
+        val cfg = Cfg.llm(prefs)
+        if (!Cfg.llmReady(cfg)) {
+            MaterialAlertDialogBuilder(this).setTitle(R.string.api_no_key_title)
+                .setMessage(s(R.string.api_no_key_msg, cfg.llm.label))
+                .setPositiveButton(R.string.go_settings) { _, _ ->
+                    startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.PAGE, "api"))
+                }
+                .setNeutralButton(R.string.use_app_instead) { _, _ -> share() }
+                .setNegativeButton(R.string.cancel, null).show()
+            return
+        }
+        val search = cfg.search && !budget()
+        val c = cfg.copy(search = search)
+        val text = askText(r)
+        val imgs = toSend(r).map { File(it) }
+        val provider = shortName(cfg.llm)
+        cancelled = false
+        status.text = s(if (search) R.string.asking_search else R.string.asking, provider)
+        setBusy(true)
+        asking = true
+        dbgReset("[API] " + r.title)
+        d("送出：提問 ${prefs.getString("mode", "AUTO")}，全文 ${text.length} 字，圖片 ${imgs.size} 張")
+        tickStart = System.currentTimeMillis()
+        tickLabel = s(if (search) R.string.asking_search else R.string.asking, provider)
+        status.visibility = View.VISIBLE
+        tick.post(ticker)
+        Thread {
+            try {
+                val a = AiClient.ask(c, text, imgs) { d(it) }
+                d("回答 ${a.text.length} 字，來源 ${a.sources.size} 個，模型 ${a.model}")
+                dbgSave()
+                saveAnswer(a, provider)
+                ui {
+                    setBusy(false)
+                    showAnswer(a, provider)
+                    say(s(R.string.answer_done))
+                    notifyDone(s(R.string.notif_answer), a.text.replace(Regex("[#*>]"), "").trim().take(200))
+                    scrollTo(ansCard)
+                }
+            } catch (e: Exception) {
+                val stop = cancelled || e is InterruptedException
+                if (!stop) d("❌ API 錯誤：${e.javaClass.simpleName} ${(e as? ApiError)?.code ?: ""}\n${e.message}")
+                dbgSave()
+                ui {
+                    setBusy(false)
+                    if (stop) { say(s(R.string.cancelled)); return@ui }
+                    say(s(R.string.failed))
+                    notifyDone(s(R.string.failed), apiFriendly(e, c).take(200))
+                    MaterialAlertDialogBuilder(this).setTitle(R.string.failed).setMessage(apiFriendly(e, c))
+                        .setPositiveButton(R.string.ok, null).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun apiFriendly(e: Exception, c: LlmCfg) = Cfg.apiMessage(this, e, c)
+
+    // ───────────────────────────── 截圖 ─────────────────────────────
+
+    /**
+     * 讀進截圖。attach：加到目前已經轉好的內容（文字留著，圖片一起交給 AI）；否則開始一筆新的截圖查證。
+     */
+    private fun loadImages(uris: List<Uri>, note: String, attach: Boolean = false) {
+        if (busy) { toast(s(R.string.wait_busy)); return }
+        val base = if (attach) result else null
+        // App 自動挑的影片畫面不佔自己加截圖的名額
+        val room = MAX_IMAGES - (base?.let { it.images.size - it.frames.size } ?: 0)
+        if (room <= 0) { toast(s(R.string.too_many_images, MAX_IMAGES)); return }
+        if (uris.size > room) toast(s(R.string.too_many_images, MAX_IMAGES))
+        Thread {
+            val dir = File(cacheDir, "shots").apply { mkdirs() }
+            val stamp = System.currentTimeMillis()
+            val files = uris.take(room).mapIndexedNotNull { n, u ->
+                runCatching {
+                    val mime = contentResolver.getType(u).orEmpty()
+                    val ext = when { "png" in mime -> "png"; "webp" in mime -> "webp"; "gif" in mime -> "gif"; else -> "jpg" }
+                    val f = File(dir, "shot_${stamp}_${n + 1}.$ext")
+                    contentResolver.openInputStream(u)!!.use { i -> f.outputStream().use { i.copyTo(it) } }
+                    f.absolutePath
+                }.getOrNull()
+            }
+            // 讀不到新圖時，舊結果的圖要留著；加到目前內容時，原本的圖也要留著
+            if (files.isNotEmpty()) keepOnlyShots(files + base?.images.orEmpty())
+            ui {
+                if (files.isEmpty()) { toast(s(R.string.cannot_read_image)); return@ui }
+                if (base != null) { attachShots(base, files); return@ui }
+                val r = imageResult(files, note)
+                saveLast(r, note)
+                url.setText(note)
+                showResult(r); showAnswer(null)
+                say(s(R.string.images_ready, askLabel()))
+                scrollTo(resultCard)
+            }
+        }.start()
+    }
+
+    /** 截圖加到已經轉好的內容：文字不動，全文最後註明另外附了幾張圖 */
+    private fun attachShots(base: Result, files: List<String>) {
+        val all = base.images + files
+        val nr = if (base.kind == "image") imageResult(all, url.text.toString().trim()) else {
+            val old = if (base.shots > 0) "\n\n" + s(R.string.img_extra, base.shots) else ""
+            val shots = base.shots + files.size
+            base.copy(images = all, shots = shots, full = base.full.removeSuffix(old) + "\n\n" + s(R.string.img_extra, shots))
+        }
+        saveLast(nr, if (base.kind == "image") url.text.toString().trim() else doneInput.orEmpty(), keepAns = true)
+        showResult(nr)
+        say(s(R.string.images_added, files.size, askLabel()))
+        scrollTo(resultCard)
+    }
+
+    private fun imageResult(files: List<String>, note: String): Result {
+        val full = buildString {
+            append(s(R.string.img_intro, files.size))
+            if (note.isNotEmpty()) append("\n\n").append(s(R.string.sec_note)).append('\n').append(note)
+        }
+        return Result("image", s(R.string.images_title, files.size), "", s(R.string.src_images),
+            note.ifEmpty { s(R.string.images_body, askLabel()) }, full, "", files)
+    }
+
+    private fun textResult(t: String): Result {
+        val first = t.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
+        val title = if (first.length > 40) first.take(38) + "…" else first
+        return Result("text", title, s(R.string.chars_fmt, t.length), s(R.string.src_text), t, s(R.string.sec_check) + "\n" + t)
+    }
+
+    // ───────────────────────────── 主流程 ─────────────────────────────
+
+    /** force：長按開始，同樣的輸入也重新處理 */
+    private fun start(force: Boolean = false) {
+        if (busy) {
+            cancelled = true
+            YoutubeDL.getInstance().destroyProcessById(procId)
+            AiClient.cancel()
+            runCatching { asrConn?.disconnect() }
+            tickOff()
+            log(s(R.string.cancelling)); return
+        }
+        // 已經轉好了（例如同一個網址又分享進來一次）：不用重跑，告訴使用者往下看
+        if (sameAsDone() && (!force || result?.kind == "image")) {
+            say(s(R.string.ready, askLabel()))
+            scrollTo(resultCard)
+            return
+        }
+        var input = url.text.toString().trim()
+        if (input.isEmpty()) { paste(); input = url.text.toString().trim() }
+        if (input.isEmpty()) { urlLayout.error = s(R.string.need_input); return }
+        urlLayout.error = null
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(url.windowToken, 0)
+
+        val link = TextTools.findUrl(input)
+        if (link == null) {
+            // 純文字：不用連網，直接準備好問 AI
+            if (input.length < 4) { urlLayout.error = s(R.string.too_short); return }
+            val r0 = textResult(input)
+            fun show(r: Result) {
+                saveLast(r, input); showResult(r); showAnswer(null)
+                say(s(R.string.ready, askLabel()))
+                scrollTo(resultCard)
+            }
+            if (!fcOn()) { show(r0); return }
+            cancelled = false
+            setBusy(true, bg = false)
+            dbgReset(input.take(80))
+            log(s(R.string.fc_searching))
+            Thread {
+                val r = runCatching { withFactCheck(r0) }.getOrDefault(r0)
+                dbgSave()
+                ui { setBusy(false); if (!cancelled) show(r) else say(s(R.string.cancelled)) }
+            }.start()
+            return
+        }
+        val extra = input.replace(link, "").trim()
+        cancelled = false
+        dbgReset(input)
+        status.text = s(R.string.preparing)
+        setBusy(true)
+        log(s(R.string.preparing))
+        if (!bgHinted) { bgHinted = true; toast(s(R.string.bg_hint)) }
+        Thread {
+            try {
+                while (!Core.ready) { Thread.sleep(300); if (cancelled) throw Cancelled() }
+                val r0 = try { workUrl(link, extra) } catch (e: Exception) {
+                    val m = e.message ?: ""
+                    if (cancelled || e is UserMsg) throw e
+                    if (m.contains("ZipImportError") || m.contains("bad local file header") || m.contains("No module named")) {
+                        log(s(R.string.repairing)); Core.repair(this); workUrl(link, extra)
+                    } else if (Regex("SSL|Unable to download webpage|Connection reset|timed out|Temporary failure", RegexOption.IGNORE_CASE).containsMatchIn(m)) {
+                        d("網路暫時出錯，2 秒後自動重試一次")
+                        log(s(R.string.retrying)); Thread.sleep(2000); workUrl(link, extra)
+                    } else throw e
+                }
+                val r = withFactCheck(r0)
+                saveLast(r, input)
+                d("完成：${r.kind}，內容 ${r.body.length} 字，說明 ${r.desc.length} 字，圖片 ${r.images.size} 張")
+                dbgSave()
+                ui {
+                    showResult(r); showAnswer(null)
+                    log(when {
+                        r.noSpeech -> s(R.string.done_no_speech)
+                        r.kind == "link" -> s(R.string.done_link_only, askLabel())
+                        r.frames.isNotEmpty() -> s(R.string.done_frames, r.frames.size, askLabel())
+                        else -> s(R.string.done, askLabel())
+                    })
+                    notifyDone(s(R.string.notif_done), r.title)
+                    scrollTo(resultCard)
+                }
+            } catch (e: Exception) {
+                if (cancelled || e is Cancelled) { log(s(R.string.cancelled)); dbgSave(); return@Thread }
+                d("❌ 錯誤：${e.javaClass.simpleName}\n${e.message}")
+                dbgSave()
+                ui {
+                    log(s(R.string.failed))
+                    notifyDone(s(R.string.failed), friendly(e).take(200))
+                    MaterialAlertDialogBuilder(this).setTitle(R.string.failed).setMessage(friendly(e))
+                        .setPositiveButton(R.string.ok, null).show()
+                }
+            } finally {
+                ui { setBusy(false) }
+            }
+        }.start()
+    }
+
+    private fun friendly(e: Exception): String {
+        if (e is UserMsg) return e.message.orEmpty()
+        val m = e.message ?: e.toString()
+        return when {
+            Regex("Sign in to confirm|login required|Private video|log in|This video is private|requires authentication",
+                RegexOption.IGNORE_CASE).containsMatchIn(m) -> s(R.string.err_login)
+            Regex("Unable to resolve host|Failed to resolve|Network is unreachable|timed out", RegexOption.IGNORE_CASE).containsMatchIn(m) ->
+                s(R.string.err_network)
+            else -> s(R.string.err_generic) + "\n\n" + m.takeLast(800)
+        }
+    }
+
+    /** 網址：影音網站先抓影片；其他網站先讀網頁文字，都不行就只把網址交給 AI */
+    private fun workUrl(link: String, extra: String): Result {
+        val host = runCatching { Uri.parse(link).host }.getOrNull().orEmpty()
+        val video = TextTools.isVideoHost(host)
+        d("網域：$host（${if (video) "影音網站" else "一般網站"}）")
+        webFail = ""
+        if (XPost.id(link) != null) xPost(link, extra)?.let { return it }
+        if (video) {
+            return try { workVideo(link, extra) } catch (e: Exception) {
+                if (cancelled || e is UserMsg || !TextTools.isNoVideo(e.message ?: "")) throw e
+                d("這個網址沒有影片，改讀網頁文字")
+                webPage(link, extra) ?: linkOnly(link, extra)
+            }
+        }
+        webPage(link, extra)?.let { return it }
+        if (webFail == s(R.string.why_bot)) return linkOnly(link, extra)
+        d("網頁沒有讀到文字，改試著當影片處理")
+        return try { workVideo(link, extra) } catch (e: Exception) {
+            if (!cancelled && e !is UserMsg && TextTools.isNoVideo(e.message ?: "")) linkOnly(link, extra) else throw e
+        }
+    }
+
+    /** App 讀不到內容（擋機器人、要登入）：只把網址交給 AI，讓 AI 自己開 */
+    private fun linkOnly(link: String, extra: String): Result {
+        val host = Uri.parse(link).host.orEmpty().removePrefix("www.")
+        val why = webFail.ifEmpty { s(R.string.why_no_text) }
+        d("只交網址給 AI：$why")
+        val full = buildString {
+            append(s(R.string.lbl_url)).append(link).append('\n')
+            if (extra.isNotEmpty()) append("\n").append(s(R.string.sec_extra)).append('\n').append(extra).append('\n')
+            append("\n").append(s(R.string.link_only_ai, why))
+        }
+        val body = (if (extra.isNotEmpty()) extra + "\n\n" else "") + s(R.string.link_only_body, why)
+        return Result("link", host, link, s(R.string.src_link_only), body, full)
+    }
+
+    // ───── 網頁／貼文文字 ─────
+
+    private class Page(val code: Int, val url: String, val html: String, val type: String)
+
+    /** 像一般手機瀏覽器一樣送出請求（少了這些標頭，FB 之類的網站會直接回 400） */
+    private fun fetch(link: String, maxBytes: Int = 3_000_000): Page {
+        var u = link
+        var hops = 0
+        while (true) {
+            val c = URL(u).openConnection() as HttpURLConnection
+            try {
+                c.instanceFollowRedirects = false
+                c.connectTimeout = 15_000; c.readTimeout = 20_000
+                c.setRequestProperty("User-Agent", UA)
+                c.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                c.setRequestProperty("Accept-Language", Prompt.appLocale().toLanguageTag() + ",en;q=0.8")
+                c.setRequestProperty("Sec-Fetch-Mode", "navigate"); c.setRequestProperty("Sec-Fetch-Site", "none")
+                c.setRequestProperty("Sec-Fetch-Dest", "document"); c.setRequestProperty("Sec-Fetch-User", "?1")
+                c.setRequestProperty("Upgrade-Insecure-Requests", "1")
+                val code = c.responseCode
+                if (code in 300..399 && hops++ < 6) { u = URL(URL(u), c.getHeaderField("Location")).toString(); continue }
+                val type = c.contentType.orEmpty()
+                // 影片、音訊、圖片這種不是網頁的，不用讀內容（交給 yt-dlp）
+                if (Regex("(?i)^(audio|video|image)/|octet-stream|mpegurl|dash\\+xml").containsMatchIn(type)) return Page(code, u, "", type)
+                val bytes = ByteArrayOutputStream().also { o ->
+                    ((if (code in 200..299) c.inputStream else c.errorStream) ?: return Page(code, u, "", type)).use { i ->
+                        val buf = ByteArray(1 shl 14); var total = 0
+                        while (total < maxBytes) { val n = i.read(buf); if (n < 0) break; o.write(buf, 0, n); total += n }
+                    }
+                }.toByteArray()
+                val cs = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE).find(type)?.groupValues?.get(1)
+                    ?: Regex("<meta[^>]+charset=[\"']?([\\w-]+)", RegexOption.IGNORE_CASE).find(String(bytes, 0, minOf(bytes.size, 4096), Charsets.ISO_8859_1))?.groupValues?.get(1)
+                    ?: "UTF-8"
+                return Page(code, u, runCatching { String(bytes, charset(cs)) }.getOrElse { String(bytes, Charsets.UTF_8) }, type)
+            } finally { c.disconnect() }
+        }
+    }
+
+    /** 下載貼文圖片（最多 4 張），讓 AI 也看得到圖 */
+    private fun downloadImages(urls: List<String>): List<String> {
+        if (urls.isEmpty()) return emptyList()
+        val dir = File(cacheDir, "shots").apply { mkdirs() }
+        val stamp = System.currentTimeMillis()
+        return urls.take(4).mapIndexedNotNull { n, iu ->
+            runCatching {
+                val c = URL(iu).openConnection() as HttpURLConnection
+                c.connectTimeout = 15_000; c.readTimeout = 20_000
+                c.setRequestProperty("User-Agent", UA)
+                try {
+                    if (c.responseCode !in 200..299 || c.contentType?.startsWith("image/") != true) return@runCatching null
+                    val f = File(dir, "web_${stamp}_${n + 1}.jpg")
+                    c.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+                    if (f.length() < 2000 || f.length() > 15_000_000) { f.delete(); null } else f.absolutePath
+                } finally { c.disconnect() }
+            }.getOrNull()
+        }.also { d("貼文圖片：${it.size}/${urls.size} 張"); if (it.isNotEmpty()) keepOnlyShots(it) }
+    }
+
+    /** 圖片資料夾只留這次的圖（失敗時不先清，免得把上一筆結果的圖刪掉） */
+    private fun keepOnlyShots(keep: List<String>) {
+        File(cacheDir, "shots").listFiles()?.forEach { if (it.absolutePath !in keep) it.delete() }
+    }
+
+    private fun webPage(link: String, extra: String): Result? {
+        log(s(R.string.reading_page))
+        val pg = try { fetch(link) } catch (e: Exception) { d("讀網頁失敗：${e.message}"); webFail = s(R.string.why_network); return null }
+        if (cancelled) throw Cancelled()
+        d("網頁回應：HTTP ${pg.code}，${pg.type}，${pg.html.length} 字，最後網址 ${pg.url.take(120)}")
+        if (TextTools.isBotWall(pg.code, pg.html)) { d("被網站擋下（擋機器人或拒絕存取）"); webFail = s(R.string.why_bot); return null }
+        if (pg.code !in 200..299) { webFail = "HTTP ${pg.code}"; return null }
+        if (!pg.type.contains("html", true) && pg.type.isNotEmpty()) { webFail = pg.type; return null }
+        val host = Uri.parse(pg.url).host.orEmpty().ifEmpty { Uri.parse(link).host.orEmpty() }
+        if (TextTools.isFacebook(host)) fbPost(link, pg, extra)?.let { return it }
+        val p = TextTools.parsePage(pg.html)
+        d("網頁：標題 ${p.title.length} 字，摘要 ${p.desc.length} 字，內文 ${p.text.length} 字，圖片 ${p.images.size}")
+        if (!p.useful) { webFail = s(R.string.why_login); return null }
+        val site = p.site.ifEmpty { host.removePrefix("www.") }
+        val body = p.text.ifEmpty { p.desc }
+        // 摘要和內文開頭一樣就不重複顯示
+        val desc = if (p.text.isNotEmpty() && p.desc.isNotEmpty() && !p.text.take(200).contains(p.desc.take(30))) p.desc else ""
+        val title = p.title.ifEmpty { site }.let { if (it.length > 70) it.take(68) + "…" else it }
+        // 社群貼文、或文字很短的頁面：圖片可能才是重點
+        val imgs = if (TextTools.isSocialHost(host) || body.length < 600) downloadImages(p.images) else emptyList()
+        val full = buildString {
+            append(s(R.string.lbl_title)).append(title).append('\n')
+            append(s(R.string.lbl_site)).append(site).append('\n')
+            append(s(R.string.lbl_url)).append(link).append('\n')
+            append(s(R.string.lbl_source)).append(s(R.string.web_note)).append('\n')
+            if (imgs.isNotEmpty()) append(s(R.string.web_images_note, imgs.size)).append('\n')
+            if (extra.isNotEmpty()) append("\n").append(s(R.string.sec_extra)).append('\n').append(extra).append('\n')
+            if (desc.isNotEmpty()) append("\n").append(s(R.string.sec_summary)).append('\n').append(desc).append('\n')
+            append("\n").append(s(R.string.sec_body)).append('\n').append(body)
+        }
+        return Result("web", title, site, s(R.string.src_web), body, full, desc, imgs)
+    }
+
+    /** FB 貼文：用 FB 官方的「嵌入貼文」頁讀全文和圖片（公開貼文不用登入） */
+    private fun fbPost(link: String, pg: Page, extra: String): Result? {
+        val canon = TextTools.meta(pg.html, "og:url").ifEmpty { pg.url }
+        val og = TextTools.parsePage(pg.html)
+        val post = runCatching {
+            val e = fetch(TextTools.fbEmbedUrl(canon))
+            d("FB 嵌入頁：HTTP ${e.code}，${e.html.length} 字")
+            if (e.code in 200..299) TextTools.parseFbEmbed(e.html) else null
+        }.getOrNull()
+        val text = post?.text?.ifEmpty { null } ?: og.desc
+        d("FB 貼文：嵌入頁${if (post == null) "讀不到" else "內文 ${post.text.length} 字、圖片 ${post.images.size} 張"}，og 摘要 ${og.desc.length} 字")
+        val imgs = downloadImages(post?.images?.ifEmpty { null } ?: og.images)
+        if (text.isBlank() && imgs.isEmpty()) return null
+        val author = post?.author?.ifEmpty { null } ?: og.title.substringBefore(" | ").take(40)
+        val date = if ((post?.time ?: 0) > 0) DateFormat.getDateInstance(DateFormat.MEDIUM, Prompt.appLocale()).format(Date(post!!.time * 1000)) else ""
+        val first = text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
+        val title = (if (author.isNotEmpty()) author + colon() else "") + (if (first.length > 50) first.take(48) + "…" else first)
+        val full = buildString {
+            append(s(R.string.lbl_site)).append("Facebook\n")
+            if (author.isNotEmpty()) append(s(R.string.lbl_author)).append(author).append('\n')
+            if (date.isNotEmpty()) append(s(R.string.lbl_date)).append(date).append('\n')
+            append(s(R.string.lbl_url)).append(link).append('\n')
+            if (imgs.isNotEmpty()) append(s(R.string.web_images_note, imgs.size)).append('\n')
+            if (extra.isNotEmpty()) append("\n").append(s(R.string.sec_extra)).append('\n').append(extra).append('\n')
+            append("\n").append(s(R.string.sec_post)).append('\n').append(text.ifEmpty { s(R.string.post_no_text) })
+        }
+        return Result("web", title.ifEmpty { "Facebook" }, listOf("Facebook", date).filter { it.isNotEmpty() }.joinToString(sep),
+            s(R.string.src_fb), text.ifEmpty { s(R.string.post_no_text) }, full, "", imgs)
+    }
+
+    /** 呼叫 JSON API（FxTwitter、oEmbed、事實查核）：回傳（HTTP 狀態, 內容） */
+    private fun getText(u: String, timeout: Int = 15_000): Pair<Int, String> {
+        val c = URL(u).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = timeout; c.readTimeout = timeout
+            c.setRequestProperty("User-Agent", "AIFactCheck/${BuildConfig.VERSION_NAME} (Android)")
+            c.setRequestProperty("Accept", "application/json")
+            val code = c.responseCode
+            val body = (if (code in 200..299) c.inputStream else c.errorStream)?.use { i ->
+                String(i.readBytes().let { if (it.size > 2_000_000) it.copyOf(2_000_000) else it }, Charsets.UTF_8)
+            }.orEmpty()
+            return code to body
+        } finally { c.disconnect() }
+    }
+
+    /**
+     * X 貼文：先用 FxTwitter（全文、圖片、社群筆記），不行再用 X 官方的 oEmbed（只有文字）。
+     * 有影片的貼文回 null，交給 yt-dlp 聽寫影片；兩個都讀不到也回 null，最後才只給網址讓 AI 自己查。
+     */
+    private fun xPost(link: String, extra: String): Result? {
+        val id = XPost.id(link) ?: return null
+        log(s(R.string.reading_post))
+        var post: XPost.Post? = null
+        if (prefs.getBoolean("fx", true)) post = runCatching {
+            val (code, body) = getText(XPost.fxUrl(id))
+            d("FxTwitter：HTTP $code，${body.length} 字")
+            if (code == 200) XPost.parseFx(body) else null
+        }.onFailure { d("FxTwitter 失敗：${it.message}") }.getOrNull()
+        if (cancelled) throw Cancelled()
+        if (post == null) post = runCatching {
+            val (code, body) = getText(XPost.oembedUrl(id))
+            d("X oEmbed：HTTP $code，${body.length} 字")
+            if (code == 200) XPost.parseOembed(body) else null
+        }.onFailure { d("X oEmbed 失敗：${it.message}") }.getOrNull()
+        if (cancelled) throw Cancelled()
+        val p = post ?: run { d("X 貼文讀不到（可能是私人帳號、已刪除或需要登入）"); return null }
+        d("X 貼文：${if (p.viaFx) "FxTwitter" else "oEmbed"}，內文 ${p.text.length} 字，圖片 ${p.photos.size}，影片 ${p.hasVideo}，引用 ${p.quote.isNotEmpty()}，社群筆記 ${p.note.isNotEmpty()}")
+        // 有影片（或 oEmbed 看不出是圖還是影片）：先試著聽寫影片，影片裡的話才是重點
+        if (p.hasVideo || (!p.viaFx && p.maybeMedia)) {
+            try { return workVideo(link, extra) } catch (e: Exception) {
+                if (cancelled || e is Cancelled || e is UserMsg && p.hasVideo) throw e
+                d("X 影片讀不到，改用貼文文字：${e.message?.take(160)}")
+            }
+        }
+        val imgs = downloadImages(p.photos)
+        val who = listOf(p.author, if (p.handle.isNotEmpty()) "@${p.handle}" else "").filter { it.isNotEmpty() }.joinToString(" ")
+        val date = if (p.time > 0) DateFormat.getDateInstance(DateFormat.MEDIUM, Prompt.appLocale()).format(Date(p.time * 1000)) else p.date
+        val first = p.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
+        val title = (if (p.author.isNotEmpty()) p.author + colon() else "") + (if (first.length > 50) first.take(48) + "…" else first)
+        val body = buildString {
+            append(p.text.ifEmpty { s(R.string.post_no_text) })
+            if (p.quote.isNotEmpty()) append("\n\n").append(s(R.string.sec_quote)).append(if (p.quoteAuthor.isNotEmpty()) " ${p.quoteAuthor}" else "").append('\n').append(p.quote)
+        }
+        val full = buildString {
+            append(s(R.string.lbl_site)).append("X (Twitter)\n")
+            if (who.isNotEmpty()) append(s(R.string.lbl_author)).append(who).append('\n')
+            if (date.isNotEmpty()) append(s(R.string.lbl_date)).append(date).append('\n')
+            append(s(R.string.lbl_url)).append(link).append('\n')
+            if (imgs.isNotEmpty()) append(s(R.string.web_images_note, imgs.size)).append('\n')
+            else if (p.maybeMedia) append(s(R.string.x_media_note)).append('\n')
+            if (extra.isNotEmpty()) append("\n").append(s(R.string.sec_extra)).append('\n').append(extra).append('\n')
+            append("\n").append(s(R.string.sec_post)).append('\n').append(body)
+            if (p.note.isNotEmpty()) append("\n\n").append(s(R.string.sec_community_note)).append('\n').append(p.note)
+        }
+        return Result("web", title.ifEmpty { "X" }, listOf("X", date).filter { it.isNotEmpty() }.joinToString(sep),
+            s(R.string.src_x), body, full, p.note, imgs)
+    }
+
+    // ───── 事實查核資料庫 ─────
+
+    private fun fcKey() = prefs.getString("fcKey", "").orEmpty().trim()
+
+    /** 轉好之後才在「選項」打開事實查核：這筆現在補查（不用整個重跑） */
+    private fun fcNow() {
+        val r = result ?: return
+        if (busy || !fcOn() || r.kind == "image" || r.noSpeech) { showResult(r); return }
+        cancelled = false
+        status.text = s(R.string.fc_searching)
+        setBusy(true, bg = false)
+        d("—— 補查事實查核資料庫 ——")
+        Thread {
+            val nr = try { withFactCheck(r) } catch (_: Exception) { r }
+            dbgSave()
+            ui {
+                setBusy(false)
+                if (cancelled) { say(s(R.string.cancelled)); return@ui }
+                if (result !== r) return@ui   // 這段時間換了別筆
+                val done = if (nr.fc.isEmpty()) nr.copy(fc = s(R.string.fc_none)) else nr
+                saveLast(done, doneInput.orEmpty(), keepAns = true)
+                showResult(done)
+                say(s(R.string.ready, askLabel()))
+            }
+        }.start()
+    }
+
+    /**
+     * 有設定 AI API Key（而且沒開省用量）時：先請 AI 從全文挑出 2～3 句關鍵說法，拿來搜尋資料庫。
+     * 沒有 Key、AI 失敗或說沒有可查的說法：回空清單，改用標題或第一句。
+     */
+    private fun aiClaims(r: Result): List<String> {
+        val cfg = Cfg.llm(prefs)
+        if (!Cfg.llmReady(cfg) || budget() || r.kind == "link" || r.body.length < 40) return emptyList()
+        log(s(R.string.fc_picking))
+        return try {
+            val a = AiClient.ask(cfg.copy(search = false), FactCheck.pickPrompt(r.full), emptyList(), quick = true) { d(it) }
+            FactCheck.parseClaims(a.text).also { d("AI 挑出 ${it.size} 句關鍵說法（${it.joinToString("、") { q -> "${q.length} 字" }}）") }
+        } catch (e: Exception) {
+            if (cancelled || e is InterruptedException) throw Cancelled()
+            d("AI 挑關鍵說法失敗，改用標題：${e.javaClass.simpleName} ${(e as? ApiError)?.code ?: ""} ${e.message?.take(160)}")
+            emptyList()
+        }
+    }
+
+    /**
+     * 有設定 Google 事實查核 Key 時：用 AI 挑的關鍵說法（或標題、第一句）搜尋查核機構發表過的報告，
+     * 找到的附在內容後面給 AI 參考，畫面上也列出來（可能只是關鍵字相近，由 AI 判斷是不是同一件事）。
+     */
+    private fun withFactCheck(r: Result): Result {
+        val key = fcKey()
+        if (!fcOn() || r.kind == "image" || r.noSpeech) return r
+        val src = when {
+            r.kind == "text" || r.source == s(R.string.src_x) || r.source == s(R.string.src_fb) ->
+                r.body.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
+            else -> r.title
+        }
+        val claims = aiClaims(r)
+        val title = FactCheck.query(src)
+        if (claims.isEmpty() && title.length < 4) return r
+        log(s(R.string.fc_searching))
+        return try {
+            val found = LinkedHashMap<String, FactCheck.Review>()
+            /** 搜尋一句；查詢失敗（Key 錯之類）時回 HTTP 狀態 */
+            fun search(q: String): Int {
+                val (code, body) = getText(FactCheck.url(q, key))   // 網址裡有 Key，不寫進除錯紀錄
+                d("事實查核資料庫：HTTP $code，關鍵句 ${q.length} 字")
+                if (code != 200) { d("內容：" + AiClient.errorText(body).take(300)); return code }
+                FactCheck.parse(body).forEach { found.putIfAbsent(it.url, it) }
+                return 200
+            }
+            for (q in claims) {
+                if (cancelled) throw Cancelled()
+                val code = search(q)
+                if (code != 200) return r.copy(fc = s(R.string.fc_failed, code))
+                if (found.size >= 6) break
+            }
+            // AI 挑的說法都沒查到（或沒有 AI）：用標題／第一句，查不到再用第一個短句
+            if (found.isEmpty() && title.length >= 4) {
+                for (q in listOfNotNull(title, FactCheck.shorter(title))) {
+                    val code = search(q)
+                    if (code != 200) return r.copy(fc = s(R.string.fc_failed, code))
+                    if (found.isNotEmpty()) break
+                }
+            }
+            val list = found.values.take(6)
+            d("事實查核資料庫：找到 ${list.size} 筆")
+            if (list.isEmpty()) return r.copy(fc = s(R.string.fc_none))
+            val ui = list.joinToString("\n") { v ->
+                listOf(v.publisher, v.rating).filter { it.isNotEmpty() }.joinToString(colon()) +
+                    (if (v.title.isNotEmpty()) " — " + v.title.take(60) else "") + "｜" + v.url
+            }
+            val ai = list.joinToString("\n") { v ->
+                "• " + (if (v.claim.isEmpty()) "" else if (cjk) "「${v.claim.take(150)}」" else "\"${v.claim.take(150)}\"") +
+                    " → ${v.publisher}${colon()}${v.rating.ifEmpty { "?" }}" +
+                    (if (v.date.isEmpty()) "" else if (cjk) "（${v.date}）" else " (${v.date})") + " ${v.url}"
+            }
+            r.copy(fc = ui, fcAi = ai)
+        } catch (e: Exception) {
+            if (cancelled) throw e
+            d("事實查核資料庫失敗：${e.message}")
+            r
+        }
+    }
+
+    // ───── 影片 ─────
+
+    private fun ytdl(url: String, vararg opts: String): String {
+        val r = YoutubeDLRequest(url)
+        for (o in opts) r.addOption(o)
+        d("yt-dlp " + opts.joinToString(" ") { if (it.startsWith("--output=")) "--output=…/" + it.substringAfterLast('/') else it })
+        val resp = YoutubeDL.getInstance().execute(r, procId) { p, _, _ ->
+            if (p > 0) say(s(R.string.downloading_pct, p.toInt()))
+        }
+        if (cancelled) throw Cancelled()
+        d("yt-dlp 結束：exit=${resp.exitCode}，${resp.elapsedTime / 1000.0}s，輸出 ${resp.out.length} 字")
+        if (resp.err.isNotBlank()) d("yt-dlp stderr：" + resp.err.trim().takeLast(600))
+        return resp.out
+    }
+
+    private fun keysOf(o: JSONObject?) = o?.keys()?.asSequence()?.toList().orEmpty()
+
+    /** 簡體轉繁體（第一次用到時才載入字典；日文、韓文不會動） */
+    private val conv by lazy {
+        ChineseConverter(assets.open("opencc/STPhrases.txt"), assets.open("opencc/STCharacters.txt"),
+            assets.open("opencc/TWVariants.txt"))
+    }
+    /** 簡體轉繁體：只有 App 是繁體中文時才有（預設開） */
+    private fun twOn() = Prompt.appLang() == "zh-TW" && prefs.getBoolean("tw", true)
+    private fun toTw(t: String): String {
+        if (!twOn() || t.isBlank()) return t
+        val simp = conv.looksSimplified(t)
+        d("簡體偵測：${if (simp) "是，轉成繁體" else "否"}")
+        return if (simp) conv.toTraditional(t) else t
+    }
+
+    /** 聽寫結果：文字、來源說明；cues 是有時間的分段（挑影片畫面時對照旁白用） */
+    private class Heard(val text: String, val src: String, val cues: List<FrameScore.Cue> = emptyList())
+
+    private fun workVideo(u: String, extra: String): Result {
+        val dir = File(cacheDir, "job").apply { deleteRecursively(); mkdirs() }
+        try {
+            log(s(R.string.reading_video))
+            val info = JSONObject(ytdl(u, "--dump-single-json", "--no-playlist", "--no-warnings"))
+            val subs = info.optJSONObject("subtitles")
+            val autos = info.optJSONObject("automatic_captions")
+            val dur = info.optDouble("duration", 0.0)
+            val orig = info.optString("language").ifEmpty { null }
+            d("影片：${info.optString("extractor_key")}，${dur}s，語言 ${orig ?: "?"}，標題長 ${info.optString("title").length}，說明長 ${info.optString("description").length}")
+            d("作者字幕：${keysOf(subs).ifEmpty { "無" }}；自動字幕 ${autos?.length() ?: 0} 種")
+
+            val engine = Cfg.engine(prefs)
+            val cloud = Cfg.asr(prefs)
+            val local = LocalAsr.anyReady(this)
+            val canAsr = when (engine) { "local" -> local; "cloud" -> cloud.ready; else -> cloud.ready || local }
+            val manual = TextTools.pickLang(keysOf(subs), false, orig)
+            val cues = ArrayList<FrameScore.Cue>()
+            val (text, src, noSpeech) = if (manual != null && !(prefs.getBoolean("asr", false) && canAsr)) {
+                log(s(R.string.found_subs))
+                Triple(toTw(subText(u, dir, manual, false, cues)), s(R.string.src_subs, manual), false)
+            } else if (canAsr) {
+                val h = asr(u, dir, dur, engine, cloud, local, TextTools.whisperLang(orig))
+                cues.addAll(h.cues)
+                if (h.text.isBlank()) Triple(s(R.string.no_speech_text), s(R.string.src_no_speech), true) else Triple(h.text, h.src, false)
+            } else {
+                val a = TextTools.pickLang(keysOf(autos), true, orig) ?: throw UserMsg(
+                    if (engine == "local") s(R.string.err_no_subs_local) else s(R.string.err_no_subs))
+                log(s(R.string.using_auto_subs))
+                Triple(toTw(subText(u, dir, a, true, cues)), s(R.string.src_auto_subs, a), false)
+            }
+            val r = build(info, u, text, src, extra, noSpeech)
+            saveCues(u, dur, cues)
+            val frames = if (framesOn()) grabFrames(u, dir, dur, cues) else emptyList()
+            return if (frames.isEmpty()) r else r.copy(images = frames.map { it.path }, frames = frames)
+        } finally { dir.deleteRecursively() }
+    }
+
+    /** 目前這筆可以補抓影片畫面：影片、還沒有畫面、沒在處理別的事 */
+    private fun canAddFrames(): Boolean {
+        val r = result ?: return false
+        return !busy && r.kind == "video" && r.frames.isEmpty() && doneInput?.let { TextTools.findUrl(it) } != null
+    }
+
+    /** 轉好文字之後才打開「也查影片畫面」：這一筆現在補抓畫面，文字不重跑（旁白時間用轉文字時存下來的） */
+    private fun framesNow() {
+        val r = result ?: return
+        val link = doneInput?.let { TextTools.findUrl(it) } ?: return
+        if (!canAddFrames()) return
+        cancelled = false
+        dbgReset(link)
+        d("—— 補抓影片畫面 ——")
+        status.text = s(R.string.frames_downloading)
+        setBusy(true)
+        Thread {
+            var fr = emptyList<FrameGrab.Frame>()
+            try {
+                while (!Core.ready) { Thread.sleep(300); if (cancelled) throw Cancelled() }
+                val saved = loadCues(link)
+                if (saved == null) d("沒有這支影片的逐字稿時間（舊版轉的），畫面不會附上當時的旁白")
+                val dir = File(cacheDir, "job").apply { deleteRecursively(); mkdirs() }
+                try {
+                    val dur = saved?.first ?: runCatching {
+                        JSONObject(ytdl(link, "--dump-single-json", "--no-playlist", "--no-warnings")).optDouble("duration", 0.0)
+                    }.getOrDefault(0.0)
+                    fr = grabFrames(link, dir, dur, saved?.second.orEmpty(), keep = r.images)
+                } finally { dir.deleteRecursively() }
+            } catch (e: Exception) {
+                if (!cancelled && e !is Cancelled) d("補抓畫面失敗：${e.javaClass.simpleName} ${e.message?.take(200)}")
+            }
+            dbgSave()
+            ui {
+                setBusy(false)
+                if (cancelled) { say(s(R.string.cancelled)); return@ui }
+                if (result !== r) return@ui   // 這段時間換了別筆
+                if (fr.isEmpty()) { say(s(R.string.frames_none)); return@ui }
+                val nr = r.copy(images = fr.map { it.path } + r.images, frames = fr)
+                saveLast(nr, doneInput.orEmpty(), keepAns = true)
+                showResult(nr)
+                say(s(R.string.done_frames, fr.size, askLabel()))
+                notifyDone(s(R.string.notif_done), r.title)
+                scrollTo(resultCard)
+            }
+        }.start()
+    }
+
+    /** 轉文字時記下每段逐字稿的時間（只留最近一支影片），之後才打開「也查影片畫面」時用 */
+    private fun saveCues(u: String, dur: Double, cues: List<FrameScore.Cue>) = runCatching {
+        val a = JSONArray(); cues.forEach { a.put(JSONArray().put(it.t).put(it.text)) }
+        File(filesDir, "cues.json").writeText(JSONObject().put("u", u).put("dur", dur).put("c", a).toString())
+    }.onFailure { d("存逐字稿時間失敗：$it") }
+
+    private fun loadCues(u: String): Pair<Double, List<FrameScore.Cue>>? = runCatching {
+        val o = JSONObject(File(filesDir, "cues.json").readText())
+        if (o.getString("u") != u) return null
+        val a = o.getJSONArray("c")
+        o.getDouble("dur") to (0 until a.length()).map { a.getJSONArray(it).let { c -> FrameScore.Cue(c.getDouble(0), c.getString(1)) } }
+    }.getOrNull()
+
+    /**
+     * 也查影片畫面：另外下載一份沒有聲音的影片（長片畫質低一點，省流量），
+     * 在手機上挑出可能有圖表、數據、字卡的畫面。失敗不影響文字結果。
+     */
+    private fun grabFrames(u: String, dir: File, dur: Double, cues: List<FrameScore.Cue>, keep: List<String> = emptyList()): List<FrameGrab.Frame> {
+        if (dur > 3 * 3600) { d("影片超過 3 小時，不抓畫面"); return emptyList() }
+        val h = when { dur <= 20 * 60 -> 720; dur <= 60 * 60 -> 480; else -> 360 }
+        // 用行動網路時在狀態列提醒一下（影片比聲音大很多）
+        val metered = runCatching {
+            (getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered
+        }.getOrDefault(false)
+        log(s(if (metered) R.string.frames_downloading_mobile else R.string.frames_downloading))
+        try {
+            // 優先 H.264（每支手機都能解）；不要 AV1（舊手機解不開）；只要畫面、不要聲音
+            ytdl(u, "--format=bv[height<=$h][vcodec^=avc1]/bv[height<=$h][vcodec!^=av01]/bv[height<=$h]/b[height<=$h]/wv/w",
+                "--no-playlist", "--max-filesize=300M", "--output=" + File(dir, "video.%(ext)s").absolutePath)
+            val f = dir.listFiles()?.firstOrNull { it.name.startsWith("video.") && !it.name.endsWith(".part") }
+            if (f == null) { d("影片畫面：沒有下載到影片檔（可能超過 300MB）"); return emptyList() }
+            d("影片檔：${f.name}，${f.length() / 1024 / 1024} MB，最高 ${h}p")
+            val out = File(cacheDir, "shots").apply { mkdirs() }
+            val max = prefs.getString("framesMax", "4")?.toIntOrNull()?.coerceIn(1, 8) ?: 4
+            log(s(R.string.frames_scanning, 0))
+            // 畫面文字辨識（內建的 ML Kit）：讀出畫面上的字再挑；載入失敗就用一般挑法
+            val rec = runCatching { Ocr.client() }.onFailure { d("畫面文字辨識載入失敗：$it") }.getOrNull()
+            val fr = try {
+                FrameGrab.run(f, out, dur, cues, max, { say(s(R.string.frames_scanning, it)) }, { cancelled }, { d(it) },
+                    ocr = rec?.let { r -> { b -> Ocr.read(r, b) } },
+                    reading = { k, n -> say(s(R.string.frames_reading, k, n)) })
+            } finally { f.delete(); rec?.close() }
+            if (fr.isEmpty()) return emptyList()
+            keepOnlyShots(fr.map { it.path } + keep)
+            // 旁白可能是簡體字幕、畫面可能是簡體字：跟文字結果一樣轉成繁體
+            fun tw(t: String) = if (twOn()) conv.toTraditionalIfNeeded(t) else t
+            return fr.map { it.copy(said = tw(it.said), text = tw(it.text)) }
+        } catch (e: Exception) {
+            if (cancelled || e is Cancelled || e is InterruptedException) throw Cancelled()
+            d("影片畫面失敗（不影響文字）：${e.javaClass.simpleName} ${e.message?.take(300)}")
+            return emptyList()
+        }
+    }
+
+    /** 依設定選聽寫方式：雲端或手機本地；自動模式下雲端失敗、或本地聽不懂這個語言時互相備援 */
+    private fun asr(u: String, dir: File, dur: Double, engine: String, cloud: AsrCfg, local: Boolean, hint: String?): Heard {
+        if (hint != null) d("影片標示的語言：$hint（告訴聽寫模型，避免判斷錯語言）")
+        fun viaCloud(note: String = ""): Heard {
+            val cues = ArrayList<FrameScore.Cue>()
+            val (t, lang) = transcribe(u, dir, cloud, dur, hint, cues)
+            return Heard(quality(toTw(t)), s(R.string.src_cloud, cloud.p.label, lang.ifEmpty { "?" }) + note, cues)
+        }
+        fun viaLocal(note: String = ""): Heard {
+            val r = localTranscribe(u, dir, hint)
+            if (r.weak) {
+                // 本地模型聽不懂這個語言
+                if (engine == "auto" && cloud.ready && note.isEmpty()) {
+                    log(s(R.string.local_weak_try_cloud)); return viaCloud(s(R.string.src_note_local_weak))
+                }
+                throw UserMsg(s(R.string.err_local_lang))
+            }
+            val name = s(if (r.engine == LocalModel.OMNI) R.string.model_omni_short else R.string.model_sv_short)
+            return Heard(quality(toTw(r.text)), s(R.string.src_local, name) + note, r.segs)
+        }
+        return when {
+            engine == "local" -> viaLocal()
+            engine == "cloud" || !local -> viaCloud()
+            !cloud.ready -> viaLocal()
+            else -> try { viaCloud() } catch (e: Exception) {
+                if (cancelled) throw e
+                d("雲端聽寫失敗：${e.message?.take(160)}；改用本地辨識")
+                log(s(R.string.cloud_failed_local))
+                viaLocal(s(R.string.src_note_cloud_failed))
+            }
+        }
+    }
+
+    /** 聽寫結果裡一直重複的字縮短；重複太多就加註可能聽錯 */
+    private fun quality(t: String): String {
+        val (out0, ratio) = TextTools.collapseRepeats(t)
+        val out = out0.replace(Regex("([。！？，、])\\1+"), "$1")   // SenseVoice 偶爾會出「。。」
+        if (ratio > 0) d("重複字縮短：${"%.0f".format(ratio * 100)}%")
+        return if (ratio > 0.15) s(R.string.garbled_note) + "\n" + out else out
+    }
+
+    private fun subText(u: String, dir: File, lang: String, auto: Boolean, cues: MutableList<FrameScore.Cue>? = null): String {
+        ytdl(u, "--skip-download", if (auto) "--write-auto-subs" else "--write-subs",
+            "--sub-langs=$lang", "--sub-format=json3/vtt/best", "--no-playlist",
+            "--output=" + File(dir, "sub.%(ext)s").absolutePath)
+        val f = dir.listFiles()?.firstOrNull { it.name.startsWith("sub") } ?: throw Exception("subtitle download failed")
+        val raw = f.readText()
+        f.delete()
+        return TextTools.parseSubs(f.name, raw, cues)
+    }
+
+    /** 手機本地辨識：下載成 16kHz 單聲道 WAV，再交給本地模型 */
+    private fun localTranscribe(u: String, dir: File, hint: String?): LocalAsr.Result {
+        log(s(R.string.downloading_audio))
+        ytdl(u, "--format=bestaudio[abr<=96]/worstaudio/bestaudio/worst", "--no-playlist", "--extract-audio",
+            "--audio-format=wav", "--postprocessor-args=ExtractAudio:-ac 1 -ar 16000",
+            "--output=" + File(dir, "pcm.%(ext)s").absolutePath)
+        val f = File(dir, "pcm.wav").takeIf { it.exists() } ?: throw Exception("audio conversion failed")
+        d("音訊檔：${f.name}，${f.length() / 1024} KB")
+        log(s(R.string.local_asr_loading))
+        try {
+            return LocalAsr.transcribe(this, f, hint, { say(s(R.string.local_asr_pct, it)) }, { cancelled }, { d(it) })
+        } catch (e: InterruptedException) {
+            throw Cancelled()
+        } catch (e: OutOfMemoryError) {
+            throw UserMsg(s(R.string.err_oom))
+        } finally { f.delete() }
+    }
+
+    /**
+     * 雲端聽寫（Groq、OpenAI 或其他 OpenAI 相容服務）。回傳（文字, 偵測到的語言）。
+     * 上傳前先把音訊壓成 16kHz 單聲道 Opus（8～24kbps，十分鐘約 1.7MB），省流量也比較快。
+     * hint：影片自己標示的語言；有的話告訴模型，避免像德文被判斷成英文、結果整段被翻成英文。
+     */
+    private fun transcribe(u: String, dir: File, cfg: AsrCfg, dur: Double, hint: String?,
+                           cues: MutableList<FrameScore.Cue>): Pair<String, String> {
+        // 單檔上限 25MB：依影片長度自動調整音質，最長約 4 小時
+        val br = if (dur > 0) (25.0 * 8 * 1024 * 0.9 / dur).toInt().coerceIn(8, 24) else 24
+        log(s(R.string.downloading_audio))
+        ytdl(u, "--format=bestaudio[abr<=80]/worstaudio/bestaudio/worst", "--no-playlist", "--extract-audio",
+            "--audio-format=opus",
+            "--postprocessor-args=ExtractAudio:-ac 1 -ar 16000 -b:a ${br}k",
+            "--output=" + File(dir, "audio.%(ext)s").absolutePath)
+        val f = dir.listFiles()?.firstOrNull { it.name.startsWith("audio") && it.name.endsWith(".opus") }
+            ?: dir.listFiles()?.firstOrNull { it.name.startsWith("audio") }
+            ?: throw Exception("audio download failed")
+        d("音訊檔：${f.name}，${f.length() / 1024} KB，${br}kbps（上傳前已壓縮）")
+        if (f.length() > 25 * 1024 * 1024) throw UserMsg(s(R.string.err_too_long))
+        log(s(R.string.cloud_asr_working, cfg.p.label))
+        tickOn(s(R.string.cloud_asr_working, cfg.p.label))
+        try {
+            var (code, body) = upload(cfg, f, hint)
+            if (code == 400 && hint != null && body.contains("language", true)) {
+                d("服務不接受語言代號 $hint，改成不指定語言再試一次")
+                val r = upload(cfg, f, null); code = r.first; body = r.second
+            }
+            return when (code) {
+                200 -> TextTools.cleanWhisper(body, ZH_PROMPT, cues) { d(it) } to
+                    (runCatching { JSONObject(body).optString("language") }.getOrNull().orEmpty().ifEmpty { hint.orEmpty() })
+                401, 403 -> throw UserMsg(s(R.string.err_asr_key, cfg.p.label))
+                429 -> throw UserMsg(s(R.string.err_asr_quota, cfg.p.label))
+                404 -> throw UserMsg(s(R.string.err_asr_model, cfg.model) + "\n\n" + AiClient.errorText(body))
+                else -> throw Exception("${cfg.p.label} error $code: ${AiClient.errorText(body)}")
+            }
+        } finally { tickOff(); f.delete() }
+    }
+
+    private fun upload(cfg: AsrCfg, f: File, lang: String?): Pair<Int, String> {
+        val boundary = "----v2t" + System.currentTimeMillis()
+        val c = URL("${cfg.base}/audio/transcriptions").openConnection() as HttpURLConnection
+        asrConn = c
+        try {
+            if (cancelled) throw Cancelled()
+            c.requestMethod = "POST"; c.doOutput = true
+            c.connectTimeout = 30000; c.readTimeout = 600000
+            if (cfg.key.isNotEmpty()) c.setRequestProperty("Authorization", "Bearer ${cfg.key}")
+            c.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            // gpt-4o 系列的聽寫模型不支援 verbose_json
+            val fmt = if (cfg.model.startsWith("gpt-")) "json" else "verbose_json"
+            DataOutputStream(c.outputStream).use { o ->
+                fun field(n: String, v: String) {
+                    o.write("--$boundary\r\nContent-Disposition: form-data; name=\"$n\"\r\n\r\n$v\r\n".toByteArray())
+                }
+                field("model", cfg.model); field("response_format", fmt)
+                if (lang != null) field("language", lang)
+                // 不給 prompt：Whisper 會把指令式提示句當成答案吐回來，繁體改由 App 自己轉
+                o.write("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.ogg\"\r\nContent-Type: audio/ogg\r\n\r\n".toByteArray())
+                f.inputStream().use { it.copyTo(o) }
+                o.write("\r\n--$boundary--\r\n".toByteArray())
+            }
+            val code = c.responseCode
+            val body = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+            d("${cfg.p.label} 回應：HTTP $code，${body.length} 字" + if (lang != null) "（指定語言 $lang）" else "")
+            if (code != 200) d("內容：" + body.take(500))
+            return code to body
+        } finally { asrConn = null; c.disconnect() }
+    }
+
+    private fun build(info: JSONObject, u: String, text: String, src: String, extra: String, noSpeech: Boolean): Result {
+        var dt = info.optString("upload_date")
+        if (dt.length == 8) dt = "${dt.substring(0, 4)}-${dt.substring(4, 6)}-${dt.substring(6)}"
+        val dur = info.optDouble("duration", 0.0).toInt()
+        val who = info.optString("uploader").ifEmpty { info.optString("channel") }
+        val descRaw = info.optString("description").trim()
+        val desc = if (descRaw.length > 2000) descRaw.take(2000) + " …" else descRaw
+        val title = TextTools.cleanTitle(info.optString("title"), who, descRaw).let { if (it == "（無標題）") s(R.string.no_title) else it }
+        val durStr = if (dur > 0) s(R.string.dur_fmt, dur / 60, dur % 60) else ""
+        val meta = listOf(who, dt, durStr).filter { it.isNotEmpty() }.joinToString(sep)
+        val link = info.optString("webpage_url").ifEmpty { u }
+        val full = buildString {
+            append(s(R.string.lbl_title)).append(title).append('\n')
+            if (who.isNotEmpty()) append(s(R.string.lbl_channel)).append(who).append('\n')
+            if (dt.isNotEmpty()) append(s(R.string.lbl_upload)).append(dt).append('\n')
+            if (durStr.isNotEmpty()) append(s(R.string.lbl_length)).append(durStr).append('\n')
+            append(s(R.string.lbl_url)).append(link).append('\n')
+            append(s(R.string.lbl_source)).append(src.substringAfter(' ')).append('\n')
+            if (extra.isNotEmpty()) append("\n").append(s(R.string.sec_extra)).append('\n').append(extra).append('\n')
+            if (desc.isNotEmpty()) append("\n").append(s(R.string.sec_desc)).append('\n').append(desc).append('\n')
+            append("\n").append(s(R.string.sec_video)).append('\n').append(text.trim())
+        }
+        return Result("video", title, meta, src, text.trim(), full, desc, noSpeech = noSpeech)
+    }
+}

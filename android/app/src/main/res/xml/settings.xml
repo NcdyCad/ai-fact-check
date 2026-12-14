@@ -1,0 +1,27 @@
+<!-- 設定首頁：只放常用的；其他都在「進階設定」 -->
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="@string/cat_ask" app:iconSpaceReserved="false">
+        <ListPreference app:key="answer" app:title="@string/pref_answer" app:defaultValue="app"
+            app:dialogTitle="@string/pref_answer" app:iconSpaceReserved="false" />
+        <ListPreference app:key="ai" app:title="@string/pref_ai" app:defaultValue="CLAUDE"
+            app:dialogTitle="@string/pref_ai_dialog" app:iconSpaceReserved="false" />
+        <Preference app:key="api" app:title="@string/pref_api" app:iconSpaceReserved="false"
+            app:isPreferenceVisible="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cat_asr" app:iconSpaceReserved="false">
+        <Preference app:key="local_sv" app:title="@string/pref_local_sv" app:iconSpaceReserved="false" />
+        <Preference app:key="local_omni" app:title="@string/pref_local_omni" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/cat_general" app:iconSpaceReserved="false">
+        <ListPreference app:key="appLang" app:title="@string/pref_app_lang" app:dialogTitle="@string/pref_app_lang"
+            app:iconSpaceReserved="false" />
+        <Preference app:key="advanced" app:title="@string/pref_advanced" app:summary="@string/pref_advanced_sum"
+            app:iconSpaceReserved="false" />
+        <Preference app:key="welcome" app:title="@string/pref_welcome" app:summary="@string/pref_welcome_sum"
+            app:iconSpaceReserved="false" />
+        <Preference app:key="about" app:title="@string/pref_about" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+</PreferenceScreen>
