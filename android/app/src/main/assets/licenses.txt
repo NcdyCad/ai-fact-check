@@ -64,7 +64,6 @@ Converted to ONNX (int8) by the k2-fsa / sherpa-onnx project: https://huggingfac
 ━━━━━━━━━━━━━━━━━━━━
 
 FxTwitter (https://github.com/FxEmbed/FxEmbed, MIT): reads X posts.
-Google Fact Check Tools API: Google APIs Terms of Service, https://developers.google.com/terms
 The AI apps, AI APIs and cloud transcription services you choose: each provider's own terms and privacy policy apply.
 
 

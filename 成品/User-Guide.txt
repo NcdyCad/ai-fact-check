@@ -1,5 +1,5 @@
-﻿AI Fact Check: User Guide (version 1.0)
-=======================================
+﻿AI Fact Check: User Guide (version 1.0.1)
+=========================================
 
 中文版：使用說明.txt
 
@@ -11,6 +11,13 @@
   If you see "Install unknown apps is not allowed", allow it once as shown on screen.
   If an older version is installed ("影片轉文字 / Video to Text" 2.x, or the AI Fact Check 2.9.1 / 2.10 test
   versions), just install over it. Your settings and downloaded models are kept.
+
+[Version 1.0.1]
+  - Removed the "fact-check database" (searched with a Google API key and almost never found anything).
+    The AI now searches fact-checkers itself and adds a "🔎 Fact-checkers" line under its verdict saying
+    whether AFP, Reuters, Taiwan FactCheck Center, MyGoPen, Cofacts… have already checked the story.
+    The Google API key stored on the phone is cleared automatically
+  - The social media reply now comes before the sources; the sources are still listed last
 
 [Version 1.0]
   - The first official release. The app used to be called "影片轉文字" (Video to Text); after the rename
@@ -56,12 +63,12 @@
        ✏️ Custom: write your own question (remembered); tap "💾 Save to my prompts" to keep it
        📌 My prompts: prompts you saved (sent to the AI as-is, without the shared fact-checking rules)
      The AI gives a verdict first (✅ true / ⚠️ partly true / ❌ false / ❓ can't verify), then goes claim by claim.
+     Under the verdict, "🔎 Fact-checkers": the AI searches the web itself for reports by fact-checkers
+     (AFP, Reuters, Taiwan FactCheck Center, MyGoPen, Cofacts…) on the same story
      How many claims it checks depends on how much information there is: 3–5 for light content,
      up to 10 for dense content; the rest are listed as "not checked in detail"
   3. "Options" (on the main screen, change them any time):
        🪶 Save usage: the AI won't search the web. Uses less, but accuracy drops
-       🔎 Search the fact-check database: needs a Google API key. Reports found are listed under the result
-          (they may be about something else; the AI judges). Turn it off for topics that obviously won't be there (faster)
        💬 Reply for social media: the AI adds a short reply at the end that you can paste into comments.
           Pick a tone (Friendly / Neutral / Light-hearted / Short and direct / Sharp and pointed),
           or tap "＋ Custom" to write your own
@@ -125,7 +132,7 @@
   - App language: follow the phone, or choose one of 12 languages (settings that only matter for one
     language adjust automatically)
   - 👋 Welcome tour, ℹ️ About (version, open-source licenses, privacy note)
-  * The switches for the social media reply, Save usage, the fact-check database and video frames are in
+  * The switches for the social media reply, Save usage and video frames are in
     "Options" on the main screen
 
   ⚙️ Advanced settings (everything used less often):
@@ -135,14 +142,6 @@
       Below them, "My prompts" and "My reply tones": add, edit or delete
   - Instruction card with images: off by default (instead you are reminded to paste the full text in the AI app;
       when on, the card takes up one of the images and very long content is cut)
-  - Fact-check database (Google): off by default; needs a free Google API key (no credit card needed).
-      Tap "How to get one" in the dialog for step-by-step instructions (easier on a computer, about 5 minutes):
-      sign in to Google Cloud → create a project → enable "Fact Check Tools API" → ☰ → "APIs & Services" →
-      "Credentials" → "+ Create credentials" → "API key" → copy it back into the app
-      (restricting the key to this API is recommended)
-      It searches reports already published by fact-checkers worldwide (Taiwan FactCheck Center, MyGoPen,
-      AFP, Reuters…). If an AI API key is set, the AI first picks 2–3 key claims from the full text to search
-      for (this uses a tiny bit of your API credit); otherwise the title is used
   - Read X posts via FxTwitter: on by default; when off, only X's official embed is used (text only, no images)
   - Max video frames to pick: 2 / 4 / 6 / 8
   - Transcription (only for videos without subtitles):
@@ -184,7 +183,7 @@
       Asking the AI: opening an AI app carries up to about 100,000 characters; through the API, Gemini and
       Claude both handle it. Groq's free plan has a small per-minute limit, so very long content gives
       "content too long": switch to Gemini
-      Choose "📖 Stories" and turn off the fact-check database in "Options"
+      Choose "📖 Stories"
   - "No speech was heard in this video": videos with only sound effects, music or text slides can't be
     transcribed; the app attaches the post description instead
   - API errors such as "wrong key", "out of credit" or "model not found": check ⚙ → AI service & model,
@@ -196,16 +195,13 @@
     what was last sent to the AI. Copy the link or text you want to check in another app first
   - X posts can't be read: FxTwitter may be down. Turn it off in Advanced settings to use X's official
     embed, or use a screenshot
-  - Fact-check database "Lookup failed": check the Google API key and that the Fact Check Tools API is
-    enabled. "No related fact-check reports found" is normal: no fact-checker has written about it yet
   - The AI only helps you sort things out and check them; it is not always right. For anything important,
     open the sources and check them yourself
 
 [Privacy]
   - The app has no server of its own and collects nothing about you; API keys are stored only on the phone
   - What you check is sent only to the services you use: the AI app or AI API you pick, cloud transcription
-    (the video's audio), FxTwitter (X links), Google Fact Check (a few key claims or the title) and the
-    websites you paste
+    (the video's audio), FxTwitter (X links) and the websites you paste
   - Google ML Kit text recognition runs on the phone and does not upload frames or text, but it sends usage
     statistics (such as speed, errors, phone model and app version) to Google
   - Downloading transcription models (Hugging Face) and updating the download engine (GitHub) connect to

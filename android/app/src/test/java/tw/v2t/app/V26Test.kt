@@ -62,33 +62,6 @@ class V26Test {
         assertFalse(p.viaFx)
     }
 
-    /** Google Fact Check Tools 的 claims:search 回應格式 */
-    @Test fun factCheckParsed() {
-        val json = """{"claims":[
-            {"text":"喝溫水可以治百病","claimant":"網傳","claimReview":[{"publisher":{"name":"台灣事實查核中心","site":"tfc-taiwan.org.tw"},
-              "url":"https://tfc-taiwan.org.tw/articles/1","title":"【錯誤】網傳喝溫水治百病","reviewDate":"2025-03-01T00:00:00Z","textualRating":"錯誤","languageCode":"zh"}]},
-            {"text":"dup","claimReview":[{"publisher":{"site":"example.org"},"url":"https://tfc-taiwan.org.tw/articles/1","textualRating":"False"}]},
-            {"text":"no review"}
-          ],"nextPageToken":"x"}"""
-        val r = FactCheck.parse(json)
-        assertEquals(1, r.size)
-        assertEquals("台灣事實查核中心", r[0].publisher)
-        assertEquals("錯誤", r[0].rating)
-        assertEquals("2025-03-01", r[0].date)
-        assertTrue(FactCheck.parse("{}").isEmpty())
-        assertTrue(FactCheck.parse("oops").isEmpty())
-        assertTrue(FactCheck.url("溫水 治病", "K").contains("query=%E6%BA%AB"))
-    }
-
-    @Test fun factCheckQuery() {
-        assertEquals("喝溫水可以治百病 是真的嗎", FactCheck.query("「喝溫水可以治百病」😱 是真的嗎 https://x.com/a/status/1"))
-        val long = "Scientists confirm that drinking hot water every morning cures all known diseases according to a new study"
-        val q = FactCheck.query(long, 40)
-        assertTrue(q.length <= 40 && !q.endsWith(" ") && long.startsWith(q))
-        assertEquals("喝溫水可以治百病", FactCheck.shorter("喝溫水可以治百病，醫生都不說的秘密"))
-        assertNull(FactCheck.shorter("短"))
-    }
-
     @Test fun whisperLanguageHint() {
         assertEquals("de", TextTools.whisperLang("de"))
         assertEquals("en", TextTools.whisperLang("en-US"))
@@ -110,6 +83,16 @@ class V26Test {
         // 回覆後面空一行又有別的說明：只取回覆那一段；標題下面先空一行也可以
         assertEquals("這張照片是 2019 年的喔。", TextTools.socialReply("…\n💬 社群回覆\n\n這張照片是 2019 年的喔。\n\n（以上僅供參考）"))
         assertNull(TextTools.socialReply("沒有回覆段落"))
+        // 回覆放在「來源」前面：AI 沒空行就接著列來源，也只取回覆
+        assertEquals("這是舊聞喔。https://tfc-taiwan.org.tw/x",
+            TextTools.socialReply("✅ 正確\n\n💬 社群回覆\n這是舊聞喔。https://tfc-taiwan.org.tw/x\n**來源：**\n1. https://a.example"))
+        assertEquals("Old photo, from 2019.",
+            TextTools.socialReply("Verdict\n\n💬 Reply\nOld photo, from 2019.\nSources:\n1. https://a.example"))
+        assertEquals("這張照片是 2019 年的。",
+            TextTools.socialReply("…\n💬 社群回覆\n這張照片是 2019 年的。\n\n來源\n1. https://a.example"))
+        // 回覆裡自己寫「來源：網址」不算標題
+        assertEquals("別再傳囉。\n來源：https://a.example",
+            TextTools.socialReply("…\n💬 社群回覆\n別再傳囉。\n來源：https://a.example\n\n來源\n1. https://b.example"))
     }
 
     @Test fun sharpToneInEveryLanguage() {

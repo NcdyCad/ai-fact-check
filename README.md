@@ -8,7 +8,7 @@ The interface is available in 12 languages.
 
 - **Download:** the APK is attached to the [Releases](../../releases). It needs a 64-bit phone running Android 7.0 or later.
 - **User guide:** [English](成品/User-Guide.txt) · [繁體中文](成品/使用說明.txt)
-- **Current version:** 1.0.0, the first official release.
+- **Current version:** 1.0.1 (1.0.0 was the first official release).
 - **Former name:** Video to Text (影片轉文字), versions 2.x. The package name `tw.v2t.app` is unchanged and the version
   code keeps increasing, so 1.0 installs over the old versions and keeps their settings.
 
@@ -33,13 +33,13 @@ The interface is available in 12 languages.
   - Gemini drops the text when it receives images, so the app reminds the user to paste the full text, which is already on the clipboard.
 - **Asking the AI.** Open an AI app, or get the answer inside the app with your own API key.
 - **First-run intro.** New installs get a short four-page intro: language, what the app does, how to use it, and which AI app and speech model to set up. Users must confirm that AI can be wrong. The intro can be skipped and reopened from Settings.
-- **Fact-check database** (optional). The app can first search published fact-checks with the Google Fact Check Tools API and include them.
+- **Fact-checkers.** The prompt asks the AI to search fact-checking organizations itself and report, under its verdict, whether they have already checked the story.
 - **Custom prompts.** Prompts can be edited, and the answer can end with a ready-made social media reply in a tone you choose.
 
 ## Privacy
 
 The app has no server of its own and collects nothing. Content goes only to the services the user chooses
-(AI apps or APIs, cloud transcription, FxTwitter, Google Fact Check), and API keys stay on the phone.
+(AI apps or APIs, cloud transcription, FxTwitter), and API keys stay on the phone.
 Google ML Kit text recognition sends usage statistics (no images or text) to Google.
 Details: [Privacy policy](docs/PRIVACY.md).
 

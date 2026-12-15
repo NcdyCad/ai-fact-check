@@ -2,7 +2,7 @@
 
 [繁體中文](THIRD_PARTY_NOTICES.zh-TW.md)
 
-Last updated: 2026-12-15 (1.0)
+Last updated: 2026-12-15 (1.0.1)
 
 AI Fact Check itself is licensed under the **GNU GPL-3.0 (or any later version)**; see [LICENSE](../LICENSE).
 The same information is in the app: ⚙ Settings → "ℹ️ About". It comes from `android/app/src/main/assets/licenses.txt`
@@ -19,7 +19,6 @@ The same information is in the app: ⚙ Settings → "ℹ️ About". It comes fr
 | SenseVoice model (FunASR Model Open Source License Agreement v1.1) | When using or sharing it, **credit the source and authors** and **keep the model name**; no unjustified denigration; the license ends automatically if broken | "About" in the app and the user guides credit "SenseVoice (Tongyi Lab, Alibaba Group / FunAudioLLM)" with links; the model name is shown unchanged in Settings |
 | Omnilingual ASR model (Apache-2.0) | Keep the license notice | "About" |
 | Google ML Kit (ML Kit Terms of Service, Google APIs Terms of Service) | No reverse engineering (models included); ML Kit sends usage metrics to Google and users must be told as required by law; no suggestion of a partnership with or endorsement by Google | Covered in the [privacy policy](PRIVACY.md) and the app's "About"; the docs state there is no affiliation with Google |
-| Google Fact Check Tools API (Google APIs Terms of Service) | The app needs a privacy policy; keys must not be embedded in open-source code; no permanent copies of returned content; don't remove source attributions | There is a [privacy policy](PRIVACY.md); users enter their own key, stored only on the phone; reports found stay with that one result, are not stored separately, and keep their source |
 | FxTwitter (third-party service; code under MIT) | Only its public API is called; no license obligations | — |
 | yt-dlp (Unlicense) | None (public-domain equivalent) | — |
 
@@ -72,7 +71,6 @@ disclaimer, not a non-commercial restriction; section 2.2 (credit the source and
 | FxTwitter (api.fxtwitter.com; code: [FxEmbed](https://github.com/FxEmbed/FxEmbed), MIT) | Third-party open-source service |
 | X oEmbed (publish.x.com) | X's developer terms |
 | Facebook embedded post page (facebook.com/plugins/post.php) | Facebook's terms |
-| Google Fact Check Tools API | [Google APIs Terms of Service](https://developers.google.com/terms) |
 | The AI apps and AI APIs the user picks (Anthropic, OpenAI, Google, Groq, Perplexity, OpenRouter, xAI, DeepSeek…), cloud transcription (Groq, OpenAI) | Each provider's own terms and privacy policy; the user's own account or key is used |
 
 AI Fact Check is not affiliated with, sponsored by or endorsed by Google, X, Meta, Alibaba or any AI provider.

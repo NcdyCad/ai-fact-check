@@ -320,7 +320,7 @@ class SettingsFragment : BasePrefs() {
     }
 }
 
-/** 進階設定：回覆語言、提示詞、事實查核資料庫、X 貼文、聽寫細節、疑難排解 */
+/** 進階設定：回覆語言、提示詞、X 貼文、聽寫細節、疑難排解 */
 class AdvancedFragment : BasePrefs() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -334,13 +334,6 @@ class AdvancedFragment : BasePrefs() {
             summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
         }
         findPreference<Preference>("prompts")!!.setOnPreferenceClickListener { (activity as SettingsActivity).open(PromptsFragment()); true }
-        findPreference<Preference>("fcKey")!!.setOnPreferenceClickListener {
-            input(s(R.string.pref_fc), s(R.string.fc_key_msg), sp.getString("fcKey", "").orEmpty(), s(R.string.paste_key), true,
-                s(R.string.key_how) to { _: EditText -> showGuide("Google Fact Check", FC_KEY_URL, s(R.string.guide_fc)) }) {
-                sp.edit().putString("fcKey", it).apply(); refresh()
-            }
-            true
-        }
         findPreference<ListPreference>("engine")!!.apply {
             entries = arrayOf(s(R.string.engine_auto), s(R.string.engine_cloud), s(R.string.engine_local))
             entryValues = arrayOf("auto", "cloud", "local")
@@ -380,8 +373,6 @@ class AdvancedFragment : BasePrefs() {
     private fun refresh() {
         // 提問卡只有「開 AI App」時才用得到
         findPreference<Preference>("card")?.isVisible = !Cfg.useApi(sp)
-        findPreference<Preference>("fcKey")?.summary =
-            s(if (sp.getString("fcKey", "").isNullOrBlank()) R.string.fc_sum_off else R.string.fc_sum_on)
         findPreference<Preference>("asrPage")?.apply {
             val a = Cfg.asr(sp)
             summary = a.p.label + sep + a.model + sep + s(if (a.ready) R.string.key_set else R.string.key_unset)
@@ -390,9 +381,6 @@ class AdvancedFragment : BasePrefs() {
             Prompt.EDITABLE.keys.count { Prompt.isEdited(sp, it) }.let { if (it > 0) "\n" + s(R.string.prompts_edited_n, it) else "" }
     }
 
-    companion object {
-        const val FC_KEY_URL = "https://console.cloud.google.com/apis/library/factchecktools.googleapis.com"
-    }
 }
 
 /** 每一種提示詞都可以自己改（依 App 語言分開存）；清空或按「還原預設」就回到預設 */

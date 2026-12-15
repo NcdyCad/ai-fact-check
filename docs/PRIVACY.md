@@ -2,7 +2,7 @@
 
 [繁體中文](PRIVACY.zh-TW.md)
 
-Last updated: 2026-12-15 (1.0)
+Last updated: 2026-12-15 (1.0.1)
 
 AI Fact Check is an Android app that turns videos, posts, web pages, screenshots or text into text and hands it to an AI
 to fact-check. This document explains where data goes.
@@ -31,7 +31,6 @@ If Android backup is turned on, Android may back up the app's settings (includin
 | A video has no subtitles and cloud transcription is set up | The video's audio | The transcription service you chose (Groq, OpenAI or your own server), with your key |
 | You paste a web page or Facebook post link | An ordinary page request | That website, or Facebook's embedded post page |
 | You check an X post | The post's link / ID | FxTwitter (api.fxtwitter.com, a third-party open-source service); X's official oEmbed if you turn FxTwitter off in Advanced settings |
-| "Search the fact-check database" is on | A few key claims or the title | Google Fact Check Tools API, with your key. If an AI API key is set, the full text first goes to that AI service to pick the key claims |
 | "Open the AI app", then "Ask …" | The content and images | The AI app you chose, under your account there |
 | "Right here, using your own API key" | The content and images | The AI service you chose, with your key; it bills you directly |
 | Downloading a transcription model | An ordinary download request | Hugging Face |

@@ -2,7 +2,7 @@
 
 [English](PRIVACY.md)
 
-最後更新：2026-12-15（1.0）
+最後更新：2026-12-15（1.0.1）
 
 AI Fact Check 是一個 Android App：把影片、貼文、網頁、截圖或文字轉成文字，交給 AI 做事實查核。
 這份文件說明資料會送到哪裡。
@@ -31,7 +31,6 @@ AI Fact Check 是一個 Android App：把影片、貼文、網頁、截圖或文
 | 影片沒有字幕、而且設定了雲端聽寫 | 影片的聲音 | 你選的聽寫服務（Groq、OpenAI 或你自己的伺服器），用你的 Key |
 | 貼上網頁或 Facebook 貼文連結 | 一般的網頁請求 | 那個網站、Facebook 的嵌入貼文頁 |
 | 查 X 貼文 | 貼文的連結／編號 | FxTwitter（api.fxtwitter.com，第三方開源服務）；在進階設定關掉時改用 X 官方的 oEmbed |
-| 打開「搜尋事實查核資料庫」 | 幾句關鍵說法或標題 | Google Fact Check Tools API，用你的 Key。有設定 AI API Key 時，會先把全文送給那個 AI 服務挑出關鍵說法 |
 | 「開啟 AI App」並按「問 ○○」 | 內容和圖片 | 你選的 AI App，用你在那裡的帳號 |
 | 「直接在這個 App 回答」 | 內容和圖片 | 你選的 AI 服務，用你的 Key，費用由該服務向你收 |
 | 下載聽寫模型 | 一般的下載請求 | Hugging Face |

@@ -5,7 +5,7 @@
 Things that may need updating later, or that should be checked first when something suddenly breaks.
 "Where to change it" gives file names and names in the code (line numbers change, so search for them).
 
-Last updated: 2026-12-15 (1.0)
+Last updated: 2026-12-15 (1.0.1)
 
 ---
 
@@ -74,10 +74,6 @@ Where to change it: `LocalAsr.kt` → `enum class LocalModel`
 - **Public Facebook posts** (`TextTools.kt` → `fbEmbedUrl`):
   - The full text is read from Facebook's official embedded post page (`https://www.facebook.com/plugins/post.php`).
   - This breaks most easily when Facebook changes its site.
-- **Fact-check database** (`Posts.kt`):
-  - Google Fact Check Tools API: `https://factchecktools.googleapis.com/v1alpha1/claims:search`.
-  - It is v1alpha1, so Google may change it.
-  - The how-to links to `https://console.cloud.google.com/apis/library/factchecktools.googleapis.com` (`SettingsActivity.kt`).
 - When calling these APIs, the User-Agent is `AIFactCheck/<version> (Android)` (`MainActivity.kt` → `getText`).
 
 ## 6. Sharing to AI apps

@@ -88,14 +88,12 @@ class MainActivity : AppCompatActivity() {
     /**
      * 一筆要拿去問 AI 的內容。kind：video 影片、web 網頁／貼文、text 文字、image 截圖、link 只有網址。
      * full 是實際送給 AI 的全文（不含提問），images 是圖片檔案路徑（截圖或貼文圖片）。
-     * fc 是事實查核資料庫找到的相關報告（顯示在畫面上用，一行一筆「機構：結論｜網址」）。
      * shots 是轉好文字之後，使用者另外加進來的截圖張數（全文最後會註明）。
-     * fcAi 是要給 AI 看的查核報告（主畫面「選項」關掉事實查核時就不附）。
      * frames 是 App 從影片自動挑出的畫面（放在 images 最前面；問 AI 時附上時間和旁白）。
      */
     data class Result(val kind: String, val title: String, val meta: String, val source: String, val body: String,
                       val full: String, val desc: String = "", val images: List<String> = emptyList(), val noSpeech: Boolean = false,
-                      val fc: String = "", val shots: Int = 0, val fcAi: String = "", val frames: List<FrameGrab.Frame> = emptyList())
+                      val shots: Int = 0, val frames: List<FrameGrab.Frame> = emptyList())
 
     /** 直接顯示給使用者看的錯誤訊息 */
     private class UserMsg(msg: String) : Exception(msg)
@@ -149,11 +147,8 @@ class MainActivity : AppCompatActivity() {
     private fun ai() = Ai.of(prefs.getString("ai", null))
     private fun useApi() = Cfg.useApi(prefs)
     private fun budget() = prefs.getBoolean("budget", false)
-    /** 事實查核資料庫：有 Key 而且主畫面「選項」沒關掉 */
-    private fun fcOn() = fcKey().isNotEmpty() && prefs.getBoolean("fcOn", true)
-    /** 實際送給 AI 的整段文字：提問 + 內容（+ 查核報告）+ 結尾提醒 */
-    private fun askText(r: Result) = Prompt.wrap(this, prefs, r.full + framesText(r) +
-        if (fcOn() && r.fcAi.isNotEmpty()) "\n\n" + s(R.string.sec_factcheck) + "\n" + r.fcAi else "")
+    /** 實際送給 AI 的整段文字：提問 + 內容 + 結尾提醒 */
+    private fun askText(r: Result) = Prompt.wrap(this, prefs, r.full + framesText(r))
     /** 也查影片畫面（主畫面「選項」）：要多下載影片，預設關閉 */
     private fun framesOn() = prefs.getBoolean("frames", false)
 
@@ -215,6 +210,8 @@ class MainActivity : AppCompatActivity() {
         if (!prefs.getBoolean("mig29", false)) prefs.edit().putBoolean("card", false).putBoolean("mig29", true).apply()
         // 1.0：拿掉「查看上次的除錯紀錄」，舊版存在手機裡的紀錄（有輸入的網址）一起清掉
         if (prefs.contains("dbg")) prefs.edit().remove("dbg").apply()
+        // 拿掉事實查核資料庫（改由 AI 自己搜尋查核機構）：存在手機裡的 Google API Key 和開關一起清掉
+        if (prefs.contains("fcKey") || prefs.contains("fcOn")) prefs.edit().remove("fcKey").remove("fcOn").apply()
 
         url = findViewById(R.id.url)
         urlLayout = findViewById(R.id.urlLayout)
@@ -360,9 +357,9 @@ class MainActivity : AppCompatActivity() {
         refreshGo()
     }
 
-    /** 「選項」按鈕上的字：開了哪些（🪶 省用量、🔎 查核資料庫、💬 社群回覆） */
+    /** 「選項」按鈕上的字：開了哪些（🪶 省用量、💬 社群回覆、🖼️ 影片畫面） */
     private fun optsSummary(): String {
-        val on = listOfNotNull(if (budget()) "🪶" else null, if (fcOn()) "🔎" else null,
+        val on = listOfNotNull(if (budget()) "🪶" else null,
             if (Prompt.toneLabel(this, prefs) != null) "💬" else null, if (framesOn()) "🖼️" else null)
         return s(R.string.opts_chip) + if (on.isEmpty()) "" else " " + on.joinToString("")
     }
@@ -461,7 +458,7 @@ class MainActivity : AppCompatActivity() {
         val asr = Cfg.asr(prefs)
         val llm = Cfg.llm(prefs)
         d("提問：${prefs.getString("mode", "AUTO")}　回答：${if (useApi()) "API ${llm.llm.name} ${llm.model} 搜尋=${llm.search} Key=${if (llm.key.isEmpty()) "未設定" else "已設定"}" else "App ${ai().name}"}" +
-            "　回覆語言：${prefs.getString("lang", "auto")}　省用量：${budget()}　查核資料庫：${fcOn()}　社群回覆：${Prompt.toneLabel(this, prefs) != null}")
+            "　回覆語言：${prefs.getString("lang", "auto")}　省用量：${budget()}　社群回覆：${Prompt.toneLabel(this, prefs) != null}")
         d("聽寫：${Cfg.engine(prefs)}　雲端：${asr.p.name} ${asr.model} Key=${if (asr.key.isEmpty()) "未設定" else "已設定"}" +
             "　本地：SV=${LocalAsr.isReady(this, LocalModel.SENSEVOICE)} 多國=${LocalAsr.isReady(this, LocalModel.OMNI)}" +
             "　一律聽寫：${prefs.getBoolean("asr", false)}　轉繁體：${twOn()}")
@@ -549,32 +546,12 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.rBodyLabel).text = s(if (r.kind == "web") R.string.label_body else R.string.label_video)
         findViewById<View>(R.id.rDescBox).visibility = if (r.desc.isEmpty()) View.GONE else View.VISIBLE
         findViewById<View>(R.id.rRedo).visibility = if (r.kind in setOf("video", "web", "link")) View.VISIBLE else View.GONE
-        showFc(if (fcOn()) r.fc else "")
         // 自己加的截圖可以一張一張刪：截圖查證的每一張，或轉好文字後另外加的那幾張；
         // 自動挑的影片畫面也可以刪（排在另外加的截圖前面，影片沒有其他圖片，所以一樣是最後幾張）
         showImages(r.images, if (r.kind == "image") r.images.size else r.shots + r.frames.count { it.path in r.images })
         tips.visibility = View.GONE
         resultCard.visibility = View.VISIBLE
         refreshAsk()
-    }
-
-    /** 事實查核資料庫的結果：每行「機構：結論｜網址」，網址做成可以點的連結 */
-    private fun showFc(fc: String) {
-        val tv = findViewById<TextView>(R.id.rFc)
-        if (fc.isBlank()) { tv.visibility = View.GONE; return }
-        val sb = SpannableStringBuilder()
-        sb.append(s(R.string.fc_title), StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        for (line in fc.lines().filter { it.isNotBlank() }) {
-            sb.append("\n• ")
-            val (label, u) = line.split("｜", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-            val st = sb.length
-            sb.append(label)
-            if (u.startsWith("http")) {
-                sb.setSpan(URLSpan(u), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                sb.setSpan(ForegroundColorSpan(getColor(R.color.brand)), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        }
-        tv.text = sb; tv.movementMethod = LinkMovementMethod.getInstance(); tv.visibility = View.VISIBLE
     }
 
     private fun sourcesText(a: Answer): String = if (a.sources.isEmpty()) "" else
@@ -685,7 +662,7 @@ class MainActivity : AppCompatActivity() {
             val frames = o.optJSONArray("fr")?.let { a -> (0 until a.length()).map { a.getJSONArray(it) } }.orEmpty()
                 .map { FrameGrab.Frame(it.getString(0), it.getInt(1), it.optString(2), it.optString(3)) }.filter { it.path in imgs }
             showResult(Result(kind, o.getString("t"), o.getString("m"), o.getString("s"), o.getString("b"),
-                o.getString("f"), o.optString("d"), imgs, o.optBoolean("n"), o.optString("c"), o.optInt("x"), o.optString("fa"), frames))
+                o.getString("f"), o.optString("d"), imgs, o.optBoolean("n"), o.optInt("x"), frames))
             doneInput = o.optString("u")
             url.setText(o.optString("u"))
         }
@@ -701,7 +678,7 @@ class MainActivity : AppCompatActivity() {
         doneInput = u
         val e = prefs.edit().putString("last", JSONObject().put("k", r.kind).put("t", r.title).put("m", r.meta).put("s", r.source)
             .put("b", r.body).put("f", r.full).put("d", r.desc).put("i", JSONArray(r.images)).put("u", u)
-            .put("n", r.noSpeech).put("c", r.fc).put("x", r.shots).put("fa", r.fcAi)
+            .put("n", r.noSpeech).put("x", r.shots)
             .put("fr", JSONArray(r.frames.map { JSONArray().put(it.path).put(it.sec).put(it.said).put(it.text) })).toString())
         if (!keepAns) e.remove("lastAns")
         e.apply()
@@ -830,7 +807,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 選項（主畫面「選項」）：省用量、要不要搜尋事實查核資料庫、要不要附社群回覆（語氣可以自己加）。
+     * 選項（主畫面「選項」）：省用量、要不要附社群回覆（語氣可以自己加）、也查影片畫面。
      * 改了馬上生效，送出前都可以換。
      */
     private fun showOptsSheet() {
@@ -850,20 +827,6 @@ class MainActivity : AppCompatActivity() {
                 setOnCheckedChangeListener { _, b -> change(b); refreshAsk() }
             }.also { box.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
         sw(s(R.string.budget_chip), s(R.string.opt_budget_sum), budget()) { prefs.edit().putBoolean("budget", it).apply() }
-        val hasKey = fcKey().isNotEmpty()
-        lateinit var fcSw: MaterialSwitch
-        fcSw = sw(s(R.string.opt_fc), s(if (hasKey) R.string.opt_fc_sum else R.string.opt_fc_nokey), fcOn()) { on ->
-            if (!hasKey) {   // 還沒有 Key：直接帶去進階設定填
-                if (on) {
-                    fcSw.isChecked = false; dlg.dismiss()
-                    startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.PAGE, "adv"))
-                }
-                return@sw
-            }
-            prefs.edit().putBoolean("fcOn", on).apply()
-            // 打開時，這筆還沒查過資料庫的話現在補查
-            result?.let { if (on && it.fc.isEmpty()) fcNow() else showResult(it) }
-        }
         sw(s(R.string.opt_frames), s(R.string.opt_frames_sum), framesOn()) {
             prefs.edit().putBoolean("frames", it).apply()
             if (it) {
@@ -1237,22 +1200,10 @@ class MainActivity : AppCompatActivity() {
         if (link == null) {
             // 純文字：不用連網，直接準備好問 AI
             if (input.length < 4) { urlLayout.error = s(R.string.too_short); return }
-            val r0 = textResult(input)
-            fun show(r: Result) {
-                saveLast(r, input); showResult(r); showAnswer(null)
-                say(s(R.string.ready, askLabel()))
-                scrollTo(resultCard)
-            }
-            if (!fcOn()) { show(r0); return }
-            cancelled = false
-            setBusy(true, bg = false)
-            dbgReset(input.take(80))
-            log(s(R.string.fc_searching))
-            Thread {
-                val r = runCatching { withFactCheck(r0) }.getOrDefault(r0)
-                dbgSave()
-                ui { setBusy(false); if (!cancelled) show(r) else say(s(R.string.cancelled)) }
-            }.start()
+            val r = textResult(input)
+            saveLast(r, input); showResult(r); showAnswer(null)
+            say(s(R.string.ready, askLabel()))
+            scrollTo(resultCard)
             return
         }
         val extra = input.replace(link, "").trim()
@@ -1265,7 +1216,7 @@ class MainActivity : AppCompatActivity() {
         Thread {
             try {
                 while (!Core.ready) { Thread.sleep(300); if (cancelled) throw Cancelled() }
-                val r0 = try { workUrl(link, extra) } catch (e: Exception) {
+                val r = try { workUrl(link, extra) } catch (e: Exception) {
                     val m = e.message ?: ""
                     if (cancelled || e is UserMsg) throw e
                     if (m.contains("ZipImportError") || m.contains("bad local file header") || m.contains("No module named")) {
@@ -1275,7 +1226,6 @@ class MainActivity : AppCompatActivity() {
                         log(s(R.string.retrying)); Thread.sleep(2000); workUrl(link, extra)
                     } else throw e
                 }
-                val r = withFactCheck(r0)
                 saveLast(r, input)
                 d("完成：${r.kind}，內容 ${r.body.length} 字，說明 ${r.desc.length} 字，圖片 ${r.images.size} 張")
                 dbgSave()
@@ -1546,111 +1496,6 @@ class MainActivity : AppCompatActivity() {
         }
         return Result("web", title.ifEmpty { "X" }, listOf("X", date).filter { it.isNotEmpty() }.joinToString(sep),
             s(R.string.src_x), body, full, p.note, imgs)
-    }
-
-    // ───── 事實查核資料庫 ─────
-
-    private fun fcKey() = prefs.getString("fcKey", "").orEmpty().trim()
-
-    /** 轉好之後才在「選項」打開事實查核：這筆現在補查（不用整個重跑） */
-    private fun fcNow() {
-        val r = result ?: return
-        if (busy || !fcOn() || r.kind == "image" || r.noSpeech) { showResult(r); return }
-        cancelled = false
-        status.text = s(R.string.fc_searching)
-        setBusy(true, bg = false)
-        d("—— 補查事實查核資料庫 ——")
-        Thread {
-            val nr = try { withFactCheck(r) } catch (_: Exception) { r }
-            dbgSave()
-            ui {
-                setBusy(false)
-                if (cancelled) { say(s(R.string.cancelled)); return@ui }
-                if (result !== r) return@ui   // 這段時間換了別筆
-                val done = if (nr.fc.isEmpty()) nr.copy(fc = s(R.string.fc_none)) else nr
-                saveLast(done, doneInput.orEmpty(), keepAns = true)
-                showResult(done)
-                say(s(R.string.ready, askLabel()))
-            }
-        }.start()
-    }
-
-    /**
-     * 有設定 AI API Key（而且沒開省用量）時：先請 AI 從全文挑出 2～3 句關鍵說法，拿來搜尋資料庫。
-     * 沒有 Key、AI 失敗或說沒有可查的說法：回空清單，改用標題或第一句。
-     */
-    private fun aiClaims(r: Result): List<String> {
-        val cfg = Cfg.llm(prefs)
-        if (!Cfg.llmReady(cfg) || budget() || r.kind == "link" || r.body.length < 40) return emptyList()
-        log(s(R.string.fc_picking))
-        return try {
-            val a = AiClient.ask(cfg.copy(search = false), FactCheck.pickPrompt(r.full), emptyList(), quick = true) { d(it) }
-            FactCheck.parseClaims(a.text).also { d("AI 挑出 ${it.size} 句關鍵說法（${it.joinToString("、") { q -> "${q.length} 字" }}）") }
-        } catch (e: Exception) {
-            if (cancelled || e is InterruptedException) throw Cancelled()
-            d("AI 挑關鍵說法失敗，改用標題：${e.javaClass.simpleName} ${(e as? ApiError)?.code ?: ""} ${e.message?.take(160)}")
-            emptyList()
-        }
-    }
-
-    /**
-     * 有設定 Google 事實查核 Key 時：用 AI 挑的關鍵說法（或標題、第一句）搜尋查核機構發表過的報告，
-     * 找到的附在內容後面給 AI 參考，畫面上也列出來（可能只是關鍵字相近，由 AI 判斷是不是同一件事）。
-     */
-    private fun withFactCheck(r: Result): Result {
-        val key = fcKey()
-        if (!fcOn() || r.kind == "image" || r.noSpeech) return r
-        val src = when {
-            r.kind == "text" || r.source == s(R.string.src_x) || r.source == s(R.string.src_fb) ->
-                r.body.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
-            else -> r.title
-        }
-        val claims = aiClaims(r)
-        val title = FactCheck.query(src)
-        if (claims.isEmpty() && title.length < 4) return r
-        log(s(R.string.fc_searching))
-        return try {
-            val found = LinkedHashMap<String, FactCheck.Review>()
-            /** 搜尋一句；查詢失敗（Key 錯之類）時回 HTTP 狀態 */
-            fun search(q: String): Int {
-                val (code, body) = getText(FactCheck.url(q, key))   // 網址裡有 Key，不寫進除錯紀錄
-                d("事實查核資料庫：HTTP $code，關鍵句 ${q.length} 字")
-                if (code != 200) { d("內容：" + AiClient.errorText(body).take(300)); return code }
-                FactCheck.parse(body).forEach { found.putIfAbsent(it.url, it) }
-                return 200
-            }
-            for (q in claims) {
-                if (cancelled) throw Cancelled()
-                val code = search(q)
-                if (code != 200) return r.copy(fc = s(R.string.fc_failed, code))
-                if (found.size >= 6) break
-            }
-            // AI 挑的說法都沒查到（或沒有 AI）：用標題／第一句，查不到再用第一個短句
-            if (found.isEmpty() && title.length >= 4) {
-                for (q in listOfNotNull(title, FactCheck.shorter(title))) {
-                    val code = search(q)
-                    if (code != 200) return r.copy(fc = s(R.string.fc_failed, code))
-                    if (found.isNotEmpty()) break
-                }
-            }
-            val list = found.values.take(6)
-            d("事實查核資料庫：找到 ${list.size} 筆")
-            if (list.isEmpty()) return r.copy(fc = s(R.string.fc_none))
-            val ui = list.joinToString("\n") { v ->
-                listOf(v.publisher, v.rating).filter { it.isNotEmpty() }.joinToString(colon()) +
-                    (if (v.title.isNotEmpty()) " — " + v.title.take(60) else "") + "｜" + v.url
-            }
-            val ai = list.joinToString("\n") { v ->
-                "• " + (if (v.claim.isEmpty()) "" else if (cjk) "「${v.claim.take(150)}」" else "\"${v.claim.take(150)}\"") +
-                    " → ${v.publisher}${colon()}${v.rating.ifEmpty { "?" }}" +
-                    (if (v.date.isEmpty()) "" else if (cjk) "（${v.date}）" else " (${v.date})") + " ${v.url}"
-            }
-            r.copy(fc = ui, fcAi = ai)
-        } catch (e: Exception) {
-            if (cancelled) throw e
-            d("事實查核資料庫失敗：${e.message}")
-            r
-        }
     }
 
     // ───── 影片 ─────

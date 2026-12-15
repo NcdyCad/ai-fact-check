@@ -173,11 +173,6 @@
                         <LinearLayout android:id="@+id/rImgs" android:layout_width="wrap_content"
                             android:layout_height="wrap_content" android:orientation="horizontal" />
                     </HorizontalScrollView>
-                    <!-- 事實查核資料庫找到的相關報告 -->
-                    <TextView android:id="@+id/rFc" android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp" android:background="@drawable/bg_desc" android:padding="12dp"
-                        android:textColor="@color/text_sub" android:textSize="13sp" android:lineSpacingExtra="4dp"
-                        android:visibility="gone" />
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:layout_marginVertical="12dp" />
                     <LinearLayout android:id="@+id/rDescBox" android:layout_width="match_parent"

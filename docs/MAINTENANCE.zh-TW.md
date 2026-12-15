@@ -74,10 +74,6 @@
 - **FB 公開貼文**（`TextTools.kt` → `fbEmbedUrl`）：
   - 用 FB 官方的「嵌入貼文」頁（`https://www.facebook.com/plugins/post.php`）讀全文。
   - FB 改版時最容易壞。
-- **事實查核資料庫**（`Posts.kt`）：
-  - Google Fact Check Tools API：`https://factchecktools.googleapis.com/v1alpha1/claims:search`。
-  - 是 v1alpha1，Google 可能會改版。
-  - 申請教學連到 `https://console.cloud.google.com/apis/library/factchecktools.googleapis.com`（`SettingsActivity.kt`）。
 - 呼叫這些 API 時，User-Agent 是 `AIFactCheck/<版本> (Android)`（`MainActivity.kt` → `getText`）。
 
 ## 6. 分享給 AI App

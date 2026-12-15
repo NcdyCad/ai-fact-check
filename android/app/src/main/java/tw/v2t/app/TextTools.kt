@@ -297,6 +297,10 @@ object TextTools {
      * AI 回答最後的「💬 …」段落：可以直接貼到社群留言的短回覆。
      * 回傳去掉 Markdown 符號的純文字；沒有這段就回 null。
      */
+    /** 回答最後「來源」清單的標題（各語言），只有標題、後面沒有別的字 */
+    private val sourcesHead = Regex("^(來源|来源|參考資料|参考资料|Sources?|References?|出典|출처|Fuentes|Fontes|Quellen|Sumber|Nguồn|แหล่งที่มา|แหล่งอ้างอิง)\\s*[:：]?$",
+        RegexOption.IGNORE_CASE)
+
     fun socialReply(answer: String): String? {
         val lines = answer.replace("\r", "").lines()
         val i = lines.indexOfLast { it.trimStart('#', ' ', '*', '>').startsWith("💬") }
@@ -311,6 +315,8 @@ object TextTools {
         for (l in lines.drop(i + 1)) {
             val t = l.trim()
             if (t.startsWith("#") || t.startsWith("📚") || Regex("^(-{3,}|\\*{3,}|_{3,})$").matches(t)) break
+            // 回覆放在「來源」前面：AI 沒空行就接著列來源時，到來源標題為止
+            if (sourcesHead.matches(t.trim('*', '_', ' '))) break
             // 回覆是一小段：拿到內容後遇到空行就停（後面多半是 AI 加的其他說明）
             if (t.isEmpty()) { if (out.any { it.isNotEmpty() }) break else continue }
             out.add(clean(t))

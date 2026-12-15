@@ -18,7 +18,6 @@ App 裡也看得到：⚙ 設定 →「ℹ️ 關於」，內容來自 `android/
 | SenseVoice 模型（FunASR 模型開源協議 v1.1） | 使用、分享時要**註明出處和作者**，並**保留模型名稱**；不得無端詆毀；違反時授權自動終止 | App 的「關於」和使用說明都註明「SenseVoice（阿里巴巴通義實驗室 FunAudioLLM）」和網址；設定裡的模型名稱照原樣顯示 |
 | Omnilingual ASR 模型（Apache-2.0） | 保留授權聲明 | 「關於」 |
 | Google ML Kit（ML Kit 服務條款、Google API 服務條款） | 不得逆向工程（模型也算）；ML Kit 會把使用統計傳給 Google，要依法告知使用者；不得暗示 Google 合作或背書 | [隱私權政策](PRIVACY.zh-TW.md) 和 App 的「關於」都有寫；說明文件註明和 Google 無關 |
-| Google Fact Check Tools API（Google API 服務條款） | App 要有隱私權政策；Key 不能寫死在開源程式裡；不能永久保存查到的內容；不得刪改來源標示 | 有 [隱私權政策](PRIVACY.zh-TW.md)；Key 由使用者自己填、只存在手機裡；查到的報告只跟著這一筆結果，不另外存，並保留出處 |
 | FxTwitter（第三方服務，程式為 MIT） | 只是呼叫它的公開 API，沒有授權義務 | — |
 | yt-dlp（Unlicense） | 沒有要求（等同公眾領域） | — |
 
@@ -67,7 +66,6 @@ SenseVoice 官方說明：只要遵守模型協議就可以商用；第 3 條是
 | FxTwitter（api.fxtwitter.com，程式 [FxEmbed](https://github.com/FxEmbed/FxEmbed) 為 MIT） | 第三方開源服務 |
 | X 官方 oEmbed（publish.x.com） | X 的開發者條款 |
 | Facebook 嵌入貼文頁（facebook.com/plugins/post.php） | Facebook 的條款 |
-| Google Fact Check Tools API | [Google API 服務條款](https://developers.google.com/terms) |
 | 使用者選的 AI App、AI API（Anthropic、OpenAI、Google、Groq、Perplexity、OpenRouter、xAI、DeepSeek 等）、雲端聽寫（Groq、OpenAI） | 各家自己的條款和隱私權政策；用的是使用者自己的帳號或 Key |
 
 AI Fact Check 和 Google、X、Meta、阿里巴巴或任何 AI 服務商都沒有合作、贊助或背書關係。

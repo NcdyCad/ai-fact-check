@@ -79,7 +79,7 @@ class V28Test {
         for (lang in listOf("en", "zh-TW", "zh-CN", "ja", "ko", "es", "pt", "fr", "de", "id", "vi", "th")) {
             val lines = java.io.File("../i18n/$lang.txt").readLines()
             val keys = lines.map { it.substringBefore(" = ") }.toSet()
-            for (k in listOf("opts_chip", "opt_fc", "opt_fc_sum", "tone_add", "mode_save", "my_modes_title", "img_delete", "redo", "api_too_long"))
+            for (k in listOf("opts_chip", "tone_add", "mode_save", "my_modes_title", "img_delete", "redo", "api_too_long"))
                 assertTrue("$lang $k", k in keys)
             assertTrue("$lang 舊字串要拿掉", "start_done" !in keys && "budget_warn" !in keys)
         }
