@@ -5,8 +5,12 @@ import org.json.JSONObject
 /** 純文字處理（不碰 Android 介面），方便單獨測試 */
 object TextTools {
 
-    private val junkPhrases = listOf("Amara.org", "明鏡與點點", "明镜与点点", "點贊", "点赞", "訂閱 轉發", "订阅 转发",
-        "字幕志願者", "字幕志愿者", "字幕by", "感謝觀看", "感谢观看", "請不吝", "请不吝")
+    /**
+     * Whisper 沒人說話時常編出來的句子片段。單獨的「點贊」不算（「這篇貼文有十萬人點贊」是正常內容），
+     * 要和訂閱、轉發、打賞連在一起才算。
+     */
+    private val junkRe = Regex("Amara\\.org|明鏡與點點|明镜与点点|字幕由|社區提供|社区提供|字幕志願者|字幕志愿者|字幕by|" +
+        "感謝觀看|感谢观看|請不吝|请不吝|打賞|打赏|[點点][贊赞讚].{0,4}[訂订][閱阅]|[訂订][閱阅].{0,4}[轉转][發发]", RegexOption.IGNORE_CASE)
 
     private fun norm(t: String) = t.replace(Regex("[\\p{P}\\p{S}\\s]"), "")
 
@@ -29,14 +33,15 @@ object TextTools {
         } else {
             val time = Regex("^(?:(\\d+):)?(\\d{1,2}):(\\d{2})[.,](\\d{1,3})\\s*-->")
             var at = 0.0
-            for (l0 in raw.lines()) {
-                val l = l0.trim()
+            val all = raw.lines().map { it.trim() }
+            for ((i, l) in all.withIndex()) {
                 time.find(l)?.let { m ->
                     val (hh, mm, ss, ms) = m.destructured
                     at = (hh.ifEmpty { "0" }.toInt() * 3600 + mm.toInt() * 60 + ss.toInt()) + ms.padEnd(3, '0').toInt() / 1000.0
                 }
-                if (l.isEmpty() || "-->" in l || l.startsWith("WEBVTT") || l.startsWith("Kind:") ||
-                    l.startsWith("Language:") || l.all { it.isDigit() }) continue
+                if (l.isEmpty() || "-->" in l || l.startsWith("WEBVTT") || l.startsWith("Kind:") || l.startsWith("Language:")) continue
+                // 只有數字的一行：緊接著時間軸的是字幕編號，要丟；其他的是字幕內容（例如「2024」），要留
+                if (l.all { it.isDigit() } && all.getOrNull(i + 1)?.contains("-->") == true) continue
                 lines.add(at to l.replace(Regex("<[^>]+>"), ""))
             }
         }
@@ -46,13 +51,22 @@ object TextTools {
         return dd.joinToString("\n") { it.second }
     }
 
-    /** 是不是 Whisper 在沒人說話時常亂編的句子，或把提示句吐回來 */
+    /**
+     * 是不是 Whisper 在沒人說話時常亂編的句子，或把提示句吐回來。
+     * 拿掉這些片段後只剩幾個字才算：一大段正常內容裡剛好有「感謝觀看」，整段不能丟（沒有分段時這是整份逐字稿）。
+     */
     fun isJunk(t: String, prompt: String): Boolean {
         val n = norm(t)
         val p = norm(prompt)
         if (n.length >= 4 && (p.contains(n) || n.contains(p))) return true
-        return junkPhrases.any { t.contains(it) }
+        return junkRe.containsMatchIn(t) && norm(junkRe.replace(t, "")).length <= 8
     }
+
+    /** 聽寫結果偵測到的語言：verbose_json 的 language，或 gpt-transcribe 的 languages[0].code */
+    fun heardLang(body: String): String = runCatching {
+        val j = JSONObject(body)
+        j.optString("language").ifEmpty { j.optJSONArray("languages")?.optJSONObject(0)?.optString("code").orEmpty() }
+    }.getOrNull().orEmpty()
 
     /**
      * Whisper 在「沒有人說話」的片段（音樂、音效、爆炸聲）常會亂編文字，
@@ -106,8 +120,28 @@ object TextTools {
 
     private val urlRe = Regex("https?://[^\\s<>\"'，。、！？；「」『』（）【】〔〕《》]+")
 
-    /** 從分享來的一段文字裡找出網址（後面黏著的標點去掉） */
-    fun findUrl(t: String): String? = urlRe.find(t)?.value?.trimEnd('.', ',', ')', ']', '!', '?', ';', ':', '>')
+    /**
+     * 從分享來的一段文字裡找出網址（後面黏著的標點去掉）。
+     * 括號只在沒成對時才去掉：維基百科的 Mercury_(planet) 最後的「)」是網址的一部分。
+     */
+    fun findUrl(t: String): String? {
+        var u = urlRe.find(t)?.value ?: return null
+        while (u.isNotEmpty()) {
+            val c = u.last()
+            val drop = when (c) {
+                '.', ',', '!', '?', ';', ':', '>' -> true
+                ')' -> u.count { it == '(' } < u.count { it == ')' }
+                ']' -> u.count { it == '[' } < u.count { it == ']' }
+                else -> false
+            }
+            if (!drop) break
+            u = u.dropLast(1)
+        }
+        return u.ifEmpty { null }
+    }
+
+    /** 可以點開的網址（http/https、有主機名稱）：AI 回的引用來源只留這種，空白或亂碼的不算佐證 */
+    fun isWebUrl(u: String) = Regex("(?i)https?://[^\\s/?#@]+\\.[^\\s/?#@]+(?:[/?#]\\S*)?").matches(u.trim())
 
     /** yt-dlp 能抓影片的網站：先當影片處理；其他網址先讀網頁文字 */
     private val videoHosts = listOf("youtube.com", "youtu.be", "facebook.com", "fb.watch", "fb.com", "instagram.com",
@@ -203,9 +237,13 @@ object TextTools {
             .replace(Regex("(?s)<!--.*?-->"), " ")
         Regex("(?is)<article\\b.*?</article\\s*>").findAll(h).maxByOrNull { it.value.length }?.let { h = it.value }
         val seen = HashSet<String>()
+        // 太短的多半是選單、按鈕；但文章裡用句號結尾的短句要留（「此為假訊息。」這種更正聲明常常很短）
+        val sentence = Regex(".{2,}[。！？!?]$")
         val paras = Regex("(?is)<(p|h[1-3]|li|blockquote)\\b[^>]*>(.*?)</\\1\\s*>").findAll(h)
-            .map { clean(it.groupValues[2]) }
-            .filter { it.length >= 8 && !junkDesc.containsMatchIn(it) && seen.add(it) }
+            .map { it.groupValues[1].lowercase() to clean(it.groupValues[2]) }
+            .filter { (tag, t) -> (t.length >= 8 || (tag in setOf("p", "blockquote") && sentence.matches(t))) &&
+                !junkDesc.containsMatchIn(t) && seen.add(t) }
+            .map { it.second }
             .toList()
         var text = paras.joinToString("\n")
         if (text.length > 8000) text = text.take(8000) + " …"
@@ -270,6 +308,7 @@ object TextTools {
     /**
      * 模型遇到聽不懂的語言常會卡住，一直重複同一兩個字（例如「ล้ล้ล้…」「R.N.R.N.…」）。
      * 把連續重複 6 次以上的片段縮短，回傳（整理後的文字, 被縮掉的比例）。
+     * 數字不縮：1000000 元的 6 個 0 是金額，不是模型卡住（以前會變成「100…元」）。
      */
     fun collapseRepeats(t: String): Pair<String, Double> {
         if (t.isEmpty()) return t to 0.0
@@ -277,7 +316,7 @@ object TextTools {
         var removed = 0
         val out = re.replace(t) { m ->
             val unit = m.groupValues[1]
-            if (unit.isBlank()) return@replace m.value
+            if (unit.isBlank() || unit.any { it.isDigit() || it in "零〇" }) return@replace m.value
             removed += m.value.length - unit.length * 2
             unit + unit + "…"
         }
@@ -309,9 +348,10 @@ object TextTools {
         fun clean(t: String) = t.removePrefix(">").trim().replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
             .replace(Regex("^[\"「『“]|[\"」』”]$"), "")
         val out = ArrayList<String>()
-        // 標題同一行後面就接著回覆（「💬 社群回覆：……」）
+        // 標題同一行後面就接著回覆（「💬 社群回覆：……」）。結尾是冒號的是引言（「可以這樣回：」），不是回覆
         val sameLine = head.substringAfter('：', "").ifEmpty { head.substringAfter(": ", "") }.trim()
-        if (sameLine.length > 15) out.add(clean(sameLine))
+        val inline = sameLine.isNotEmpty() && !sameLine.endsWith("：") && !sameLine.endsWith(":")
+        if (inline && sameLine.length > 15) out.add(clean(sameLine))
         for (l in lines.drop(i + 1)) {
             val t = l.trim()
             if (t.startsWith("#") || t.startsWith("📚") || Regex("^(-{3,}|\\*{3,}|_{3,})$").matches(t)) break
@@ -322,6 +362,8 @@ object TextTools {
             out.add(clean(t))
         }
         val r = out.joinToString("\n").trim().replace(Regex("\n{3,}"), "\n\n")
+        // 很短的回覆只寫在標題同一行（「💬 社群回覆：這則消息尚未證實。」），後面沒有別的
+        if (r.isEmpty() && inline) return clean(sameLine).ifEmpty { null }
         return r.ifEmpty { null }
     }
 }

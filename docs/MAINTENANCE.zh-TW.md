@@ -53,7 +53,10 @@
 | 服務 | 網址 | 預設模型 |
 |---|---|---|
 | Groq | https://api.groq.com/openai/v1 | `whisper-large-v3` |
-| OpenAI | https://api.openai.com/v1 | `whisper-1` |
+| OpenAI | https://api.openai.com/v1 | `gpt-transcribe` |
+
+- OpenAI 的 `whisper-1` 和 `gpt-4o-*-transcribe` 在 2027/2/26 停用。設定裡存的是這些的話，自動改用 `gpt-transcribe`
+  （`AsrProvider.retired`）。`gpt-transcribe` 只回全文、沒有分段時間，影片畫面對不到當時的旁白；Groq 仍有分段。
 
 - 改模型時，說明文字也要一起改：`android/i18n/*.txt` 的 `asr_note` 有寫 whisper-large-v3。
 

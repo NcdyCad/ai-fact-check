@@ -112,6 +112,10 @@
     <string name="api_no_key_msg">"Para recibir respuestas aquí en la app, primero configura una clave de API de %1$s."</string>
     <string name="go_settings">"Ajustes"</string>
     <string name="use_app_instead">"Usar app de IA"</string>
+    <string name="no_vision_title">"Esta IA no puede ver imágenes"</string>
+    <string name="no_vision_msg">"La API de %1$s no puede ver imágenes, así que las capturas no se pueden enviar. La IA solo vería texto y podría adivinar. En Ajustes, cambia a una IA que vea imágenes (como Gemini, Claude o ChatGPT) o usa una app de IA."</string>
+    <string name="no_vision_shots">"La API de %1$s no puede ver imágenes, así que las %2$d capturas que añadiste no se enviarán y la IA solo verá el texto. ¿Enviar solo el texto?"</string>
+    <string name="send_text_only">"Solo texto"</string>
     <string name="api_refused">"La IA se negó a responder esto (filtro de seguridad). Prueba a preguntar de otra forma o con otra IA."</string>
     <string name="api_bad_key">"La clave de API de %1$s es incorrecta, caducó o no tiene permiso. Revísala en Ajustes."</string>
     <string name="api_no_model">"No se encontró el modelo «%1$s». Elige otro en Ajustes («Elegir de la lista» ayuda)."</string>
@@ -326,6 +330,7 @@
     <string name="x_media_note">"(La publicación tiene imágenes o un vídeo que la app no pudo descargar; si puedes, abre el enlace para verlos.)"</string>
     <string name="pick_add">"+ Imagen"</string>
     <string name="img_extra">"(También adjunto %1$d captura(s)/imagen(es) relacionada(s); tenlas en cuenta.)"</string>
+    <string name="img_not_sent">"(Nota: la IA usada esta vez no puede ver imágenes, así que no se adjunta ninguna de las imágenes mencionadas arriba. Juzga solo por el texto y no adivines qué muestran las imágenes.)"</string>
     <string name="images_added">"Se añadieron %1$d imagen(es); el texto se conserva. Toca «%2$s»"</string>
     <string name="add_images_title">"¿Añadir las imágenes al contenido actual?"</string>
     <string name="add_images_msg">"«%1$s» ya está convertido.\n\nAñadir: se conserva el texto y las imágenes se envían junto con él.\nEmpezar de nuevo: verificar solo estas imágenes."</string>

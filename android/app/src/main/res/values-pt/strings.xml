@@ -112,6 +112,10 @@
     <string name="api_no_key_msg">"Para receber respostas aqui no app, configure primeiro uma chave de API do %1$s."</string>
     <string name="go_settings">"Configurações"</string>
     <string name="use_app_instead">"Usar app de IA"</string>
+    <string name="no_vision_title">"Esta IA não consegue ver imagens"</string>
+    <string name="no_vision_msg">"A API do %1$s não consegue ver imagens, então as capturas não podem ser enviadas. A IA só veria texto e poderia adivinhar. Nas Configurações, troque para uma IA que veja imagens (como Gemini, Claude ou ChatGPT) ou use um app de IA."</string>
+    <string name="no_vision_shots">"A API do %1$s não consegue ver imagens, então as %2$d capturas que você adicionou não serão enviadas e a IA verá só o texto. Enviar só o texto?"</string>
+    <string name="send_text_only">"Só o texto"</string>
     <string name="api_refused">"A IA se recusou a responder (filtro de segurança). Tente perguntar de outro jeito ou use outra IA."</string>
     <string name="api_bad_key">"A chave de API do %1$s está errada, expirou ou não tem permissão. Verifique em Configurações."</string>
     <string name="api_no_model">"O modelo \"%1$s\" não foi encontrado. Escolha outro em Configurações (\"Escolher da lista\" ajuda)."</string>
@@ -326,6 +330,7 @@
     <string name="x_media_note">"(O post tem imagens ou vídeo que o app não conseguiu baixar; se puder, abra o link para vê-los.)"</string>
     <string name="pick_add">"+ Imagem"</string>
     <string name="img_extra">"(Também anexei %1$d captura(s)/imagem(ns) relacionada(s); leve-as em conta.)"</string>
+    <string name="img_not_sent">"(Observação: a IA usada desta vez não consegue ver imagens, então nenhuma das imagens mencionadas acima foi anexada. Julgue só pelo texto e não tente adivinhar o que as imagens mostram.)"</string>
     <string name="images_added">"%1$d imagem(ns) adicionada(s); o texto foi mantido. Toque em “%2$s”"</string>
     <string name="add_images_title">"Adicionar as imagens ao conteúdo atual?"</string>
     <string name="add_images_msg">"“%1$s” já foi convertido.\n\nAdicionar: mantém o texto e envia as imagens junto.\nComeçar de novo: verificar só estas imagens."</string>

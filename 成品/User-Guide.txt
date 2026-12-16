@@ -1,4 +1,4 @@
-﻿AI Fact-Check Assistant: User Guide (version 1.0.2)
+﻿AI Fact-Check Assistant: User Guide (version 1.0.3)
 ===================================================
 
 中文版：使用說明.txt
@@ -9,10 +9,26 @@
 [Installing / updating]
   Send the APK to your phone (a chat app, LocalSend or USB) and tap it to install.
   If you see "Install unknown apps is not allowed", allow it once as shown on screen.
-  If an older version is installed ("影片轉文字 / Video to Text" 2.x, or AI Fact Check 1.0, 1.0.1 or the
-  2.9.1 / 2.10 test versions), just install over it. Your settings and downloaded models are kept.
+  If an older version is installed ("影片轉文字 / Video to Text" 2.x, AI Fact Check 1.0 or 1.0.1, the
+  2.9.1 / 2.10 test versions, or AI Fact-Check Assistant 1.0.2), just install over it. Your settings and downloaded models are kept.
   Note: the app's data is not moved to a new phone. On a new phone, enter your API keys and download the
   speech models again.
+
+[Version 1.0.3]
+  - With Gemini answering inside the app, the AI now searches the web first (1.0.2 often didn't)
+  - If the last item was a screenshot, new text shared or selected from another app starts a new item instead
+    of being sent together with the old screenshot
+  - Cleaning up transcripts and subtitles no longer changes what was said: runs of digits in amounts are kept,
+    and normal sentences that mention "likes", subtitle lines with only a year, and very short corrections on
+    web pages (such as "This is false.") are no longer dropped
+  - When the chosen AI can't see images (Groq, DeepSeek), screenshots alone aren't sent; you're asked to switch
+    AI or use an AI app instead
+  - Blank or unopenable citation links no longer count as web sources; if the content changed after an answer,
+    copying or sharing it includes a warning
+  - Tapping ✕ to clear also deletes the saved video transcript timings
+  - OpenAI cloud transcription now uses gpt-transcribe by default (whisper-1 shuts down on 2027-02-26; old
+    settings are switched automatically). It has no segment times, so video frames can't be matched to the
+    narration at that moment; Groq is not affected
 
 [Version 1.0.2]
   - The app is now called AI Fact-Check Assistant (formerly AI Fact Check). AI makes mistakes, so the app

@@ -118,6 +118,15 @@ class SearchStatusTest {
         assertFalse("沒有引用來源就不算有佐證", a.backed)
     }
 
+    @Test fun openaiBlankCitationIsNotBacked() {
+        val a = ask(Llm.OPENAI, true, 200 to """{"model":"m","output":[{"type":"web_search_call","status":"completed"},
+            {"type":"message","content":[{"type":"output_text","text":"answer",
+            "annotations":[{"type":"url_citation","url":"  ","title":"A"},{"type":"url_citation","url":"about:blank","title":"B"}]}]}]}""")
+        assertEquals(Search.DONE, a.search)
+        assertTrue("空白、打不開的網址不算來源", a.sources.isEmpty())
+        assertFalse(a.backed)
+    }
+
     @Test fun openaiSearchFailed() {
         val a = ask(Llm.OPENAI, true, 200 to """{"model":"m","output":[{"type":"web_search_call","status":"failed"},
             {"type":"message","content":[{"type":"output_text","text":"answer"}]}]}""")
@@ -146,6 +155,13 @@ class SearchStatusTest {
     @Test fun geminiSearchedNoChunks() {
         val a = ask(Llm.GEMINI, true, 200 to gemini(""","groundingMetadata":{"webSearchQueries":["x"]}"""))
         assertEquals(Search.EMPTY, a.search)
+    }
+
+    @Test fun geminiChunkWithoutUriIsNotBacked() {
+        val a = ask(Llm.GEMINI, true, 200 to gemini(""","groundingMetadata":{"webSearchQueries":["x"],
+            "groundingChunks":[{"web":{"title":"只有標題"}}]}"""))
+        assertEquals("有搜尋紀錄照實顯示", Search.DONE, a.search)
+        assertFalse("沒有打得開的來源就要保留警告", a.backed)
     }
 
     @Test fun geminiDidNotSearch() {

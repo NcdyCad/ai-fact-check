@@ -112,6 +112,10 @@
     <string name="api_no_key_msg">"Pour obtenir les réponses directement dans l\'appli, configurez d\'abord une clé d\'API %1$s."</string>
     <string name="go_settings">"Paramètres"</string>
     <string name="use_app_instead">"Utiliser l\'appli d\'IA"</string>
+    <string name="no_vision_title">"Cette IA ne voit pas les images"</string>
+    <string name="no_vision_msg">"L\'API de %1$s ne voit pas les images : les captures ne peuvent pas être envoyées. L\'IA ne verrait que du texte et pourrait deviner. Dans les Paramètres, choisissez une IA qui voit les images (comme Gemini, Claude ou ChatGPT), ou utilisez l\'appli d\'IA."</string>
+    <string name="no_vision_shots">"L\'API de %1$s ne voit pas les images : les %2$d captures ajoutées ne seront pas envoyées et l\'IA ne verra que le texte. Envoyer seulement le texte ?"</string>
+    <string name="send_text_only">"Texte seul"</string>
     <string name="api_refused">"L\'IA a refusé de répondre (filtre de sécurité). Essayez une autre formulation ou une autre IA."</string>
     <string name="api_bad_key">"La clé d\'API %1$s est incorrecte, expirée ou sans autorisation. Vérifiez-la dans les Paramètres."</string>
     <string name="api_no_model">"Le modèle « %1$s » est introuvable. Choisissez-en un autre dans les Paramètres (« Choisir dans la liste » aide)."</string>
@@ -326,6 +330,7 @@
     <string name="x_media_note">"(Le post contient des images ou une vidéo que l\'appli n\'a pas pu télécharger ; si possible, ouvre le lien pour les voir.)"</string>
     <string name="pick_add">"+ Image"</string>
     <string name="img_extra">"(J\'ai aussi joint %1$d capture(s)/image(s) liée(s) ; tenez-en compte.)"</string>
+    <string name="img_not_sent">"(Remarque : l\'IA utilisée cette fois ne voit pas les images, donc aucune des images mentionnées ci-dessus n\'est jointe. Juge uniquement d\'après le texte et ne devine pas ce que montrent les images.)"</string>
     <string name="images_added">"%1$d image(s) ajoutée(s) ; le texte est conservé. Appuyez sur « %2$s »"</string>
     <string name="add_images_title">"Ajouter les images au contenu actuel ?"</string>
     <string name="add_images_msg">"« %1$s » est déjà converti.\n\nAjouter : le texte est conservé et les images sont envoyées avec.\nRecommencer : vérifier seulement ces images."</string>

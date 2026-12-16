@@ -112,6 +112,10 @@
     <string name="api_no_key_msg">"หากต้องการคำตอบในแอปนี้โดยตรง ให้ตั้งค่าคีย์ API ของ %1$s ก่อน"</string>
     <string name="go_settings">"การตั้งค่า"</string>
     <string name="use_app_instead">"ใช้แอป AI"</string>
+    <string name="no_vision_title">"AI นี้มองไม่เห็นรูปภาพ"</string>
+    <string name="no_vision_msg">"API ของ %1$s มองไม่เห็นรูปภาพ จึงส่งภาพหน้าจอไม่ได้ AI จะเห็นแค่ข้อความและอาจเดาเอาเอง เปลี่ยนเป็น AI ที่ดูรูปได้ (เช่น Gemini, Claude หรือ ChatGPT) ในการตั้งค่า หรือใช้แอป AI แทน"</string>
+    <string name="no_vision_shots">"API ของ %1$s มองไม่เห็นรูปภาพ ภาพหน้าจอ %2$d ภาพที่เพิ่มไว้จะไม่ถูกส่ง และ AI จะเห็นแค่ข้อความ ส่งเฉพาะข้อความไหม"</string>
+    <string name="send_text_only">"ส่งแค่ข้อความ"</string>
     <string name="api_refused">"AI ปฏิเสธที่จะตอบเรื่องนี้ (ตัวกรองความปลอดภัย) ลองถามแบบอื่น หรือใช้ AI ตัวอื่น"</string>
     <string name="api_bad_key">"คีย์ API ของ %1$s ไม่ถูกต้อง หมดอายุ หรือไม่มีสิทธิ์ โปรดตรวจสอบในการตั้งค่า"</string>
     <string name="api_no_model">"ไม่พบโมเดล \"%1$s\" เลือกโมเดลอื่นในการตั้งค่า (\"เลือกจากรายการ\" ช่วยได้)"</string>
@@ -326,6 +330,7 @@
     <string name="x_media_note">"(โพสต์มีรูปหรือวิดีโอที่แอปดาวน์โหลดไม่ได้ ถ้าเป็นไปได้กรุณาเปิดลิงก์เพื่อดู)"</string>
     <string name="pick_add">"+ รูป"</string>
     <string name="img_extra">"(แนบภาพหน้าจอ/รูปที่เกี่ยวข้องมาด้วย %1$d รูป ช่วยพิจารณาด้วย)"</string>
+    <string name="img_not_sent">"(หมายเหตุ: AI ที่ใช้ครั้งนี้มองไม่เห็นรูปภาพ รูปที่กล่าวถึงข้างบนจึงไม่ได้แนบมา ให้ตัดสินจากข้อความเท่านั้น อย่าเดาเนื้อหาในรูป)"</string>
     <string name="images_added">"เพิ่มรูปแล้ว %1$d รูป ข้อความเดิมยังอยู่ กด “%2$s”"</string>
     <string name="add_images_title">"เพิ่มรูปเข้าไปในเนื้อหาตอนนี้ไหม"</string>
     <string name="add_images_msg">"“%1$s” แปลงเสร็จแล้ว\n\nเพิ่ม: เก็บข้อความไว้และส่งรูปไปด้วย\nเริ่มใหม่: ตรวจเฉพาะรูปเหล่านี้"</string>

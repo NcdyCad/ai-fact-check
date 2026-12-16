@@ -112,6 +112,10 @@
     <string name="api_no_key_msg">"Agar jawaban muncul langsung di aplikasi, atur dulu kunci API %1$s."</string>
     <string name="go_settings">"Setelan"</string>
     <string name="use_app_instead">"Pakai aplikasi AI"</string>
+    <string name="no_vision_title">"AI ini tidak bisa melihat gambar"</string>
+    <string name="no_vision_msg">"API %1$s tidak bisa melihat gambar, jadi tangkapan layar tidak bisa dikirim. AI hanya akan melihat teks dan bisa menebak-nebak. Di Pengaturan, ganti ke AI yang bisa melihat gambar (misalnya Gemini, Claude, atau ChatGPT), atau gunakan aplikasi AI."</string>
+    <string name="no_vision_shots">"API %1$s tidak bisa melihat gambar, jadi %2$d tangkapan layar yang ditambahkan tidak akan dikirim dan AI hanya melihat teks. Kirim teksnya saja?"</string>
+    <string name="send_text_only">"Teks saja"</string>
     <string name="api_refused">"AI menolak menjawab ini (filter keamanan). Coba tanyakan dengan cara lain, atau pakai AI lain."</string>
     <string name="api_bad_key">"Kunci API %1$s salah, kedaluwarsa, atau tidak punya izin. Periksa di Setelan."</string>
     <string name="api_no_model">"Model \"%1$s\" tidak ditemukan. Pilih model lain di Setelan (\"Pilih dari daftar\" membantu)."</string>
@@ -326,6 +330,7 @@
     <string name="x_media_note">"(Postingan ini punya gambar atau video yang tidak bisa diunduh aplikasi; jika bisa, buka tautannya untuk melihat.)"</string>
     <string name="pick_add">"+ Gambar"</string>
     <string name="img_extra">"(Saya juga melampirkan %1$d tangkapan layar/gambar terkait; tolong ikut diperhatikan.)"</string>
+    <string name="img_not_sent">"(Catatan: AI yang dipakai kali ini tidak bisa melihat gambar, jadi gambar yang disebut di atas tidak dilampirkan. Nilai hanya dari teks dan jangan menebak isi gambarnya.)"</string>
     <string name="images_added">"%1$d gambar ditambahkan; teks tetap ada. Ketuk “%2$s”"</string>
     <string name="add_images_title">"Tambahkan gambar ke konten sekarang?"</string>
     <string name="add_images_msg">"“%1$s” sudah dikonversi.\n\nTambahkan: teks tetap ada dan gambar ikut dikirim.\nMulai baru: hanya periksa gambar ini."</string>

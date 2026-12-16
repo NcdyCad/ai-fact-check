@@ -616,7 +616,7 @@ class AsrFragment : BasePrefs() {
             val p = prov(); val k = "asrModel.${p.name}"
             val sugg = when (p) {
                 AsrProvider.GROQ -> listOf("whisper-large-v3", "whisper-large-v3-turbo")
-                AsrProvider.OPENAI -> listOf("whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe")
+                AsrProvider.OPENAI -> listOf("gpt-transcribe")
                 AsrProvider.CUSTOM -> listOf("whisper-1", "Systran/faster-whisper-large-v3")
             }
             input(s(R.string.pref_model), s(R.string.model_dialog_msg, p.model), sp.getString(k, "").orEmpty(), p.model, false,

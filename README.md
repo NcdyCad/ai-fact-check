@@ -12,7 +12,7 @@ web and found sources. For anything important, open the sources and check them y
 - **Download:** no APK is provided on GitHub. Build it yourself from the source code (see [Building](#building)). It runs on
   64-bit phones with Android 7.0 or later.
 - **User guide:** [English](成品/User-Guide.txt) · [繁體中文](成品/使用說明.txt)
-- **Current version:** 1.0.2 (1.0.0 was the first official release). What changed in each version: [changelog](CHANGELOG.md).
+- **Current version:** 1.0.3 (1.0.0 was the first official release). What changed in each version: [changelog](CHANGELOG.md).
 - **Names:** AI Fact-Check Assistant (AI 輔助查核 in Chinese) since 1.0.2; AI Fact Check in 1.0–1.0.1; Video to Text
   (影片轉文字) in versions 2.x. The package name `tw.v2t.app` has never changed and the version code keeps increasing,
   so a new version installs over an old one and keeps its settings.
@@ -52,7 +52,8 @@ web and found sources. For anything important, open the sources and check them y
 
 The app has no server of its own and collects nothing. Content goes only to the services the user chooses
 (AI apps or APIs, cloud transcription, FxTwitter). API keys stay on the phone, encrypted with the Android Keystore and
-left out of cloud backups, and requests that carry a key go over HTTPS only.
+left out of cloud backups, and requests that carry a key go over HTTPS only (the one exception: for a self-hosted service you can turn on
+"Allow local-network http://" in Advanced settings; it is off by default and works only for local-network addresses).
 Google ML Kit text recognition sends usage statistics (no images or text) to Google.
 Details: [Privacy policy](docs/PRIVACY.md).
 

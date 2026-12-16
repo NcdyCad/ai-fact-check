@@ -235,8 +235,8 @@ object AiClient {
                         val cites = b.optJSONArray("citations")
                         if (cites != null) for (m in 0 until cites.length()) {
                             val ci = cites.getJSONObject(m)
-                            val u = ci.optString("url")
-                            if (u.isNotEmpty()) src.putIfAbsent(u, ci.optString("title"))
+                            val u = ci.optString("url").trim()
+                            if (TextTools.isWebUrl(u)) src.putIfAbsent(u, ci.optString("title"))
                         }
                     }
                     "server_tool_use" -> if (b.optString("name") == "web_search") st.calls++
@@ -262,6 +262,14 @@ object AiClient {
             log("搜尋：$search（呼叫 ${st.calls}，完成 ${st.done}，結果 ${st.results}，失敗 ${st.failed}）")
             return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), search)
         }
+    }
+
+    /** 引用來源只留可以點開的網址：空白、沒有主機名稱的不算佐證（各家偶爾會回這種） */
+    private fun keepWebUrls(src: LinkedHashMap<String, String>, log: (String) -> Unit) {
+        val bad = src.keys.filter { !TextTools.isWebUrl(it) }
+        if (bad.isEmpty()) return
+        bad.forEach { src.remove(it) }
+        log("拿掉 ${bad.size} 個打不開的來源網址")
     }
 
     /** 統計這次回應裡搜尋工具的執行紀錄 */
@@ -329,6 +337,7 @@ object AiClient {
                 !search -> if (cfg.search) Search.UNSUPPORTED else Search.OFF
                 else -> st.status()
             }
+            keepWebUrls(src, log)
             log("搜尋：$status（呼叫 ${st.calls}，完成 ${st.done}，失敗 ${st.failed}，引用 ${src.size}）")
             return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), status)
         }
@@ -371,6 +380,8 @@ object AiClient {
                 val w = chunks.getJSONObject(k).optJSONObject("web") ?: continue
                 src.putIfAbsent(w.optString("uri"), w.optString("title"))
             }
+            // 只有標題、沒有網址的來源打不開，不算佐證（搜尋狀態照實際紀錄，畫面會提醒沒有可用來源）
+            keepWebUrls(src, log)
             log("finishReason=${cand.optString("finishReason")}")
             // 有 groundingMetadata 才是真的用了 Google 搜尋；webSearchQueries 是實際搜的關鍵字
             val queries = gm?.optJSONArray("webSearchQueries")?.length() ?: 0
@@ -443,7 +454,7 @@ object AiClient {
                 for (m in 0 until a.length()) a.optJSONObject(m)?.let { src.putIfAbsent(it.optString("url"), it.optString("title")) }
             }
         }
-        src.remove("")
+        keepWebUrls(src, log)
         val status = when {
             !cfg.llm.search -> Search.UNSUPPORTED
             !cfg.search -> Search.OFF

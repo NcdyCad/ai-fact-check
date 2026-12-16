@@ -14,12 +14,15 @@ object Core {
     /** 正在轉換或更新中（兩件事不能同時做） */
     @Volatile var busy = false
     @Volatile private var started = false
+    /** 初始化失敗的原因（給人看的）；等核心的流程看到就停下來顯示，不要一直等 */
+    @Volatile var error: String? = null
 
     fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("cfg", Context.MODE_PRIVATE)
 
     fun init(c: Context, onFail: (String) -> Unit) {
         if (started) return
         started = true
+        error = null
         val app = c.applicationContext
         Thread {
             try {
@@ -36,10 +39,25 @@ object Core {
                 }
                 ready = true
             } catch (e: Exception) {
-                started = false
-                onFail(c.getString(R.string.init_failed, e.message ?: ""))
+                val m = c.getString(R.string.init_failed, e.message ?: "")
+                error = m
+                started = false   // 下次按開始時會再試一次
+                onFail(m)
             }
         }.start()
+    }
+
+    /**
+     * 等下載核心準備好（在背景執行緒呼叫）。上次初始化失敗就先重試一次，再失敗就丟出原因，
+     * 不會一直等下去（以前失敗後要按取消才停得下來）。
+     */
+    fun await(c: Context, cancelled: () -> Boolean, onFail: (String) -> Unit) {
+        if (!ready && error != null) init(c, onFail)
+        while (!ready) {
+            error?.let { throw IllegalStateException(it) }
+            Thread.sleep(300)
+            if (cancelled()) throw InterruptedException()
+        }
     }
 
     /** 下載核心檔案損壞時（例如更新被中斷），刪掉重新解壓內建版本 */

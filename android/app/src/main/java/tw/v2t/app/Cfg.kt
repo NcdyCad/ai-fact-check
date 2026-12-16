@@ -6,11 +6,17 @@ import android.content.SharedPreferences
 /** 雲端聽寫服務（都是 OpenAI 相容的 /audio/transcriptions） */
 enum class AsrProvider(val label: String, val base: String, val model: String, val keyPref: String, val keyUrl: String?) {
     GROQ("Groq", "https://api.groq.com/openai/v1", "whisper-large-v3", "key", "https://console.groq.com/keys"),
-    OPENAI("OpenAI", "https://api.openai.com/v1", "whisper-1", "asrKey.OPENAI", "https://platform.openai.com/api-keys"),
+    // whisper-1 和 gpt-4o 系列聽寫模型 2027/2/26 停用，官方建議改用 gpt-transcribe（只回全文，沒有分段時間）
+    OPENAI("OpenAI", "https://api.openai.com/v1", "gpt-transcribe", "asrKey.OPENAI", "https://platform.openai.com/api-keys"),
+    // 自己架的伺服器（faster-whisper 之類）大多接受 whisper-1 這個名字，不受 OpenAI 停用影響
     CUSTOM("OpenAI-compatible", "", "whisper-1", "asrKey.CUSTOM", null);
 
     companion object {
         fun of(name: String?) = entries.firstOrNull { it.name == name } ?: GROQ
+
+        /** OpenAI 已停用（或即將停用）的聽寫模型：設定裡存的是這些的話，自動改用預設模型 */
+        fun retired(p: AsrProvider, model: String) =
+            p == OPENAI && (model == "whisper-1" || (model.startsWith("gpt-4o") && "transcribe" in model))
     }
 }
 
@@ -27,8 +33,9 @@ object Cfg {
     fun asr(sp: SharedPreferences, key: (String) -> String): AsrCfg {
         val p = AsrProvider.of(sp.getString("asrProvider", null))
         val base = if (p == AsrProvider.CUSTOM) sp.getString("asrUrl", "").orEmpty().trim().trimEnd('/') else p.base
-        return AsrCfg(p, base, key(p.keyPref).trim(),
-            sp.getString("asrModel.${p.name}", "").orEmpty().trim().ifEmpty { p.model }, lanHttp(sp))
+        val model = sp.getString("asrModel.${p.name}", "").orEmpty().trim().ifEmpty { p.model }
+            .let { if (AsrProvider.retired(p, it)) p.model else it }
+        return AsrCfg(p, base, key(p.keyPref).trim(), model, lanHttp(sp))
     }
 
     fun llmKeyPref(l: Llm) = if (l == Llm.GROQ) "key" else "llmKey.${l.name}"

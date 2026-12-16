@@ -60,7 +60,11 @@ Where to change it: `Cfg.kt` → `enum class AsrProvider`
 | Service | URL | Default model |
 |---|---|---|
 | Groq | https://api.groq.com/openai/v1 | `whisper-large-v3` |
-| OpenAI | https://api.openai.com/v1 | `whisper-1` |
+| OpenAI | https://api.openai.com/v1 | `gpt-transcribe` |
+
+- OpenAI shuts down `whisper-1` and the `gpt-4o-*-transcribe` models on 2027-02-26. A saved setting with one of these
+  is switched to `gpt-transcribe` automatically (`AsrProvider.retired`). `gpt-transcribe` returns only the full text,
+  without segment times, so video frames get no matching narration with it; Groq still returns segments.
 
 - When changing the model, update the explanation too: `asr_note` in `android/i18n/*.txt` mentions whisper-large-v3.
 

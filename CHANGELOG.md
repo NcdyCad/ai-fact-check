@@ -4,6 +4,43 @@
 
 What changed in each version, newest first. The GitHub release notes match this file.
 
+## 1.0.3 (2026-12-16)
+
+Installs over 1.0.2 and keeps your settings and downloaded models.
+
+**Fixes**
+- With Gemini answering inside the app, 1.0.2 often didn't search the web. Now, when search is on (and Low-usage mode is
+  off), the AI is explicitly asked to search the web before answering.
+- If the last item was a screenshot, new text shared or selected from another app was treated as a note on the old
+  screenshot, so "Ask AI" sent the old screenshot too. Shared or selected text now always starts a new item.
+- Cleaning up transcripts and subtitles no longer changes what was said:
+  - Runs of the same digit, as in amounts or phone numbers, are no longer shortened ("1000000" could become "100…").
+  - Normal sentences that mention "likes" (點贊) are no longer dropped as noise, and a full transcript ending in
+    "thanks for watching" is no longer thrown away as a whole.
+  - A subtitle line with only a number (such as the year "2024") is no longer dropped as a cue number.
+- Very short paragraphs on web pages (such as a one-line correction, "This is false.") are kept.
+- When the chosen AI can't see images (Groq, DeepSeek): screenshots alone aren't sent, and you're asked to switch AI or
+  use an AI app instead. For screenshots added to other content, you're asked whether to send the text only, and the AI
+  is told the images aren't attached, so it doesn't guess.
+- Blank or unopenable citation links no longer count as web sources.
+- If the content changed after an answer, copying or sharing the full answer includes a warning, and "Copy reply" asks
+  first.
+- Tapping ✕ to clear now also deletes the saved video transcript timings, as does switching to an item that isn't a
+  video.
+- A closing bracket that belongs to a link (such as Wikipedia's `Mercury_(planet)`) is no longer cut off.
+- A one-sentence social media reply written on the same line as its heading is now picked up.
+- If the download engine fails to start, the reason is shown instead of waiting at "Preparing" forever.
+
+**Cloud transcription**
+- OpenAI shuts down `whisper-1` and the `gpt-4o` transcription models on 2027-02-26, so the default is now OpenAI's
+  recommended `gpt-transcribe`; a saved old model is switched automatically. `gpt-transcribe` returns only the full
+  text, without segment times, so with it the frames picked by "Also check video frames" can't be matched to the
+  narration at that moment. Groq and self-hosted services are not affected.
+
+**Documents**
+- The README now mentions the "Allow local-network http://" exception; the maintenance list has the new
+  transcription model.
+
 ## 1.0.2 (2026-12-16)
 
 Installs over 1.0.1 and keeps your settings and downloaded models.

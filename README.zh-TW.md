@@ -10,7 +10,7 @@ AI 會出錯，也可能編出不存在的來源。這個 App 是輔助工具：
 
 - **下載：** GitHub 不提供 APK，請用原始碼自己建置（見下面的[建置](#建置)）。需要 64 位元、Android 7.0 以上的手機。
 - **使用說明：** [繁體中文](成品/使用說明.txt) · [English](成品/User-Guide.txt)
-- **目前版本：** 1.0.2（1.0.0 是第一個正式版）。每版改了什麼：[更新紀錄](CHANGELOG.zh-TW.md)。
+- **目前版本：** 1.0.3（1.0.0 是第一個正式版）。每版改了什麼：[更新紀錄](CHANGELOG.zh-TW.md)。
 - **名稱：** 1.0.2 起叫「AI 輔助查核」（英文 AI Fact-Check Assistant）；1.0～1.0.1 叫「AI Fact Check」；
   更早的 2.x 版叫「影片轉文字」。套件名稱一直是 `tw.v2t.app`，`versionCode` 也繼續往上加，
   所以新版可以直接覆蓋安裝舊版，設定都會保留。
@@ -40,7 +40,7 @@ AI 會出錯，也可能編出不存在的來源。這個 App 是輔助工具：
 ## 隱私
 
 App 沒有自己的伺服器，不收集任何資料。內容只會送給使用者選用的服務（AI App 或 API、雲端聽寫、FxTwitter），
-API Key 只存在手機裡，用 Android Keystore 加密，不會被備份到雲端。帶 Key 的請求只走 HTTPS。
+API Key 只存在手機裡，用 Android Keystore 加密，不會被備份到雲端。帶 Key 的請求只走 HTTPS（唯一例外：自己架的服務可以在進階設定打開「允許區網 http://」，預設關閉，只限區網位址）。
 Google ML Kit 文字辨識會把使用統計（不含畫面和文字）傳給 Google。
 詳見 [隱私權政策](docs/PRIVACY.zh-TW.md)。
 

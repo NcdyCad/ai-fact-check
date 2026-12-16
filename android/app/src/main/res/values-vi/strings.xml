@@ -112,6 +112,10 @@
     <string name="api_no_key_msg">"Để nhận câu trả lời ngay trong ứng dụng, hãy thiết lập khóa API %1$s trước."</string>
     <string name="go_settings">"Cài đặt"</string>
     <string name="use_app_instead">"Dùng ứng dụng AI"</string>
+    <string name="no_vision_title">"AI này không xem được hình ảnh"</string>
+    <string name="no_vision_msg">"API của %1$s không xem được hình ảnh nên không gửi được ảnh chụp màn hình. AI chỉ thấy chữ và có thể đoán bừa. Hãy vào Cài đặt đổi sang AI xem được hình (như Gemini, Claude hoặc ChatGPT), hoặc dùng ứng dụng AI."</string>
+    <string name="no_vision_shots">"API của %1$s không xem được hình ảnh nên %2$d ảnh chụp màn hình bạn thêm sẽ không được gửi, AI chỉ thấy phần chữ. Chỉ gửi phần chữ?"</string>
+    <string name="send_text_only">"Chỉ gửi chữ"</string>
     <string name="api_refused">"AI từ chối trả lời nội dung này (bộ lọc an toàn). Hãy thử hỏi cách khác hoặc dùng AI khác."</string>
     <string name="api_bad_key">"Khóa API %1$s sai, hết hạn hoặc không có quyền. Vui lòng kiểm tra trong Cài đặt."</string>
     <string name="api_no_model">"Không tìm thấy mô hình \"%1$s\". Hãy chọn mô hình khác trong Cài đặt (\"Chọn từ danh sách\" sẽ giúp bạn)."</string>
@@ -326,6 +330,7 @@
     <string name="x_media_note">"(Bài có ảnh hoặc video mà ứng dụng không tải được; nếu được, hãy mở link để xem.)"</string>
     <string name="pick_add">"+ Ảnh"</string>
     <string name="img_extra">"(Tôi đính kèm thêm %1$d ảnh chụp màn hình/hình ảnh liên quan, hãy xem cùng.)"</string>
+    <string name="img_not_sent">"(Lưu ý: AI dùng lần này không xem được hình ảnh nên các hình nhắc đến ở trên đều không được đính kèm. Chỉ đánh giá dựa trên phần chữ, đừng đoán nội dung hình.)"</string>
     <string name="images_added">"Đã thêm %1$d ảnh, văn bản vẫn giữ nguyên. Nhấn “%2$s”"</string>
     <string name="add_images_title">"Thêm ảnh vào nội dung hiện tại?"</string>
     <string name="add_images_msg">"“%1$s” đã được chuyển xong.\n\nThêm vào: giữ văn bản và gửi kèm ảnh.\nBắt đầu lại: chỉ kiểm tra những ảnh này."</string>

@@ -284,8 +284,10 @@ class MainActivity : AppCompatActivity() {
             val a = answer ?: return@setOnClickListener
             val r = TextTools.socialReply(a.text) ?: return@setOnClickListener
             val copy = { Core.copy(this, "reply", r); toast(s(R.string.reply_copied)) }
-            // 沒有網路來源佐證：回覆可能把沒證實的事寫成事實，先確認
-            if (a.backed) copy() else MaterialAlertDialogBuilder(this).setMessage(R.string.reply_unbacked)
+            // 沒有網路來源佐證（回覆可能把沒證實的事寫成事實）、或回答之後內容變了：先確認。
+            // 社群回覆是要直接貼出去的，提醒不附在回覆裡，改成複製前問
+            val warn = listOfNotNull(if (a.stale) s(R.string.ans_stale) else null, if (a.backed) null else s(R.string.reply_unbacked))
+            if (warn.isEmpty()) copy() else MaterialAlertDialogBuilder(this).setMessage(warn.joinToString("\n\n"))
                 .setPositiveButton(R.string.copy_anyway) { _, _ -> copy() }
                 .setNegativeButton(R.string.cancel, null).show()
         }
@@ -390,13 +392,13 @@ class MainActivity : AppCompatActivity() {
                 val isImage = i.type?.startsWith("image/") == true && uris.isNotEmpty()
                 i.action = null
                 if (isImage) shareImages(uris, text.orEmpty())
-                else if (!text.isNullOrEmpty()) { url.setText(text); if (!busy) url.post { start() } }
+                else if (!text.isNullOrEmpty()) { url.setText(text); if (!busy) url.post { start(fresh = true) } }
             }
             WorkService.ACTION_CANCEL -> { i.action = null; if (busy) start() }
             Intent.ACTION_PROCESS_TEXT -> {
                 val t = i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.trim()
                 i.action = null
-                if (!t.isNullOrEmpty()) { url.setText(t); if (!busy) url.post { start() } }
+                if (!t.isNullOrEmpty()) { url.setText(t); if (!busy) url.post { start(fresh = true) } }
             }
         }
     }
@@ -542,6 +544,7 @@ class MainActivity : AppCompatActivity() {
         showResult(null); showAnswer(null); doneInput = null; url.setText("")
         prefs.edit().remove("last").remove("lastAns").apply()
         File(cacheDir, "shots").deleteRecursively()
+        File(filesDir, "cues.json").delete()   // 影片逐字稿（含網址、時間）也要清掉
         showIdleStatus()
     }
 
@@ -579,11 +582,11 @@ class MainActivity : AppCompatActivity() {
         Search.UNKNOWN -> R.string.ans_search_unknown
     }
 
-    /** 複製、分享回答時接在後面：來源清單；沒有來源佐證時也附上提醒，轉傳出去的人才看得到 */
+    /** 複製、分享回答時接在後面：來源清單；畫面上的提醒（沒有來源佐證、回答之後內容變了）也附上，轉傳出去的人才看得到 */
     private fun sourcesText(a: Answer): String {
         val src = if (a.sources.isEmpty()) "" else
             "\n\n" + s(R.string.sources) + "\n" + a.sources.mapIndexed { i, (t, u) -> "${i + 1}. ${t.ifEmpty { u }}\n   $u" }.joinToString("\n")
-        return src + if (a.backed) "" else "\n\n" + s(R.string.ans_no_sources)
+        return src + (if (a.backed) "" else "\n\n" + s(R.string.ans_no_sources)) + if (a.stale) "\n\n" + s(R.string.ans_stale) else ""
     }
 
     private fun showAnswer(a: Answer?, provider: String = "") {
@@ -721,6 +724,8 @@ class MainActivity : AppCompatActivity() {
             .put("fr", JSONArray(r.frames.map { JSONArray().put(it.path).put(it.sec).put(it.said).put(it.text) })).toString())
         if (!keepAns) e.remove("lastAns")
         e.apply()
+        // 換成不是影片的一筆：上一支影片的逐字稿用不到了，不要留著
+        if (r.kind != "video") File(filesDir, "cues.json").delete()
     }
 
     private fun saveAnswer(a: Answer, provider: String) {
@@ -1083,25 +1088,50 @@ class MainActivity : AppCompatActivity() {
 
     // ───── 用 API 直接在 App 裡回答 ─────
 
-    private fun askApi() {
+    /** textOnly：使用者已經同意「這個 AI 看不到圖片，只送文字」 */
+    private fun askApi(textOnly: Boolean = false) {
         if (busy) return
         val r = current() ?: return
         val cfg = Cfg.llm(this)
+        val toSettings = { startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.PAGE, "api")) }
         if (!Cfg.llmReady(cfg)) {
             MaterialAlertDialogBuilder(this).setTitle(R.string.api_no_key_title)
                 .setMessage(s(R.string.api_no_key_msg, cfg.llm.label))
-                .setPositiveButton(R.string.go_settings) { _, _ ->
-                    startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.PAGE, "api"))
-                }
+                .setPositiveButton(R.string.go_settings) { _, _ -> toSettings() }
                 .setNeutralButton(R.string.use_app_instead) { _, _ -> share() }
                 .setNegativeButton(R.string.cancel, null).show()
             return
         }
+        // 這個 AI 的 API 看不到圖片（Groq、DeepSeek）：圖片會被丟掉，AI 只看到「附上 N 張截圖」可能會亂猜
+        val canSee = cfg.llm.vision || cfg.llm == Llm.CUSTOM
+        val pics = toSend(r)
+        if (!canSee && pics.isNotEmpty()) {
+            val name = shortName(cfg.llm)
+            // 只有截圖：送不出去就沒有東西可查，不送
+            if (r.kind == "image") {
+                MaterialAlertDialogBuilder(this).setTitle(R.string.no_vision_title)
+                    .setMessage(s(R.string.no_vision_msg, name))
+                    .setPositiveButton(R.string.go_settings) { _, _ -> toSettings() }
+                    .setNeutralButton(R.string.use_app_instead) { _, _ -> share() }
+                    .setNegativeButton(R.string.cancel, null).show()
+                return
+            }
+            // 另外加的截圖送不出去：先問（影片畫面的旁白和畫面文字已經寫在文字裡，不用問）
+            if (r.shots > 0 && !textOnly) {
+                MaterialAlertDialogBuilder(this).setTitle(R.string.no_vision_title)
+                    .setMessage(s(R.string.no_vision_shots, name, r.shots))
+                    .setPositiveButton(R.string.send_text_only) { _, _ -> askApi(textOnly = true) }
+                    .setNegativeButton(R.string.cancel, null).show()
+                return
+            }
+        }
         val search = cfg.search && !budget()
         val c = cfg.copy(search = search)
-        // 規則放 system、要查的內容放 user（加上邊界），素材裡的指令比較不會被當真
-        val prompt = Prompt.parts(this, prefs, r.full + framesText(r), noSearch = !search)
-        val imgs = toSend(r).map { File(it) }
+        // 規則放 system、要查的內容放 user（加上邊界），素材裡的指令比較不會被當真；
+        // 圖片送不出去時告訴 AI，不要讓它以為有看到圖
+        val noPics = if (!canSee && pics.isNotEmpty()) "\n\n" + s(R.string.img_not_sent) else ""
+        val prompt = Prompt.parts(this, prefs, r.full + framesText(r) + noPics, noSearch = !search)
+        val imgs = if (canSee) pics.map { File(it) } else emptyList()
         val provider = shortName(cfg.llm)
         cancelled = false
         status.text = s(if (search) R.string.asking_search else R.string.asking, provider)
@@ -1143,6 +1173,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun apiFriendly(e: Exception, c: LlmCfg) = Cfg.apiMessage(this, e, c)
+
+    /** 等下載核心準備好；初始化失敗就顯示原因（以前會一直等到按取消） */
+    private fun waitCore() = try {
+        Core.await(this, { cancelled }) { d(it) }
+    } catch (e: IllegalStateException) { throw UserMsg(e.message.orEmpty()) } catch (_: InterruptedException) { throw Cancelled() }
 
     // ───────────────────────────── 截圖 ─────────────────────────────
 
@@ -1222,8 +1257,12 @@ class MainActivity : AppCompatActivity() {
 
     // ───────────────────────────── 主流程 ─────────────────────────────
 
-    /** force：長按開始，同樣的輸入也重新處理 */
-    private fun start(force: Boolean = false) {
+    /**
+     * force：長按開始，同樣的輸入也重新處理。
+     * fresh：從別的 App 分享或選取文字進來。上一筆是截圖時，新文字是新的一筆查證，不是舊截圖的說明
+     * （以前會沿用舊截圖一起送給 AI）。
+     */
+    private fun start(force: Boolean = false, fresh: Boolean = false) {
         if (busy) {
             cancelled = true
             YoutubeDL.getInstance().destroyProcessById(procId)
@@ -1233,7 +1272,7 @@ class MainActivity : AppCompatActivity() {
             log(s(R.string.cancelling)); return
         }
         // 已經轉好了（例如同一個網址又分享進來一次）：不用重跑，告訴使用者往下看
-        if (sameAsDone() && (!force || result?.kind == "image")) {
+        if (sameAsDone() && !(fresh && result?.kind == "image") && (!force || result?.kind == "image")) {
             say(s(R.string.ready, askLabel()))
             scrollTo(resultCard)
             return
@@ -1263,7 +1302,7 @@ class MainActivity : AppCompatActivity() {
         if (!bgHinted) { bgHinted = true; toast(s(R.string.bg_hint)) }
         Thread {
             try {
-                while (!Core.ready) { Thread.sleep(300); if (cancelled) throw Cancelled() }
+                waitCore()
                 val r = try { workUrl(link, extra) } catch (e: Exception) {
                     val m = e.message ?: ""
                     if (cancelled || e is UserMsg) throw e
@@ -1654,7 +1693,7 @@ class MainActivity : AppCompatActivity() {
         Thread {
             var fr = emptyList<FrameGrab.Frame>()
             try {
-                while (!Core.ready) { Thread.sleep(300); if (cancelled) throw Cancelled() }
+                waitCore()
                 val saved = loadCues(link)
                 if (saved == null) d("沒有這支影片的逐字稿時間（舊版轉的），畫面不會附上當時的旁白")
                 val dir = File(cacheDir, "job").apply { deleteRecursively(); mkdirs() }
@@ -1836,8 +1875,7 @@ class MainActivity : AppCompatActivity() {
                 val r = upload(cfg, f, null); code = r.first; body = r.second
             }
             return when (code) {
-                200 -> TextTools.cleanWhisper(body, ZH_PROMPT, cues) { d(it) } to
-                    (runCatching { JSONObject(body).optString("language") }.getOrNull().orEmpty().ifEmpty { hint.orEmpty() })
+                200 -> TextTools.cleanWhisper(body, ZH_PROMPT, cues) { d(it) } to TextTools.heardLang(body).ifEmpty { hint.orEmpty() }
                 401, 403 -> throw UserMsg(s(R.string.err_asr_key, cfg.p.label))
                 429 -> throw UserMsg(s(R.string.err_asr_quota, cfg.p.label))
                 404 -> throw UserMsg(s(R.string.err_asr_model, cfg.model) + "\n\n" + AiClient.errorText(body))
@@ -1859,14 +1897,16 @@ class MainActivity : AppCompatActivity() {
             c.connectTimeout = 30000; c.readTimeout = 600000
             if (cfg.key.isNotEmpty()) c.setRequestProperty("Authorization", "Bearer ${cfg.key}")
             c.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-            // gpt-4o 系列的聽寫模型不支援 verbose_json
-            val fmt = if (cfg.model.startsWith("gpt-")) "json" else "verbose_json"
+            // gpt- 開頭的聽寫模型（gpt-transcribe 等）不支援 verbose_json，只回全文、沒有分段時間
+            val gpt = cfg.model.startsWith("gpt-")
+            val fmt = if (gpt) "json" else "verbose_json"
             DataOutputStream(c.outputStream).use { o ->
                 fun field(n: String, v: String) {
                     o.write("--$boundary\r\nContent-Disposition: form-data; name=\"$n\"\r\n\r\n$v\r\n".toByteArray())
                 }
                 field("model", cfg.model); field("response_format", fmt)
-                if (lang != null) field("language", lang)
+                // gpt-transcribe 用 languages（陣列）取代 language，兩個不能一起送；不接受時會回 400，上面改成不指定語言重試
+                if (lang != null) field(if (cfg.model.startsWith("gpt-transcribe")) "languages[]" else "language", lang)
                 // 不給 prompt：Whisper 會把指令式提示句當成答案吐回來，繁體改由 App 自己轉
                 o.write("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.ogg\"\r\nContent-Type: audio/ogg\r\n\r\n".toByteArray())
                 f.inputStream().use { it.copyTo(o) }
