@@ -135,6 +135,7 @@
     <string name="why_login">"需要登录，或网页内容是用脚本加载的"</string>
     <string name="why_network">"连不上网站"</string>
     <string name="why_no_text">"网页没有可读的文字"</string>
+    <string name="why_private">"网页跳转到局域网内的地址，App 为了安全没有跟过去"</string>
     <string name="lbl_title">"标题："</string>
     <string name="lbl_site">"网站："</string>
     <string name="lbl_url">"链接："</string>
@@ -190,6 +191,7 @@
     <string name="err_oom">"手机内存不够，本地识别失败。可以改用云端识别。"</string>
     <string name="local_model_bad">"已下载的语音识别模型没有通过完整性检查，已删除。请到设置重新下载。"</string>
     <string name="update_bad_hash">"下载的文件和官方公布的哈希值不一致，没有安装"</string>
+    <string name="update_bad_sig">"下载的文件没有通过 yt-dlp 官方的数字签名验证，没有安装，原来的版本照常使用"</string>
     <string name="err_too_long">"视频太长（音频超过 25 MB），云端识别一次处理不了。"</string>
     <string name="err_asr_key">"%1$s 的 API Key 错误或失效，请到设置重新粘贴。"</string>
     <string name="err_asr_quota">"%1$s 的额度用完了（或请求太频繁），请稍后再试，或改用手机本地识别。"</string>
@@ -253,6 +255,7 @@
     <string name="up_to_date">"已经是最新版（%1$s）"</string>
     <string name="updated">"更新完成（%1$s）"</string>
     <string name="update_failed">"更新失败：%1$s"</string>
+    <string name="update_waiting">"当前是 %1$s。新版 %2$s 发布还不到 %3$d 天，为了安全，等发布满 %3$d 天后才会安装"</string>
     <string name="close">"关闭"</string>
     <string name="pref_about">"ℹ️ 关于"</string>
     <string name="about_credits">"本 App 是自由软件，采用 GPL-3.0 许可。视频下载：yt-dlp、FFmpeg（youtubedl-android）；本地识别：sherpa-onnx、SenseVoice（阿里巴巴 FunAudioLLM）、Omnilingual ASR（Meta）；画面文字识别：Google ML Kit；繁简转换：OpenCC"</string>
@@ -356,6 +359,7 @@
     <string name="notif_working">"正在处理…"</string>
     <string name="notif_done">"✅ 转好了，点这里看结果"</string>
     <string name="notif_answer">"💬 AI 回答好了"</string>
+    <string name="notif_tap">"点一下查看"</string>
     <string name="text_cut">"（内容太长，后面的部分省略了）"</string>
     <string name="key_how">"怎么申请？"</string>
     <string name="open_page">"打开申请页"</string>

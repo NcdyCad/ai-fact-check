@@ -44,7 +44,8 @@ Where to change it: `android/app/src/main/java/tw/v2t/app/AiClient.kt` → `enum
   can only receive one pasted block (`Prompt.wrap`), so there is no system/user split there.
 - **URL and key safety rules** (since 1.0.2):
   - Requests that carry a key go over HTTPS only (`Net.kt` → `keyedUrlOk`). With "Other (OpenAI-compatible)", the user
-    can turn on "Allow local-network http://", which only covers private IP addresses and the phone itself.
+    can turn on "Allow local-network http://", which only covers private IP addresses, 100.64.0.0/10 (VPNs such as
+    Tailscale) and the phone itself.
   - Redirects are not followed automatically (`instanceFollowRedirects = false`), and at most 8 MB of a response is read
     (`Net.MAX_API_RESPONSE`).
   - API keys are stored encrypted with the Android Keystore (AES-GCM, `Keys.kt`); plain-text keys from older versions are
@@ -52,6 +53,13 @@ Where to change it: `android/app/src/main/java/tw/v2t/app/AiClient.kt` → `enum
     (`AndroidManifest.xml`, `res/xml/data_extraction_rules.xml`).
   - The release version writes nothing to logcat by default; it does only with Advanced settings → "Troubleshooting" →
     "Debug log" on (`MainActivity.dbgSave`).
+  - Addresses the app follows on its own (a page's redirects, images in a page) never go to local-network addresses
+    (since 1.0.4, `Net.privateTarget`, which also checks DNS), unless the link the user shared is itself on the local
+    network (`MainActivity.lanOk`). When blocked, only the link is given to the AI, and yt-dlp isn't tried either.
+  - Links and sources in AI answers get the real domain after their text (`Markdown.hostToShow`), so "Official fact-check
+    centre" can't quietly point to another site.
+  - Done notifications only say "done / failed, tap to see"; they never include the AI's answer, a title or error details
+    (notifications can be seen on the lock screen).
 
 ## 2. Cloud transcription (videos without subtitles)
 
@@ -92,20 +100,31 @@ Where to change it: `LocalAsr.kt` → `enum class LocalModel`
 
 - Library: `io.github.junkfood02.youtubedl-android` in `android/app/build.gradle.kts` (library and ffmpeg, currently 0.18.1).
 - The app updates yt-dlp automatically every 3 days. Where to change it: `YtdlpUpdate.kt` (called from `Core.kt`).
-  - Since 1.0.2 the library's own `updateYoutubeDL` (which checks no hash) is no longer used. Instead the app reads the
-    latest release from `api.github.com/repos/yt-dlp/yt-dlp/releases/latest`, accepts only URLs starting with
-    `https://github.com/yt-dlp/yt-dlp/releases/download/`, downloads `yt-dlp` and the same release's `SHA2-256SUMS`, and
-    **installs the update only if the hashes match**. Otherwise it keeps the current version and shows "the downloaded file
-    didn't match the official checksum, so it wasn't installed".
+  - The library's own `updateYoutubeDL` (which checks nothing) is not used. The app does it itself (since 1.0.4) and
+    installs an update only if every step passes:
+    1. Read the last few releases from `api.github.com/repos/yt-dlp/yt-dlp/releases?per_page=5`, skip drafts and
+       pre-releases, and accept only URLs starting with `https://github.com/yt-dlp/yt-dlp/releases/download/`.
+    2. Download `SHA2-256SUMS` and `SHA2-256SUMS.sig` and verify the GPG signature with yt-dlp's official public key,
+       which is built into the app (`Pgp.kt`, using Android's built-in RSA, no extra library).
+    3. Download `yt-dlp`; its SHA-256 must match the signed `SHA2-256SUMS`.
+    4. **No downgrades**: install only a version newer than the current one and than the highest one ever installed
+       (`dlpMax` in cfg).
+    5. **Wait until a release is 2 days old** (`YtdlpUpdate.MIN_AGE_DAYS`): yt-dlp signs in GitHub Actions with a key
+       stored on GitHub, so the signature can't stop a compromise of their release pipeline; such problems are usually
+       found and pulled within days. If the newest release is too new, the previous one that is old enough is installed.
+    6. When swapping files, the old version is renamed and kept until the new one is in place. If any step fails, the
+       current version stays.
+  - **If yt-dlp changes its signing key** (rare; announced under "Verification" in their README): put the new
+    `public.key` into `KEY_FPR` and `KEY_HEX` in `YtdlpUpdate.kt`, and update the test files in `src/test/resources/ytdlp/`.
+    Until then, updates keep showing "didn't pass yt-dlp's official signature check" and the current version keeps working.
   - The install location (`no_backup/youtubedl-android/yt-dlp/yt-dlp`) and the way the version is recorded (`dlpVersion`
     and `dlpVersionName` in the `youtubedl-android` SharedPreferences) are the same as the library's.
     **When upgrading youtubedl-android, check that neither has changed.**
-  - yt-dlp also publishes `SHA2-256SUMS.sig` (a GPG signature). The signature is not verified yet; only the hashes
-    published in the same release are compared.
 - Advanced settings also has a manual update button ("Update the download engine").
 - **When YouTube / Facebook videos suddenly can't be downloaded**:
   1. Update yt-dlp by hand in Advanced settings first.
   2. If that doesn't help, check whether there is a new version of youtubedl-android. New versions often change the bundled Python.
+  3. A yt-dlp release less than 2 days old isn't installed yet, even by hand; it has to wait until it's 2 days old.
 - Building with `-Pplay` turns off the automatic update (`SELF_UPDATE`), because Google Play doesn't allow it. The app isn't on Google Play, so this isn't used.
 
 ## 5. Post sources
@@ -197,7 +216,7 @@ Where to change it: `android/i18n/*.txt`, search for `guide_groq`, `guide_gemini
 | minSdk | 24 (Android 7.0) | same |
 | Android Gradle Plugin | 8.13.2 | `android/build.gradle.kts` |
 | Kotlin | 2.1.21 | same |
-| Gradle | 8.13 | `android/gradlew` (Gradle Wrapper, downloads Gradle on first run); there is also a local `tools/gradle-8.13` (not in git) |
+| Gradle | 8.13 | `android/gradlew` (Gradle Wrapper, downloads Gradle on first run and checks it against `distributionSha256Sum` in `gradle-wrapper.properties`; change both when upgrading Gradle); there is also a local `tools/gradle-8.13` (not in git) |
 | JDK | 17 | `tools/jdk-17*` (not in git) |
 | CPU architectures packaged | arm64-v8a, x86_64 (for the emulator) | `build.gradle.kts` → `splits` |
 
@@ -231,17 +250,20 @@ Where to change it: `android/i18n/*.txt`, search for `guide_groq`, `guide_gemini
 1. Change the version: `versionCode` (add 1 each time) and `versionName` in `android/app/build.gradle.kts`.
 2. Describe the changes at the top of `成品/使用說明.txt` and `成品/User-Guide.txt` (both Chinese and English).
    Update `CHANGELOG.md` and `CHANGELOG.zh-TW.md` too.
-3. Test and build (the project path contains Chinese characters, so on Windows run `subst V: <project folder>` first, then work in `V:\android`):
+3. Check for new versions of these, even if nothing is broken (they handle arbitrary videos, images and pages from the
+   internet): youtubedl-android (bundled Python and FFmpeg), ML Kit text recognition, sherpa-onnx, AndroidX. If one has
+   security fixes, upgrade before releasing.
+4. Test and build (the project path contains Chinese characters, so on Windows run `subst V: <project folder>` first, then work in `V:\android`):
    ```
    gradlew testDebugUnitTest assembleRelease
    ```
-4. Copy `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` to `成品/AI-Fact-Check.apk`.
-5. Check the signature (the SHA-256 in section 11).
-6. Create a GitHub Release (tag `vX.Y.Z`). **Every release needs release notes, Chinese first and then English**, in the
+5. Copy `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` to `成品/AI-Fact-Check.apk`.
+6. Check the signature (the SHA-256 in section 11).
+7. Create a GitHub Release (tag `vX.Y.Z`). **Every release needs release notes, Chinese first and then English**, in the
    same format as the 1.0.1 release, matching the CHANGELOG. For security fixes, say what was fixed and what users should
    know, without details of how to attack it. **Don't attach the APK or any other file**: the Release has only the tag
    and the notes. The APK stays in `成品/` on this computer (it is not in git).
-7. Before pushing to GitHub, check that there is no personal data (email addresses, local paths) and no keys. Never force push.
+8. Before pushing to GitHub, check that there is no personal data (email addresses, local paths) and no keys. Never force push.
 
 ## 14. Licenses and privacy
 

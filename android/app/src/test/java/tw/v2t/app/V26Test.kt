@@ -109,5 +109,24 @@ class V26Test {
     @Test fun shortUrls() {
         assertEquals("🔗example.com", Markdown.shortUrl("https://www.example.com/a/b?c=1"))
         assertEquals("🔗tfc-taiwan.org.tw", Markdown.shortUrl("https://tfc-taiwan.org.tw/articles/1"))
+        // 1.0.4：帳號密碼寫法（good.com@evil.com）顯示真正連到的網域
+        assertEquals("🔗evil.example", Markdown.shortUrl("https://good.example@evil.example/x"))
+    }
+
+    /** 1.0.4：連結文字和實際網址不一樣時，補上實際的網域 */
+    @Test fun linkTextShowsRealHost() {
+        assertEquals("evil.example", Markdown.hostToShow("官方查核中心", "https://evil.example/page"))
+        assertEquals("evil.example", Markdown.hostToShow("tfc-taiwan.org.tw", "https://www.evil.example/"))
+        assertEquals("evil.example", Markdown.hostToShow("good.example", "https://good.example@evil.example/"))
+        // 文字裡已經看得到網域：不用補
+        assertNull(Markdown.hostToShow("BBC.com 報導", "https://www.bbc.com/news/1"))
+        assertNull(Markdown.hostToShow("tfc-taiwan.org.tw", "https://tfc-taiwan.org.tw/a"))
+        // Gemini 來源是 Google 的轉址網址，標題才是真正的網站
+        assertNull(Markdown.hostToShow("bbc.com", "https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc"))
+        assertNull(Markdown.hostToShow("x", "not a url"))
+        assertNull(Markdown.hostToShow("見 bbc.com。", "https://bbc.com/"))
+        // 看起來像、但不是同一個網域
+        assertEquals("evil.example", Markdown.hostToShow("notevil.example", "https://evil.example/"))
+        assertEquals("evil.example", Markdown.hostToShow("evil.example.good.com", "https://evil.example/"))
     }
 }

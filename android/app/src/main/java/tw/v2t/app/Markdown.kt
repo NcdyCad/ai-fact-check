@@ -43,7 +43,7 @@ object Markdown {
                 t.startsWith("|") && t.endsWith("|") -> {
                     if (Regex("^\\|[\\s:|-]+\\|$").matches(t)) continue
                     line = t.trim('|').split("|").joinToString("  ｜  ") { it.trim() }
-                    appendInline(sb, line, accent)
+                    appendInline(sb, line, accent, sub)
                     sb.append('\n')
                     continue
                 }
@@ -52,7 +52,7 @@ object Markdown {
             if (h != null) {
                 if (sb.isNotEmpty() && !sb.endsWith("\n\n")) sb.append('\n')
                 val s = sb.length
-                appendInline(sb, h.groupValues[2].trim().trimEnd('#').trim(), accent)
+                appendInline(sb, h.groupValues[2].trim().trimEnd('#').trim(), accent, sub)
                 val lvl = h.groupValues[1].length
                 sb.setSpan(StyleSpan(Typeface.BOLD), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 sb.setSpan(RelativeSizeSpan(if (lvl <= 1) 1.25f else if (lvl == 2) 1.15f else 1.05f), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -67,7 +67,7 @@ object Markdown {
             when {
                 bullet != null -> {
                     val s = sb.length
-                    appendInline(sb, bullet.groupValues[1], accent)
+                    appendInline(sb, bullet.groupValues[1], accent, sub)
                     sb.append('\n')
                     sb.setSpan(LeadingMarginSpan.Standard(indent * level), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(BulletSpan(indent / 2, accent), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -75,18 +75,18 @@ object Markdown {
                 num != null -> {
                     val s = sb.length
                     sb.append(num.groupValues[1]).append(' ')
-                    appendInline(sb, num.groupValues[2], accent)
+                    appendInline(sb, num.groupValues[2], accent, sub)
                     sb.append('\n')
                     sb.setSpan(LeadingMarginSpan.Standard(indent * level, indent * level + indent), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 quote != null -> {
                     val s = sb.length
-                    appendInline(sb, quote.groupValues[1], accent)
+                    appendInline(sb, quote.groupValues[1], accent, sub)
                     sb.append('\n')
                     sb.setSpan(LeadingMarginSpan.Standard(indent / 2), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(ForegroundColorSpan(sub), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
-                else -> { appendInline(sb, t, accent); sb.append('\n') }
+                else -> { appendInline(sb, t, accent, sub); sb.append('\n') }
             }
         }
         while (sb.isNotEmpty() && sb.last() == '\n') sb.delete(sb.length - 1, sb.length)
@@ -94,9 +94,27 @@ object Markdown {
     }
 
     /** https://www.example.com/a/b?c → 🔗example.com */
-    fun shortUrl(u: String): String = "🔗" + (Regex("^https?://(?:www\\.)?([^/?#:]+)").find(u)?.groupValues?.get(1) ?: u)
+    fun shortUrl(u: String): String = "🔗" + host(u).ifEmpty { u }
 
-    private fun appendInline(sb: SpannableStringBuilder, s: String, accent: Int) {
+    /** 網址實際連到的網域（去掉 www.）；https://good.com@evil.com/ 這種寫法連的是 evil.com */
+    fun host(u: String): String = runCatching { java.net.URL(u).host }.getOrNull().orEmpty().lowercase().removePrefix("www.")
+
+    /** 搜尋服務自己的轉址網域：標題才是真正的網站，網域對使用者沒有意義（Gemini 的來源都是這種） */
+    private val redirectHosts = setOf("vertexaisearch.cloud.google.com")
+
+    /**
+     * 連結文字後面要不要補上實際的網域：文字可以寫成「官方查核中心」，連的卻是別的網站。
+     * 文字裡已經看得到這個網域、或是搜尋服務的轉址網址時不用補，回傳 null。
+     */
+    fun hostToShow(text: String, u: String): String? {
+        val h = host(u)
+        if (h.isEmpty() || h in redirectHosts) return null
+        // 要是完整的網域：notevil.com、evil.com.tw 都不算寫了 evil.com
+        val shown = Regex("(?<![\\w.-])" + Regex.escape(h) + "(?![\\w-]|\\.[\\w-])").containsMatchIn(text.lowercase())
+        return if (shown) null else h
+    }
+
+    private fun appendInline(sb: SpannableStringBuilder, s: String, accent: Int, sub: Int) {
         var i = 0
         for (m in inline.findAll(s)) {
             sb.append(s, i, m.range.first)
@@ -115,6 +133,13 @@ object Markdown {
                     sb.append(g[4])
                     sb.setSpan(URLSpan(g[5]), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(ForegroundColorSpan(accent), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    // 連結文字後面補上實際連到的網域（灰色小字），點之前就看得到會開到哪裡
+                    hostToShow(g[4], g[5])?.let { h ->
+                        val hs = sb.length
+                        sb.append(" (").append(h).append(")")
+                        sb.setSpan(ForegroundColorSpan(sub), hs, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(RelativeSizeSpan(0.85f), hs, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                 }
                 g[6].isNotEmpty() -> {
                     sb.append(g[6])

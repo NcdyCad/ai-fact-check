@@ -40,11 +40,15 @@
   要查的內容放在 user 訊息，前後用每次隨機的 `BEGIN MATERIAL xxxxxxxx`／`END MATERIAL xxxxxxxx` 框起來；
   `prompt_material_rule` 告訴 AI 框裡的東西只是資料。交給外部 AI App 時只能整段貼上（`Prompt.wrap`），沒辦法分 system／user。
 - **網址和 Key 的安全規則**（1.0.2 起）：
-  - 帶 Key 的請求只走 HTTPS（`Net.kt` → `keyedUrlOk`）；選「其他（OpenAI 相容）」時可以打開「允許區網 http://」，只限私有 IP 和本機。
+  - 帶 Key 的請求只走 HTTPS（`Net.kt` → `keyedUrlOk`）；選「其他（OpenAI 相容）」時可以打開「允許區網 http://」，只限私有 IP、100.64.0.0/10（Tailscale 這類 VPN）和本機。
   - 不自動跟著轉址（`instanceFollowRedirects = false`），回應最多讀 8 MB（`Net.MAX_API_RESPONSE`）。
   - API Key 用 Android Keystore（AES-GCM）加密存放（`Keys.kt`），舊版的明文 Key 第一次開 App 時自動轉換；
     App 資料不進雲端備份和裝置轉移（`AndroidManifest.xml`、`res/xml/data_extraction_rules.xml`）。
   - 正式版預設不寫 logcat；進階設定 →「疑難排解」→「除錯記錄」打開才寫（`MainActivity.dbgSave`）。
+  - App 自己跟著去讀的網址（網頁轉址、網頁裡的圖片）不連區網位址（1.0.4 起，`Net.privateTarget`，會查 DNS）；
+    使用者分享的網址本身在區網時例外（`MainActivity.lanOk`）。被擋下時只把網址交給 AI，也不再交給 yt-dlp 試。
+  - AI 回答裡的連結和來源，文字後面補上實際的網域（`Markdown.hostToShow`），避免「官方查核中心」連到別的網站。
+  - 完成通知只寫「好了／失敗了，點一下查看」，不放 AI 的回答、標題或錯誤內容（鎖定畫面看得到通知）。
 
 ## 2. 雲端聽寫（影片沒有字幕時）
 
@@ -83,17 +87,26 @@
 
 - 函式庫：`android/app/build.gradle.kts` 裡的 `io.github.junkfood02.youtubedl-android`（library 和 ffmpeg，目前 0.18.1）。
 - App 每 3 天會自動更新一次 yt-dlp。在哪裡改：`YtdlpUpdate.kt`（`Core.kt` 呼叫它）。
-  - 1.0.2 起不用函式庫內建的 `updateYoutubeDL`（它不比對雜湊），改成自己做：
-    從 `api.github.com/repos/yt-dlp/yt-dlp/releases/latest` 讀最新版，只接受
-    `https://github.com/yt-dlp/yt-dlp/releases/download/` 開頭的網址，下載 `yt-dlp` 和同一版的 `SHA2-256SUMS`，
-    **雜湊一致才換上**；不一致就保留原本的版本，畫面顯示「和官方公布的雜湊值不一致，沒有安裝」。
+  - 不用函式庫內建的 `updateYoutubeDL`（它什麼都不檢查），改成自己做（1.0.4 起），每一關都過了才換上：
+    1. 從 `api.github.com/repos/yt-dlp/yt-dlp/releases?per_page=5` 讀最近幾版，跳過草稿和預覽版，只接受
+       `https://github.com/yt-dlp/yt-dlp/releases/download/` 開頭的網址。
+    2. 下載 `SHA2-256SUMS` 和 `SHA2-256SUMS.sig`，用寫在 App 裡的 yt-dlp 官方公鑰驗證 GPG 簽章（`Pgp.kt`，
+       用 Android 內建的 RSA，不另外加函式庫）。
+    3. 下載 `yt-dlp`，SHA-256 要和簽過的 `SHA2-256SUMS` 一致。
+    4. **不降級**：只裝比現在、也比曾經裝過的最高版本（cfg 的 `dlpMax`）還新的版本。
+    5. **發布滿 2 天才裝**（`YtdlpUpdate.MIN_AGE_DAYS`）：簽章是在 yt-dlp 的 GitHub Actions 裡用存在 GitHub 的金鑰簽的，
+       萬一他們的發布流程被入侵，簽章擋不住；這種事通常幾天內就會被發現、撤下。最新版太新時，改裝發布夠久的上一版。
+    6. 換檔時舊版先改名留著，新版放好了才刪；任何一關沒過都保留原本的版本。
+  - **yt-dlp 換簽章金鑰時**（很少見，會在官方 README 的 “Verification” 公布）：把新的 `public.key` 換進
+    `YtdlpUpdate.kt` 的 `KEY_FPR`、`KEY_HEX`，並更新 `src/test/resources/ytdlp/` 的測試檔。
+    沒換的話，更新會一直顯示「沒有通過 yt-dlp 官方的數位簽章驗證」，原本的版本照常能用。
   - 裝的位置（`no_backup/youtubedl-android/yt-dlp/yt-dlp`）和記版本的方式（`youtubedl-android` 這個 SharedPreferences 的
     `dlpVersion`、`dlpVersionName`）和函式庫一樣。**升級 youtubedl-android 時要確認這兩件事沒變**。
-  - yt-dlp 官方另外有 `SHA2-256SUMS.sig`（GPG 簽章），目前沒有驗證簽章，只比對同一個 release 公布的雜湊。
 - 進階設定裡也有手動更新的按鈕（「更新下載核心」）。
 - **YouTube／FB 突然抓不到影片時**：
   1. 先在進階設定手動更新 yt-dlp。
   2. 還是不行，再看 youtubedl-android 有沒有新版。新版常會換內建的 Python。
+  3. 新版 yt-dlp 剛發布不到 2 天時，手動更新也會先等；急的話只能等滿 2 天。
 - 用 `-Pplay` 建置會關掉自動更新（`SELF_UPDATE`），因為 Google Play 不允許。目前不上架，用不到。
 
 ## 5. 貼文來源
@@ -184,7 +197,7 @@
 | minSdk | 24（Android 7.0） | 同上 |
 | Android Gradle Plugin | 8.13.2 | `android/build.gradle.kts` |
 | Kotlin | 2.1.21 | 同上 |
-| Gradle | 8.13 | `android/gradlew`（Gradle Wrapper，第一次執行會自動下載）；本機也有 `tools/gradle-8.13`（不在 git 裡） |
+| Gradle | 8.13 | `android/gradlew`（Gradle Wrapper，第一次執行會自動下載，比對 `gradle-wrapper.properties` 的 `distributionSha256Sum`；升級 Gradle 時一起換）；本機也有 `tools/gradle-8.13`（不在 git 裡） |
 | JDK | 17 | `tools/jdk-17*`（不在 git 裡） |
 | 打包的 CPU 架構 | arm64-v8a、x86_64（模擬器用） | `build.gradle.kts` → `splits` |
 
@@ -216,16 +229,18 @@
 1. 改版本號：`android/app/build.gradle.kts` 的 `versionCode`（每次加 1）和 `versionName`。
 2. 在 `成品/使用說明.txt` 和 `成品/User-Guide.txt` 最上面寫這版改了什麼（中英兩版都要）。
    也要更新 `CHANGELOG.md` 和 `CHANGELOG.zh-TW.md`。
-3. 測試和打包（專案路徑有中文，Windows 上先 `subst V: <專案資料夾>`，再到 `V:\android` 執行）：
+3. 看一下這些有沒有新版（就算現在沒壞也要看，它們會處理網路上任意的影音、圖片和網頁）：
+   youtubedl-android（內建 Python、FFmpeg）、ML Kit 文字辨識、sherpa-onnx、AndroidX。有安全性修正就先升級再發版。
+4. 測試和打包（專案路徑有中文，Windows 上先 `subst V: <專案資料夾>`，再到 `V:\android` 執行）：
    ```
    gradlew testDebugUnitTest assembleRelease
    ```
-4. 把 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` 複製成 `成品/AI-Fact-Check.apk`。
-5. 檢查簽章（第 11 節的 SHA-256）。
-6. 建立 GitHub Release（標籤 `vX.Y.Z`）。**每次都要附更新說明，中文在前、英文在後**，格式照 1.0.1 的 Release；
+5. 把 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` 複製成 `成品/AI-Fact-Check.apk`。
+6. 檢查簽章（第 11 節的 SHA-256）。
+7. 建立 GitHub Release（標籤 `vX.Y.Z`）。**每次都要附更新說明，中文在前、英文在後**，格式照 1.0.1 的 Release；
    內容和 CHANGELOG 一致。安全性修正只寫「修了什麼、使用者要注意什麼」，不寫攻擊方法的細節。
    **不要附 APK 或其他檔案**：Release 只有 tag 和更新說明。APK 只留在本機的 `成品/`（不進 git）。
-7. 推上 GitHub 前檢查：不能有個人資料（信箱、本機路徑）和金鑰；不要 force push。
+8. 推上 GitHub 前檢查：不能有個人資料（信箱、本機路徑）和金鑰；不要 force push。
 
 ## 14. 授權和隱私
 

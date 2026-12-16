@@ -127,6 +127,14 @@ class MainActivity : AppCompatActivity() {
     private val procId = "job"
     /** 讀網頁失敗的原因（給「只有網址」的說明用） */
     private var webFail = ""
+    /**
+     * 使用者給的網址本身就在自己的網路裡（例如家裡的 NAS）：這時轉址和網頁圖片可以連區網位址。
+     * 一般網址就不行，免得惡意網頁讓 App 去連家裡的路由器、攝影機或手機上的本機服務。
+     */
+    @Volatile private var lanOk = false
+
+    /** 讀網頁時轉址到區網位址，被擋下來了 */
+    private class PrivateRedirect : java.io.IOException("redirect to a private address")
     /** 目前結果是用哪段輸入做出來的（輸入沒改就不用再按一次開始） */
     private var doneInput: String? = null
     /** 畫面在前景（做完時不在前景才跳通知） */
@@ -353,8 +361,11 @@ class MainActivity : AppCompatActivity() {
         if (busy) pendingRecreate = true else recreate()
     }
 
-    /** 做完時人不在 App 裡（切到別的 App 或關了螢幕）：跳通知 */
-    private fun notifyDone(title: String, text: String) {
+    /**
+     * 做完時人不在 App 裡（切到別的 App 或關了螢幕）：跳通知。
+     * 只寫「好了／失敗了，點一下查看」，不放 AI 的回答、標題或錯誤內容：很多手機預設在鎖定畫面顯示通知內容
+     */
+    private fun notifyDone(title: String, text: String = s(R.string.notif_tap)) {
         if (!resumed) WorkService.done(this, title, text)
     }
 
@@ -613,8 +624,14 @@ class MainActivity : AppCompatActivity() {
             a.sources.take(20).forEachIndexed { i, (t, u) ->
                 sb.append("\n${i + 1}. ")
                 val st = sb.length
-                sb.append(t.ifEmpty { Uri.parse(u).host ?: u })
+                sb.append(t.ifEmpty { Markdown.host(u).ifEmpty { u } })
                 sb.setSpan(URLSpan(u), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                // 標題後面補上實際的網域：標題是對方網站自己寫的，可能和真正的網站不一樣
+                Markdown.hostToShow(t, u)?.takeIf { t.isNotEmpty() }?.let { h ->
+                    val hs = sb.length
+                    sb.append(" · ").append(h)
+                    sb.setSpan(ForegroundColorSpan(getColor(R.color.text_sub)), hs, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
             }
             src.text = sb; src.movementMethod = LinkMovementMethod.getInstance(); src.visibility = View.VISIBLE
         }
@@ -1153,7 +1170,7 @@ class MainActivity : AppCompatActivity() {
                     setBusy(false)
                     showAnswer(a, provider)
                     say(s(R.string.answer_done))
-                    notifyDone(s(R.string.notif_answer), a.text.replace(Regex("[#*>]"), "").trim().take(200))
+                    notifyDone(s(R.string.notif_answer))
                     scrollTo(ansCard)
                 }
             } catch (e: Exception) {
@@ -1164,7 +1181,7 @@ class MainActivity : AppCompatActivity() {
                     setBusy(false)
                     if (stop) { say(s(R.string.cancelled)); return@ui }
                     say(s(R.string.failed))
-                    notifyDone(s(R.string.failed), apiFriendly(e, c).take(200))
+                    notifyDone(s(R.string.failed))
                     MaterialAlertDialogBuilder(this).setTitle(R.string.failed).setMessage(apiFriendly(e, c))
                         .setPositiveButton(R.string.ok, null).show()
                 }
@@ -1324,7 +1341,7 @@ class MainActivity : AppCompatActivity() {
                         r.frames.isNotEmpty() -> s(R.string.done_frames, r.frames.size, askLabel())
                         else -> s(R.string.done, askLabel())
                     })
-                    notifyDone(s(R.string.notif_done), r.title)
+                    notifyDone(s(R.string.notif_done), "")
                     scrollTo(resultCard)
                 }
             } catch (e: Exception) {
@@ -1333,7 +1350,7 @@ class MainActivity : AppCompatActivity() {
                 dbgSave()
                 ui {
                     log(s(R.string.failed))
-                    notifyDone(s(R.string.failed), friendly(e).take(200))
+                    notifyDone(s(R.string.failed))
                     MaterialAlertDialogBuilder(this).setTitle(R.string.failed).setMessage(friendly(e))
                         .setPositiveButton(R.string.ok, null).show()
                 }
@@ -1361,6 +1378,8 @@ class MainActivity : AppCompatActivity() {
         val video = TextTools.isVideoHost(host)
         d("網域：$host（${if (video) "影音網站" else "一般網站"}）")
         webFail = ""
+        lanOk = Net.privateTarget(link)
+        if (lanOk) d("網址在區域網路裡：轉址和圖片可以連區網位址")
         if (XPost.id(link) != null) xPost(link, extra)?.let { return it }
         if (video) {
             return try { workVideo(link, extra) } catch (e: Exception) {
@@ -1370,7 +1389,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
         webPage(link, extra)?.let { return it }
-        if (webFail == s(R.string.why_bot)) return linkOnly(link, extra)
+        // 擋機器人、或轉址到區網被擋下：不要再交給 yt-dlp 試（它會自己跟著轉址連過去）
+        if (webFail == s(R.string.why_bot) || webFail == s(R.string.why_private)) return linkOnly(link, extra)
         d("網頁沒有讀到文字，改試著當影片處理")
         return try { workVideo(link, extra) } catch (e: Exception) {
             if (!cancelled && e !is UserMsg && TextTools.isNoVideo(e.message ?: "")) linkOnly(link, extra) else throw e
@@ -1413,6 +1433,8 @@ class MainActivity : AppCompatActivity() {
             // 只讀網頁：轉址到 file:、content: 之類的網址一律不跟
             val target = URL(u)
             if (target.protocol.lowercase() !in setOf("http", "https")) throw java.io.IOException("unsupported scheme")
+            // 每一站都檢查（包括第一站：DNS 可能在檢查之後換成區網位址）
+            if (!lanOk && Net.privateTarget(u)) { d("不跟到區網位址：${target.host}"); throw PrivateRedirect() }
             val c = target.openConnection() as HttpURLConnection
             try {
                 c.instanceFollowRedirects = false
@@ -1449,9 +1471,7 @@ class MainActivity : AppCompatActivity() {
         val stamp = System.currentTimeMillis()
         return urls.take(4).mapIndexedNotNull { n, iu ->
             runCatching {
-                val c = URL(iu).openConnection() as HttpURLConnection
-                c.connectTimeout = 15_000; c.readTimeout = 20_000
-                c.setRequestProperty("User-Agent", UA)
+                val c = openImage(iu) ?: return@runCatching null
                 try {
                     if (c.responseCode !in 200..299 || c.contentType?.startsWith("image/") != true) return@runCatching null
                     // 標明太大的不用下載；沒標的邊下載邊算，超過上限就停下來刪掉
@@ -1465,6 +1485,29 @@ class MainActivity : AppCompatActivity() {
         }.also { d("貼文圖片：${it.size}/${urls.size} 張"); if (it.isNotEmpty()) keepOnlyShots(it) }
     }
 
+    /**
+     * 連到網頁裡的圖片網址。網址是網頁自己寫的，所以自己跟著轉址、每一站都檢查：
+     * 只接受 http/https，不連區網位址（使用者給的網址本身在區網時例外）。不能連的回傳 null。
+     */
+    private fun openImage(url0: String): HttpURLConnection? {
+        var u = url0
+        repeat(6) {
+            val target = runCatching { URL(u) }.getOrNull() ?: return null
+            if (target.protocol.lowercase() !in setOf("http", "https")) return null
+            if (!lanOk && Net.privateTarget(u)) { d("圖片網址在區網裡，不下載：${target.host}"); return null }
+            val c = target.openConnection() as HttpURLConnection
+            c.instanceFollowRedirects = false
+            c.connectTimeout = 15_000; c.readTimeout = 20_000
+            c.setRequestProperty("User-Agent", UA)
+            val code = try { c.responseCode } catch (e: Exception) { c.disconnect(); throw e }
+            if (code !in 300..399) return c
+            val loc = c.getHeaderField("Location")
+            c.disconnect()
+            u = runCatching { URL(target, loc ?: return null).toString() }.getOrNull() ?: return null
+        }
+        return null
+    }
+
     /** 圖片資料夾只留這次的圖（失敗時不先清，免得把上一筆結果的圖刪掉） */
     private fun keepOnlyShots(keep: List<String>) {
         File(cacheDir, "shots").listFiles()?.forEach { if (it.absolutePath !in keep) it.delete() }
@@ -1472,7 +1515,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun webPage(link: String, extra: String): Result? {
         log(s(R.string.reading_page))
-        val pg = try { fetch(link) } catch (e: Exception) { d("讀網頁失敗：${e.message}"); webFail = s(R.string.why_network); return null }
+        val pg = try { fetch(link) } catch (e: Exception) {
+            d("讀網頁失敗：${e.message}")
+            webFail = s(if (e is PrivateRedirect) R.string.why_private else R.string.why_network)
+            return null
+        }
         if (cancelled) throw Cancelled()
         d("網頁回應：HTTP ${pg.code}，${pg.type}，${pg.html.length} 字，最後網址 ${pg.url.take(120)}")
         if (TextTools.isBotWall(pg.code, pg.html)) { d("被網站擋下（擋機器人或拒絕存取）"); webFail = s(R.string.why_bot); return null }
@@ -1716,7 +1763,7 @@ class MainActivity : AppCompatActivity() {
                 saveLast(nr, doneInput.orEmpty(), keepAns = true)
                 showResult(nr)
                 say(s(R.string.done_frames, fr.size, askLabel()))
-                notifyDone(s(R.string.notif_done), r.title)
+                notifyDone(s(R.string.notif_done), "")
                 scrollTo(resultCard)
             }
         }.start()

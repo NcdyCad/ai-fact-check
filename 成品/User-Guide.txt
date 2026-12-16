@@ -1,4 +1,4 @@
-﻿AI Fact-Check Assistant: User Guide (version 1.0.3)
+﻿AI Fact-Check Assistant: User Guide (version 1.0.4)
 ===================================================
 
 中文版：使用說明.txt
@@ -10,9 +10,19 @@
   Send the APK to your phone (a chat app, LocalSend or USB) and tap it to install.
   If you see "Install unknown apps is not allowed", allow it once as shown on screen.
   If an older version is installed ("影片轉文字 / Video to Text" 2.x, AI Fact Check 1.0 or 1.0.1, the
-  2.9.1 / 2.10 test versions, or AI Fact-Check Assistant 1.0.2), just install over it. Your settings and downloaded models are kept.
+  2.9.1 / 2.10 test versions, or AI Fact-Check Assistant 1.0.2 or 1.0.3), just install over it. Your settings and downloaded models are kept.
   Note: the app's data is not moved to a new phone. On a new phone, enter your API keys and download the
   speech models again.
+
+[Version 1.0.4] Security and privacy improvements; updating is recommended
+  - Download engine updates must pass yt-dlp's official signature check, never switch to an older version,
+    and are installed only once a release is 2 days old. If any step fails, the current version stays
+  - Addresses the app follows on its own (a page's redirects, images in a page) never lead to addresses on
+    your local network, unless the link you shared is itself on your local network
+  - Links and sources in AI answers show the real domain in small grey text, so you can see where a link
+    goes before tapping it
+  - Done notifications only say "done, tap to see"; they no longer show the AI's answer or what you checked
+    (so nothing shows on the lock screen)
 
 [Version 1.0.3]
   - With Gemini answering inside the app, the AI now searches the web first (1.0.2 often didn't)
@@ -196,7 +206,8 @@
       copy the key that starts with gsk_ (shown only once) → paste it into "API key" (never share your key)
       The same Groq key also works for "AI service & model" → Groq
   - Transcribe even with subtitles; Simplified → Traditional Chinese (only in the Traditional Chinese interface)
-  - Update the download engine (installed only if it matches the official checksum)
+  - Update the download engine (installed only if it passes yt-dlp's official signature and checksum checks,
+    is newer than the current version and has been out for at least 2 days)
   - Debug log: off by default. When on, every step (including the links and text you enter) is written to
     the phone's system log. Only needed when reporting a problem; turn it off afterwards
 
@@ -245,8 +256,10 @@
     keys and download the models again
   - "The downloaded speech model failed its integrity check, so it was deleted": the file was damaged or
     incomplete. Download it again in Settings
-  - "Update failed: the downloaded file didn't match the official checksum": nothing was changed and the
-    current version is kept. Try again later
+  - "Update failed: the downloaded file didn't match the official checksum" or "didn't pass yt-dlp's official
+    signature check": nothing was changed and the current version is kept. Try again later
+  - The update says a newer version "came out less than 2 days ago": for safety, a new version is installed
+    only once it's 2 days old. The app will update itself then
   - The AI only helps you sort things out and check them; it is not always right. For anything important,
     open the sources and check them yourself
 

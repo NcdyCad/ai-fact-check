@@ -2,7 +2,7 @@
 
 [繁體中文](PRIVACY.zh-TW.md)
 
-Last updated: 2026-12-16 (1.0.2)
+Last updated: 2026-12-16 (1.0.4)
 
 AI Fact-Check Assistant (formerly AI Fact Check) is an Android app that turns videos, posts, web pages, screenshots or text
 into text and hands it to an AI to help you fact-check it. This document explains where data goes.
@@ -19,7 +19,9 @@ into text and hands it to an AI to help you fact-check it. This document explain
 - Settings, API keys, and the prompts and reply tones you saved.
   API keys are encrypted with the phone's Android Keystore before they are stored (since 1.0.2; keys saved by older
   versions are converted the first time the app opens).
-- The content being worked on (text, screenshots, video frames, transcripts), in the app's own storage and cache.
+- The last item you checked and the AI's answer (text, screenshots, video frames, transcripts), in the app's own storage
+  and cache. It stays there so you can pick up where you left off the next time you open the app; tap ✕ at the top
+  right of the result to delete it. Checking something new replaces it.
 - Downloaded transcription models.
 
 Uninstalling the app deletes all of this.
@@ -44,19 +46,22 @@ Turn it off when you are done. With it off, the release version writes no proces
 | "Open the AI app", then "Ask …" | The content and images | The AI app you chose, under your account there |
 | "Right here, using your own API key" | The content and images | The AI service you chose, with your key; it bills you directly. Always over HTTPS (see "Self-hosted services" below) |
 | Downloading a transcription model | An ordinary download request (a fixed version, checked against its SHA-256 after download) | Hugging Face |
-| Updating the download engine (automatically every 3 days, or by hand) | An ordinary request (installed only if it matches the official SHA2-256SUMS) | GitHub (yt-dlp releases) |
+| Updating the download engine (automatically every 3 days, or by hand) | An ordinary request (installed only if it passes yt-dlp's official signature and checksum checks, is newer than the current version, and has been out for at least 2 days) | GitHub (yt-dlp releases) |
 | "Also check video frames" reads the text in frames | Usage statistics (no frames, no text) | Google (ML Kit) |
 
 Each of these services has its own privacy policy. When the app calls an API, its User-Agent is
 `AIFactCheck/<version> (Android)`, which contains no personal data.
 When you share a web page that starts with `http://`, the app tries `https://` first and falls back to the original link.
+Addresses the app follows on its own (a page's redirects, images in a page) never lead to addresses on your local
+network (such as your home router), unless the link you shared is itself on your local network.
 
 ### Self-hosted services (LAN http)
 
 Requests that carry an API key (AI answers, cloud transcription, the connection test) go over HTTPS only.
 If you run a service on a computer at home (such as Ollama), you can turn on "Allow local-network http://" after choosing
 "Other (OpenAI-compatible)" as the AI service or the cloud transcription service.
-It is **off by default** and only works for private IP addresses (such as 192.168.x.x or 10.x.x.x) and the phone itself.
+It is **off by default** and only works for private IP addresses (such as 192.168.x.x or 10.x.x.x), the 100.64.0.0/10
+addresses used by VPNs such as Tailscale, and the phone itself.
 Your key and content then travel unencrypted over your local network.
 
 ## Google ML Kit
@@ -81,7 +86,7 @@ clipboard only when you tap "Paste".
 |---|---|
 | Internet | Everything in the table above |
 | Network state | To warn you before downloading video frames on mobile data |
-| Notifications, foreground service | To show progress while a long video is processed in the background, and to tell you when it's done |
+| Notifications, foreground service | To show progress while a long video is processed in the background, and to tell you when it's done (notifications never show what you checked or the AI's answer) |
 | Wake lock | To keep the phone from sleeping while it works |
 
 The app does not read your contacts, location or photo library (it only gets the images you pick or share into it).

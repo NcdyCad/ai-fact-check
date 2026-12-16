@@ -135,6 +135,7 @@
     <string name="why_login">"로그인이 필요하거나 내용이 스크립트로 불러와져요"</string>
     <string name="why_network">"사이트에 연결할 수 없어요"</string>
     <string name="why_no_text">"페이지에 읽을 수 있는 글이 없어요"</string>
+    <string name="why_private">"페이지가 로컬 네트워크 주소로 이동하려고 해서 안전을 위해 따라가지 않았어요"</string>
     <string name="lbl_title">"제목: "</string>
     <string name="lbl_site">"사이트: "</string>
     <string name="lbl_url">"URL: "</string>
@@ -190,6 +191,7 @@
     <string name="err_oom">"메모리가 부족해서 기기 받아쓰기에 실패했어요. 클라우드 받아쓰기를 사용해 보세요."</string>
     <string name="local_model_bad">"내려받은 음성 인식 모델이 무결성 검사를 통과하지 못해 삭제했어요. 설정에서 다시 내려받으세요."</string>
     <string name="update_bad_hash">"내려받은 파일이 공식 체크섬과 일치하지 않아 설치하지 않았어요"</string>
+    <string name="update_bad_sig">"다운로드한 파일이 yt-dlp 공식 전자 서명 검증을 통과하지 못해 설치하지 않았어요. 지금 버전은 그대로 쓸 수 있어요"</string>
     <string name="err_too_long">"영상이 너무 길어서(오디오 25 MB 초과) 클라우드 받아쓰기로 한 번에 처리할 수 없어요."</string>
     <string name="err_asr_key">"%1$s API 키가 잘못됐거나 만료됐어요. 설정에서 다시 붙여넣으세요."</string>
     <string name="err_asr_quota">"%1$s 사용량을 다 썼어요(또는 요청이 너무 많아요). 잠시 후 다시 시도하거나 기기 받아쓰기를 사용하세요."</string>
@@ -253,6 +255,7 @@
     <string name="up_to_date">"이미 최신 버전이에요(%1$s)"</string>
     <string name="updated">"업데이트했어요(%1$s)"</string>
     <string name="update_failed">"업데이트 실패: %1$s"</string>
+    <string name="update_waiting">"현재 %1$s 이에요. 새 버전 %2$s 은 나온 지 %3$d 일이 안 돼서, 안전을 위해 %3$d 일이 지나면 설치해요"</string>
     <string name="close">"닫기"</string>
     <string name="pref_about">"ℹ️ 앱 정보"</string>
     <string name="about_credits">"이 앱은 GPL-3.0 자유 소프트웨어예요. 동영상 다운로드: yt-dlp, FFmpeg(youtubedl-android). 기기 받아쓰기: sherpa-onnx, SenseVoice(Alibaba FunAudioLLM), Omnilingual ASR(Meta). 화면 글자 인식: Google ML Kit. 간체・번체 변환: OpenCC."</string>
@@ -356,6 +359,7 @@
     <string name="notif_working">"처리 중…"</string>
     <string name="notif_done">"✅ 완료! 눌러서 결과 보기"</string>
     <string name="notif_answer">"💬 AI 답변이 도착했어요"</string>
+    <string name="notif_tap">"눌러서 확인하세요"</string>
     <string name="text_cut">"(내용이 너무 길어 나머지는 생략했어요.)"</string>
     <string name="key_how">"발급 방법"</string>
     <string name="open_page">"페이지 열기"</string>

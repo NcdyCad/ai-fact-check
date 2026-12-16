@@ -127,6 +127,7 @@
     <string name="why_login">"perlu masuk akun, atau isinya dimuat lewat skrip"</string>
     <string name="why_network">"tidak bisa terhubung ke situs"</string>
     <string name="why_no_text">"tidak ada teks yang bisa dibaca di halaman"</string>
+    <string name="why_private">"halaman mengalihkan ke alamat di jaringan lokal, yang tidak diikuti aplikasi demi keamanan"</string>
     <string name="lbl_title">"Judul: "</string>
     <string name="lbl_site">"Situs: "</string>
     <string name="lbl_url">"URL: "</string>
@@ -182,6 +183,7 @@
     <string name="err_oom">"Memori tidak cukup untuk transkripsi di ponsel. Coba transkripsi cloud."</string>
     <string name="local_model_bad">"Model suara yang diunduh tidak lolos pemeriksaan integritas, jadi sudah dihapus. Unduh lagi di Setelan."</string>
     <string name="update_bad_hash">"file yang diunduh tidak cocok dengan checksum resmi, jadi tidak dipasang"</string>
+    <string name="update_bad_sig">"unduhan tidak lolos pemeriksaan tanda tangan resmi yt-dlp, jadi tidak dipasang; versi saat ini tetap berfungsi"</string>
     <string name="err_too_long">"Videonya terlalu panjang (audio lebih dari 25 MB) untuk transkripsi cloud."</string>
     <string name="err_asr_key">"Kunci API %1$s salah atau kedaluwarsa. Tempel lagi di Setelan."</string>
     <string name="err_asr_quota">"Kuota %1$s habis (atau terlalu banyak permintaan). Coba lagi nanti, atau pakai transkripsi di ponsel."</string>
@@ -245,6 +247,7 @@
     <string name="up_to_date">"Sudah versi terbaru (%1$s)"</string>
     <string name="updated">"Diperbarui (%1$s)"</string>
     <string name="update_failed">"Gagal memperbarui: %1$s"</string>
+    <string name="update_waiting">"Saat ini: %1$s. Versi baru %2$s rilis kurang dari %3$d hari lalu; demi keamanan akan dipasang setelah berumur %3$d hari"</string>
     <string name="close">"Tutup"</string>
     <string name="pref_about">"ℹ️ Tentang"</string>
     <string name="about_credits">"Perangkat lunak bebas berlisensi GPL-3.0. Unduhan video: yt-dlp dan FFmpeg (youtubedl-android). Transkripsi di ponsel: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM), dan Omnilingual ASR (Meta). Teks di bingkai video: Google ML Kit. Konversi aksara Mandarin: OpenCC."</string>
@@ -342,6 +345,7 @@
     <string name="notif_working">"Sedang diproses…"</string>
     <string name="notif_done">"✅ Selesai, ketuk untuk melihat hasilnya"</string>
     <string name="notif_answer">"💬 AI sudah menjawab"</string>
+    <string name="notif_tap">"Ketuk untuk melihat"</string>
     <string name="text_cut">"(Kontennya terlalu panjang; sisanya dihilangkan.)"</string>
     <string name="key_how">"Cara mendapatkan"</string>
     <string name="open_page">"Buka halaman"</string>

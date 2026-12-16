@@ -135,6 +135,7 @@
     <string name="why_login">"it needs a login, or its content is loaded by scripts"</string>
     <string name="why_network">"couldn\'t connect to the site"</string>
     <string name="why_no_text">"no readable text on the page"</string>
+    <string name="why_private">"the page redirected to an address on the local network, which the app doesn\'t follow for safety"</string>
     <string name="lbl_title">"Title: "</string>
     <string name="lbl_site">"Site: "</string>
     <string name="lbl_url">"URL: "</string>
@@ -190,6 +191,7 @@
     <string name="err_oom">"Not enough memory for on-device transcription. Try cloud transcription instead."</string>
     <string name="local_model_bad">"The downloaded speech model failed its integrity check, so it was deleted. Download it again in Settings."</string>
     <string name="update_bad_hash">"the downloaded file didn\'t match the official checksum, so it wasn\'t installed"</string>
+    <string name="update_bad_sig">"the download didn\'t pass yt-dlp\'s official signature check, so it wasn\'t installed; the current version keeps working"</string>
     <string name="err_too_long">"The video is too long (audio over 25 MB) for cloud transcription."</string>
     <string name="err_asr_key">"The %1$s API key is wrong or expired. Please paste it again in Settings."</string>
     <string name="err_asr_quota">"The %1$s quota is used up (or too many requests). Try again later, or use on-device transcription."</string>
@@ -253,6 +255,7 @@
     <string name="up_to_date">"Already up to date (%1$s)"</string>
     <string name="updated">"Updated (%1$s)"</string>
     <string name="update_failed">"Update failed: %1$s"</string>
+    <string name="update_waiting">"Current: %1$s. The newer %2$s came out less than %3$d days ago; for safety it\'s installed once it\'s %3$d days old"</string>
     <string name="close">"Close"</string>
     <string name="pref_about">"ℹ️ About"</string>
     <string name="about_credits">"Free software under the GPL-3.0. Video download: yt-dlp and FFmpeg (youtubedl-android). On-device transcription: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) and Omnilingual ASR (Meta). Text in video frames: Google ML Kit. Chinese conversion: OpenCC."</string>
@@ -356,6 +359,7 @@
     <string name="notif_working">"Working…"</string>
     <string name="notif_done">"✅ Done — tap to see the result"</string>
     <string name="notif_answer">"💬 The AI has answered"</string>
+    <string name="notif_tap">"Tap to see it"</string>
     <string name="text_cut">"(The content is too long; the rest was left out.)"</string>
     <string name="key_how">"How to get one"</string>
     <string name="open_page">"Open the page"</string>

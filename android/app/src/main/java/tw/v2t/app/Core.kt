@@ -30,7 +30,7 @@ object Core {
                 FFmpeg.getInstance().init(app)
                 val p = prefs(app)
                 // 每 3 天自動更新一次（在可以開始工作之前做完，避免更新到一半被用到而壞掉）
-                // 和官方公布的雜湊比對一致才換上去，不一致就繼續用原本的
+                // 官方簽章、雜湊都對、比現在新、發布滿 2 天才換上去，不然就繼續用原本的（見 YtdlpUpdate）
                 if (BuildConfig.SELF_UPDATE && System.currentTimeMillis() - p.getLong("upd", 0) > 3 * 24 * 3600 * 1000L) {
                     try {
                         YtdlpUpdate.run(app)
@@ -74,12 +74,18 @@ object Core {
         val app = c.applicationContext
         busy = true; ready = false
         return try {
-            val updated = YtdlpUpdate.run(app)
+            val r = YtdlpUpdate.run(app)
             prefs(app).edit().putLong("upd", System.currentTimeMillis()).apply()
-            val v = version(app)
-            c.getString(if (updated) R.string.updated else R.string.up_to_date, v ?: "?")
+            val v = version(app) ?: "?"
+            when (r.outcome) {
+                YtdlpUpdate.Outcome.UPDATED -> c.getString(R.string.updated, v)
+                YtdlpUpdate.Outcome.UP_TO_DATE -> c.getString(R.string.up_to_date, v)
+                YtdlpUpdate.Outcome.WAITING -> c.getString(R.string.update_waiting, v, r.waiting.orEmpty(), YtdlpUpdate.MIN_AGE_DAYS)
+            }
         } catch (e: YtdlpUpdate.BadChecksum) {
             c.getString(R.string.update_failed, c.getString(R.string.update_bad_hash))
+        } catch (e: YtdlpUpdate.BadSignature) {
+            c.getString(R.string.update_failed, c.getString(R.string.update_bad_sig))
         } catch (e: Exception) {
             c.getString(R.string.update_failed, e.message ?: "")
         } finally { ready = true; busy = false }

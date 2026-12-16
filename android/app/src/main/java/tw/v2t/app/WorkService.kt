@@ -123,14 +123,14 @@ class WorkService : Service() {
             nm(c).cancel(ID_WORK)
         }
 
-        /** 做完了，而人不在 App 裡：跳通知，點了回到 App 看結果 */
+        /** 做完了，而人不在 App 裡：跳通知，點了回到 App 看結果（只放簡短的固定文字，不放查核內容） */
         fun done(c: Context, title: String, t: String) {
             if (!canNotify(c)) return
             channels(c)
             runCatching {
                 nm(c).notify(ID_DONE, NotificationCompat.Builder(c, CH_DONE)
-                    .setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(t)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(t))
+                    .setSmallIcon(R.drawable.ic_notif).setContentTitle(title)
+                    .apply { if (t.isNotEmpty()) setContentText(t) }
                     .setAutoCancel(true).setContentIntent(open(c, false)).build())
             }
         }

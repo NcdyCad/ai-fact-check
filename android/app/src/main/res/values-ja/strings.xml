@@ -135,6 +135,7 @@
     <string name="why_login">"ログインが必要か、内容がスクリプトで読み込まれています"</string>
     <string name="why_network">"サイトに接続できません"</string>
     <string name="why_no_text">"ページに読める文章がありません"</string>
+    <string name="why_private">"ページがローカルネットワーク内のアドレスに転送しようとしたため、安全のため読み込みませんでした"</string>
     <string name="lbl_title">"タイトル："</string>
     <string name="lbl_site">"サイト："</string>
     <string name="lbl_url">"URL："</string>
@@ -190,6 +191,7 @@
     <string name="err_oom">"メモリが足りず、端末での文字起こしに失敗しました。クラウド文字起こしをお試しください。"</string>
     <string name="local_model_bad">"ダウンロード済みの音声認識モデルが整合性チェックに通らなかったため削除しました。設定から再ダウンロードしてください。"</string>
     <string name="update_bad_hash">"ダウンロードしたファイルが公式のチェックサムと一致しなかったため、インストールしませんでした"</string>
+    <string name="update_bad_sig">"ダウンロードしたファイルが yt-dlp 公式の電子署名の検証に通らなかったため、インストールしませんでした。今のバージョンはそのまま使えます"</string>
     <string name="err_too_long">"動画が長すぎて（音声が 25 MB 超）、クラウド文字起こしで一度に処理できません。"</string>
     <string name="err_asr_key">"%1$s の API キーが間違っているか無効です。設定で貼り付け直してください。"</string>
     <string name="err_asr_quota">"%1$s の無料枠を使い切りました（またはリクエストが多すぎます）。しばらくしてから試すか、端末での文字起こしを使ってください。"</string>
@@ -253,6 +255,7 @@
     <string name="up_to_date">"最新版です（%1$s）"</string>
     <string name="updated">"更新しました（%1$s）"</string>
     <string name="update_failed">"更新に失敗しました：%1$s"</string>
+    <string name="update_waiting">"現在は %1$s です。新しい %2$s は公開から %3$d 日たっていないため、安全のため %3$d 日たってからインストールします"</string>
     <string name="close">"閉じる"</string>
     <string name="pref_about">"ℹ️ このアプリについて"</string>
     <string name="about_credits">"このアプリは GPL-3.0 のフリーソフトウェアです。動画のダウンロード：yt-dlp、FFmpeg（youtubedl-android）。端末での文字起こし：sherpa-onnx、SenseVoice（Alibaba FunAudioLLM）、Omnilingual ASR（Meta）。画面の文字認識：Google ML Kit。簡体字・繁体字の変換：OpenCC。"</string>
@@ -356,6 +359,7 @@
     <string name="notif_working">"処理中…"</string>
     <string name="notif_done">"✅ 完了しました。タップして結果を見る"</string>
     <string name="notif_answer">"💬 AI の回答が届きました"</string>
+    <string name="notif_tap">"タップして確認"</string>
     <string name="text_cut">"（内容が長すぎるため、残りは省略しました）"</string>
     <string name="key_how">"取得方法"</string>
     <string name="open_page">"ページを開く"</string>

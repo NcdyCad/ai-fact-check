@@ -127,6 +127,7 @@
     <string name="why_login">"sie erfordert eine Anmeldung oder lädt Inhalte per Skript"</string>
     <string name="why_network">"keine Verbindung zur Website"</string>
     <string name="why_no_text">"kein lesbarer Text auf der Seite"</string>
+    <string name="why_private">"die Seite leitet auf eine Adresse im lokalen Netzwerk weiter, der die App aus Sicherheitsgründen nicht folgt"</string>
     <string name="lbl_title">"Titel: "</string>
     <string name="lbl_site">"Website: "</string>
     <string name="lbl_url">"URL: "</string>
@@ -182,6 +183,7 @@
     <string name="err_oom">"Nicht genug Speicher für die Transkription auf dem Handy. Versuche die Cloud-Transkription."</string>
     <string name="local_model_bad">"Das heruntergeladene Sprachmodell hat die Integritätsprüfung nicht bestanden und wurde gelöscht. Lade es in den Einstellungen erneut herunter."</string>
     <string name="update_bad_hash">"die heruntergeladene Datei passte nicht zur offiziellen Prüfsumme und wurde nicht installiert"</string>
+    <string name="update_bad_sig">"der Download hat die offizielle Signaturprüfung von yt-dlp nicht bestanden und wurde nicht installiert; die aktuelle Version funktioniert weiter"</string>
     <string name="err_too_long">"Das Video ist zu lang (Audio über 25 MB) für die Cloud-Transkription."</string>
     <string name="err_asr_key">"Der API-Schlüssel für %1$s ist falsch oder abgelaufen. Bitte in den Einstellungen neu einfügen."</string>
     <string name="err_asr_quota">"Das Kontingent von %1$s ist aufgebraucht (oder zu viele Anfragen). Versuche es später oder nutze die Transkription auf dem Handy."</string>
@@ -245,6 +247,7 @@
     <string name="up_to_date">"Bereits aktuell (%1$s)"</string>
     <string name="updated">"Aktualisiert (%1$s)"</string>
     <string name="update_failed">"Aktualisierung fehlgeschlagen: %1$s"</string>
+    <string name="update_waiting">"Aktuell: %1$s. Die neue %2$s ist jünger als %3$d Tage; aus Sicherheitsgründen wird sie installiert, sobald sie %3$d Tage alt ist"</string>
     <string name="close">"Schließen"</string>
     <string name="pref_about">"ℹ️ Über die App"</string>
     <string name="about_credits">"Freie Software unter der GPL-3.0. Video-Download: yt-dlp und FFmpeg (youtubedl-android). Transkription auf dem Handy: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) und Omnilingual ASR (Meta). Text in Videobildern: Google ML Kit. Chinesische Zeichenumwandlung: OpenCC."</string>
@@ -342,6 +345,7 @@
     <string name="notif_working">"Wird verarbeitet…"</string>
     <string name="notif_done">"✅ Fertig – tippen, um das Ergebnis zu sehen"</string>
     <string name="notif_answer">"💬 Die KI hat geantwortet"</string>
+    <string name="notif_tap">"Tippen zum Ansehen"</string>
     <string name="text_cut">"(Der Inhalt ist zu lang; der Rest wurde weggelassen.)"</string>
     <string name="key_how">"So geht\'s"</string>
     <string name="open_page">"Seite öffnen"</string>

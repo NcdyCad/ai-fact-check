@@ -2,6 +2,7 @@ package tw.v2t.app
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.net.InetAddress
 import java.net.URL
 
 /** 網址不安全，不能把 Key 或要查證的內容送過去 */
@@ -48,7 +49,10 @@ object Net {
         if (h == "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".home.arpa")) return true
         ipv4(h)?.let { (a, b) ->
             return a == 10 || a == 127 || (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
-                (a == 169 && b == 254) || (a == 100 && b in 64..127)
+                (a == 169 && b == 254) ||
+                // 100.64.0.0/10：Tailscale 這類 VPN 給裝置的位址（流量在 VPN 裡已經加密）。
+                // 這段也是電信業者的共用位址，但要使用者自己輸入這種位址又打開開關才會用到
+                (a == 100 && b in 64..127)
         }
         if (':' in h) {
             val v6 = h.substringBefore('%')
@@ -56,6 +60,45 @@ object Net {
             val first = v6.substringBefore(':').toIntOrNull(16) ?: return false
             return (first and 0xfe00) == 0xfc00 || (first and 0xffc0) == 0xfe80
         }
+        return false
+    }
+
+    /**
+     * App 自動去抓的網址（網頁轉址的下一站、網頁裡挑出的圖片）是不是指向自己網路裡的位址：
+     * 字面上的 IP、localhost／.local 這類名稱，或 DNS 解析出來的任何一個位址是私有、本機、link-local 的都算。
+     * 惡意網頁可以用這種網址讓 App 去連家裡的路由器、攝影機或手機上其他 App 的本機服務，所以不跟。
+     * 解析不到（沒網路、網域不存在）回 false：之後連線本來就會失敗。
+     */
+    fun privateTarget(url: String, resolve: (String) -> Array<InetAddress> = { InetAddress.getAllByName(it) }): Boolean {
+        val u = runCatching { URL(url) }.getOrNull() ?: return false
+        val h = u.host?.lowercase()?.trim()?.removePrefix("[")?.removeSuffix("]").orEmpty()
+        if (h.isEmpty()) return false
+        if (h == "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".home.arpa") ||
+            h.endsWith(".internal")) return true
+        val addrs = try { resolve(h) } catch (_: Exception) { return false }
+        return addrs.any { isPrivateIp(it) }
+    }
+
+    /** 私有、本機、link-local、電信共用（CGNAT）、群播和保留的位址 */
+    fun isPrivateIp(a: InetAddress): Boolean {
+        if (a.isAnyLocalAddress || a.isLoopbackAddress || a.isLinkLocalAddress || a.isSiteLocalAddress || a.isMulticastAddress) return true
+        val b = a.address
+        if (b.size == 4) {
+            val x = b[0].toInt() and 0xff
+            val y = b[1].toInt() and 0xff
+            return x == 0 || x == 10 || x == 127 || (x == 100 && y in 64..127) || (x == 169 && y == 254) ||
+                (x == 172 && y in 16..31) || (x == 192 && y == 168) || (x == 198 && y in 18..19) || x >= 224
+        }
+        if (b.size != 16) return false
+        // fc00::/7（IPv6 的私有位址）
+        if ((b[0].toInt() and 0xfe) == 0xfc) return true
+        // IPv4 包在 IPv6 裡的寫法（::ffff:a.b.c.d、::a.b.c.d、NAT64 的 64:ff9b::a.b.c.d）：看裡面的 IPv4
+        val head = b.copyOfRange(0, 12)
+        val mapped = ByteArray(10) + byteArrayOf(-1, -1)
+        val compat = ByteArray(12)
+        val nat64 = byteArrayOf(0, 0x64, -1, -101) + ByteArray(8)
+        if (head.contentEquals(mapped) || head.contentEquals(compat) || head.contentEquals(nat64))
+            return isPrivateIp(InetAddress.getByAddress(b.copyOfRange(12, 16)))
         return false
     }
 

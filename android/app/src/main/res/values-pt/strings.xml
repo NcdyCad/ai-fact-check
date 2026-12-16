@@ -127,6 +127,7 @@
     <string name="why_login">"exige login ou o conteúdo é carregado por scripts"</string>
     <string name="why_network">"não foi possível conectar ao site"</string>
     <string name="why_no_text">"a página não tem texto legível"</string>
+    <string name="why_private">"a página redireciona para um endereço da rede local, e o app não o segue por segurança"</string>
     <string name="lbl_title">"Título: "</string>
     <string name="lbl_site">"Site: "</string>
     <string name="lbl_url">"URL: "</string>
@@ -182,6 +183,7 @@
     <string name="err_oom">"Memória insuficiente para transcrever no celular. Tente a transcrição na nuvem."</string>
     <string name="local_model_bad">"O modelo de voz baixado não passou na verificação de integridade e foi excluído. Baixe-o de novo nas Configurações."</string>
     <string name="update_bad_hash">"o arquivo baixado não correspondia à soma de verificação oficial, então não foi instalado"</string>
+    <string name="update_bad_sig">"o download não passou na verificação da assinatura oficial do yt-dlp, então não foi instalado; a versão atual continua funcionando"</string>
     <string name="err_too_long">"O vídeo é longo demais (áudio acima de 25 MB) para a transcrição na nuvem."</string>
     <string name="err_asr_key">"A chave de API do %1$s está errada ou expirou. Cole de novo em Configurações."</string>
     <string name="err_asr_quota">"A cota do %1$s acabou (ou há solicitações demais). Tente mais tarde ou use a transcrição no celular."</string>
@@ -245,6 +247,7 @@
     <string name="up_to_date">"Já está atualizado (%1$s)"</string>
     <string name="updated">"Atualizado (%1$s)"</string>
     <string name="update_failed">"Falha na atualização: %1$s"</string>
+    <string name="update_waiting">"Atual: %1$s. A nova %2$s saiu há menos de %3$d dias; por segurança será instalada quando tiver %3$d dias"</string>
     <string name="close">"Fechar"</string>
     <string name="pref_about">"ℹ️ Sobre"</string>
     <string name="about_credits">"Software livre sob a licença GPL-3.0. Download de vídeos: yt-dlp e FFmpeg (youtubedl-android). Transcrição no celular: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) e Omnilingual ASR (Meta). Texto nos quadros do vídeo: Google ML Kit. Conversão de chinês: OpenCC."</string>
@@ -342,6 +345,7 @@
     <string name="notif_working">"Processando…"</string>
     <string name="notif_done">"✅ Pronto: toque para ver o resultado"</string>
     <string name="notif_answer">"💬 A IA respondeu"</string>
+    <string name="notif_tap">"Toque para ver"</string>
     <string name="text_cut">"(O conteúdo é longo demais; o restante foi omitido.)"</string>
     <string name="key_how">"Como obter"</string>
     <string name="open_page">"Abrir a página"</string>

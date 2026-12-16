@@ -127,6 +127,7 @@
     <string name="why_login">"une connexion est requise ou le contenu est chargé par des scripts"</string>
     <string name="why_network">"connexion au site impossible"</string>
     <string name="why_no_text">"aucun texte lisible sur la page"</string>
+    <string name="why_private">"la page redirige vers une adresse du réseau local, que l\'appli ne suit pas par sécurité"</string>
     <string name="lbl_title">"Titre : "</string>
     <string name="lbl_site">"Site : "</string>
     <string name="lbl_url">"URL : "</string>
@@ -182,6 +183,7 @@
     <string name="err_oom">"Mémoire insuffisante pour transcrire sur le téléphone. Essayez la transcription en ligne."</string>
     <string name="local_model_bad">"Le modèle vocal téléchargé n\'a pas passé la vérification d\'intégrité et a été supprimé. Retéléchargez-le dans les Paramètres."</string>
     <string name="update_bad_hash">"le fichier téléchargé ne correspondait pas à la somme de contrôle officielle, il n\'a donc pas été installé"</string>
+    <string name="update_bad_sig">"le téléchargement n\'a pas passé la vérification de la signature officielle de yt-dlp, il n\'a donc pas été installé ; la version actuelle continue de fonctionner"</string>
     <string name="err_too_long">"La vidéo est trop longue (audio de plus de 25 Mo) pour la transcription en ligne."</string>
     <string name="err_asr_key">"La clé d\'API %1$s est incorrecte ou expirée. Collez-la à nouveau dans les Paramètres."</string>
     <string name="err_asr_quota">"Le quota %1$s est épuisé (ou trop de requêtes). Réessayez plus tard ou utilisez la transcription sur le téléphone."</string>
@@ -245,6 +247,7 @@
     <string name="up_to_date">"Déjà à jour (%1$s)"</string>
     <string name="updated">"Mis à jour (%1$s)"</string>
     <string name="update_failed">"Échec de la mise à jour : %1$s"</string>
+    <string name="update_waiting">"Actuelle : %1$s. La nouvelle %2$s est sortie il y a moins de %3$d jours ; par sécurité, elle sera installée quand elle aura %3$d jours"</string>
     <string name="close">"Fermer"</string>
     <string name="pref_about">"ℹ️ À propos"</string>
     <string name="about_credits">"Logiciel libre sous licence GPL-3.0. Téléchargement des vidéos : yt-dlp et FFmpeg (youtubedl-android). Transcription sur le téléphone : sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) et Omnilingual ASR (Meta). Texte des images de la vidéo : Google ML Kit. Conversion du chinois : OpenCC."</string>
@@ -342,6 +345,7 @@
     <string name="notif_working">"Traitement…"</string>
     <string name="notif_done">"✅ Terminé : touchez pour voir le résultat"</string>
     <string name="notif_answer">"💬 L\'IA a répondu"</string>
+    <string name="notif_tap">"Touchez pour voir"</string>
     <string name="text_cut">"(Le contenu est trop long ; la suite a été omise.)"</string>
     <string name="key_how">"Comment l\'obtenir"</string>
     <string name="open_page">"Ouvrir la page"</string>

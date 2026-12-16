@@ -127,6 +127,7 @@
     <string name="why_login">"ต้องเข้าสู่ระบบ หรือเนื้อหาโหลดด้วยสคริปต์"</string>
     <string name="why_network">"เชื่อมต่อเว็บไซต์ไม่ได้"</string>
     <string name="why_no_text">"หน้าเว็บไม่มีข้อความที่อ่านได้"</string>
+    <string name="why_private">"หน้าเว็บพาไปยังที่อยู่ในเครือข่ายภายใน แอปจึงไม่ตามไปเพื่อความปลอดภัย"</string>
     <string name="lbl_title">"ชื่อเรื่อง: "</string>
     <string name="lbl_site">"เว็บไซต์: "</string>
     <string name="lbl_url">"URL: "</string>
@@ -182,6 +183,7 @@
     <string name="err_oom">"หน่วยความจำไม่พอสำหรับถอดเสียงในเครื่อง ลองใช้การถอดเสียงบนคลาวด์"</string>
     <string name="local_model_bad">"โมเดลเสียงที่ดาวน์โหลดไว้ไม่ผ่านการตรวจความถูกต้อง จึงถูกลบแล้ว ดาวน์โหลดใหม่ได้ในการตั้งค่า"</string>
     <string name="update_bad_hash">"ไฟล์ที่ดาวน์โหลดไม่ตรงกับ checksum ทางการ จึงไม่ได้ติดตั้ง"</string>
+    <string name="update_bad_sig">"ไฟล์ที่ดาวน์โหลดไม่ผ่านการตรวจลายเซ็นทางการของ yt-dlp จึงไม่ได้ติดตั้ง เวอร์ชันปัจจุบันยังใช้ได้ตามปกติ"</string>
     <string name="err_too_long">"วิดีโอยาวเกินไป (เสียงเกิน 25 MB) สำหรับการถอดเสียงบนคลาวด์"</string>
     <string name="err_asr_key">"คีย์ API ของ %1$s ไม่ถูกต้องหรือหมดอายุ โปรดวางใหม่ในการตั้งค่า"</string>
     <string name="err_asr_quota">"โควตาของ %1$s หมดแล้ว (หรือส่งคำขอบ่อยเกินไป) ลองใหม่ภายหลัง หรือใช้การถอดเสียงในเครื่อง"</string>
@@ -245,6 +247,7 @@
     <string name="up_to_date">"เป็นเวอร์ชันล่าสุดแล้ว (%1$s)"</string>
     <string name="updated">"อัปเดตแล้ว (%1$s)"</string>
     <string name="update_failed">"อัปเดตไม่สำเร็จ: %1$s"</string>
+    <string name="update_waiting">"ตอนนี้คือ %1$s เวอร์ชันใหม่ %2$s ออกมายังไม่ถึง %3$d วัน เพื่อความปลอดภัยจะติดตั้งเมื่อครบ %3$d วัน"</string>
     <string name="close">"ปิด"</string>
     <string name="pref_about">"ℹ️ เกี่ยวกับ"</string>
     <string name="about_credits">"ซอฟต์แวร์เสรีภายใต้สัญญาอนุญาต GPL-3.0 ดาวน์โหลดวิดีโอ: yt-dlp และ FFmpeg (youtubedl-android) ถอดเสียงในเครื่อง: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) และ Omnilingual ASR (Meta) อ่านข้อความในภาพวิดีโอ: Google ML Kit แปลงอักษรจีน: OpenCC"</string>
@@ -342,6 +345,7 @@
     <string name="notif_working">"กำลังประมวลผล…"</string>
     <string name="notif_done">"✅ เสร็จแล้ว แตะเพื่อดูผล"</string>
     <string name="notif_answer">"💬 AI ตอบแล้ว"</string>
+    <string name="notif_tap">"แตะเพื่อดู"</string>
     <string name="text_cut">"(เนื้อหายาวเกินไป ส่วนที่เหลือถูกตัดออก)"</string>
     <string name="key_how">"วิธีขอคีย์"</string>
     <string name="open_page">"เปิดหน้าเว็บ"</string>

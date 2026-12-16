@@ -127,6 +127,7 @@
     <string name="why_login">"requiere iniciar sesión o su contenido se carga con scripts"</string>
     <string name="why_network">"no se pudo conectar con el sitio"</string>
     <string name="why_no_text">"la página no tiene texto legible"</string>
+    <string name="why_private">"la página redirige a una dirección de la red local, y la app no la sigue por seguridad"</string>
     <string name="lbl_title">"Título: "</string>
     <string name="lbl_site">"Sitio: "</string>
     <string name="lbl_url">"URL: "</string>
@@ -182,6 +183,7 @@
     <string name="err_oom">"No hay memoria suficiente para transcribir en el teléfono. Prueba la transcripción en la nube."</string>
     <string name="local_model_bad">"El modelo de voz descargado no pasó la comprobación de integridad y se eliminó. Descárgalo de nuevo en Ajustes."</string>
     <string name="update_bad_hash">"el archivo descargado no coincidía con la suma de verificación oficial, así que no se instaló"</string>
+    <string name="update_bad_sig">"la descarga no pasó la verificación de la firma oficial de yt-dlp, así que no se instaló; la versión actual sigue funcionando"</string>
     <string name="err_too_long">"El video es demasiado largo (audio de más de 25 MB) para la transcripción en la nube."</string>
     <string name="err_asr_key">"La clave de API de %1$s es incorrecta o caducó. Pégala de nuevo en Ajustes."</string>
     <string name="err_asr_quota">"Se agotó la cuota de %1$s (o hay demasiadas solicitudes). Inténtalo más tarde o usa la transcripción en el teléfono."</string>
@@ -245,6 +247,7 @@
     <string name="up_to_date">"Ya está actualizado (%1$s)"</string>
     <string name="updated">"Actualizado (%1$s)"</string>
     <string name="update_failed">"Error al actualizar: %1$s"</string>
+    <string name="update_waiting">"Actual: %1$s. La nueva %2$s salió hace menos de %3$d días; por seguridad se instalará cuando tenga %3$d días"</string>
     <string name="close">"Cerrar"</string>
     <string name="pref_about">"ℹ️ Acerca de"</string>
     <string name="about_credits">"Software libre con licencia GPL-3.0. Descarga de videos: yt-dlp y FFmpeg (youtubedl-android). Transcripción en el teléfono: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) y Omnilingual ASR (Meta). Texto en los fotogramas: Google ML Kit. Conversión de chino: OpenCC."</string>
@@ -342,6 +345,7 @@
     <string name="notif_working">"Procesando…"</string>
     <string name="notif_done">"✅ Listo: toca para ver el resultado"</string>
     <string name="notif_answer">"💬 La IA ya respondió"</string>
+    <string name="notif_tap">"Toca para verlo"</string>
     <string name="text_cut">"(El contenido es demasiado largo; se omitió el resto.)"</string>
     <string name="key_how">"Cómo obtenerla"</string>
     <string name="open_page">"Abrir la página"</string>

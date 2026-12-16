@@ -4,6 +4,33 @@
 
 What changed in each version, newest first. The GitHub release notes match this file.
 
+## 1.0.4 (2026-12-16)
+
+Installs over 1.0.3 and keeps your settings and downloaded models. This release strengthens security and privacy;
+updating is recommended.
+
+**Security and privacy**
+- Download engine (yt-dlp) updates are checked more strictly, and installed only if every step passes:
+  - they must pass yt-dlp's official signature check (the official public key is built into the app);
+  - the app never switches to an older version;
+  - a new release is installed only once it's 2 days old; if the newest one is too new, the previous one that is old
+    enough is installed instead;
+  - the old version is kept while files are swapped, and if any step fails, the current version stays.
+- Addresses the app follows on its own (a page's redirects, images in a page) never lead to addresses on your local
+  network (such as your home router), unless the link you shared is itself on your local network. When one is
+  blocked, only the link is given to the AI.
+- Links and sources in AI answers show the real domain in small grey text after their text when the text doesn't
+  already show it, so you can see where a link goes before tapping it.
+- Done notifications only say "done / failed, tap to see"; they no longer show the AI's answer, a title or error
+  details (many phones show notifications on the lock screen).
+
+**Docs and build**
+- Privacy policy: the last item you checked and the AI's answer stay on the phone until you tap ✕; "Allow
+  local-network http://" also covers the 100.64.x.x addresses used by VPNs such as Tailscale.
+- The Gradle Wrapper checks the downloaded Gradle against its official SHA-256.
+- Maintenance checklist: check youtubedl-android and other libraries for security updates before each release, and
+  what to change if yt-dlp changes its signing key.
+
 ## 1.0.3 (2026-12-16)
 
 Installs over 1.0.2 and keeps your settings and downloaded models.

@@ -15,3 +15,6 @@ android/gradlew text eol=lf
 *.jpg binary
 *.webp binary
 *.onnx binary
+
+# 測試用的 yt-dlp 官方簽章檔：一個位元組都不能變（換行被轉換的話簽章就驗不過）
+android/app/src/test/resources/ytdlp/* binary
