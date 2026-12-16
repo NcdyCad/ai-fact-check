@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 由 android/i18n/gen.py 產生，請改 i18n/*.txt 再重新產生 -->
 <resources>
-    <string name="app_name">"AI Fact Check"</string>
-    <string name="tagline">"Videos · Beiträge · Screenshots → mit KI prüfen"</string>
+    <string name="app_name">"AI Fact-Check Assistant"</string>
+    <string name="app_name_short">"AI Fact-Check"</string>
+    <string name="tagline">"Videos · Beiträge · Screenshots → mit KI-Hilfe prüfen"</string>
     <string name="settings">"Einstellungen"</string>
     <string name="back">"Zurück"</string>
     <string name="input_hint">"Link oder zu prüfenden Text einfügen"</string>
@@ -10,7 +11,7 @@
     <string name="pick">"Screenshot"</string>
     <string name="start">"Starten"</string>
     <string name="cancel">"Abbrechen"</string>
-    <string name="tips">"💡 Am schnellsten\n① In YouTube, Facebook, Instagram usw. auf Teilen tippen → „AI Fact Check“\n② Verdächtigen Beitrag oder ein Bild gesehen? Screenshot machen und ebenfalls hierher teilen\n③ Wenn alles fertig ist, unten auf „KI fragen“ tippen"</string>
+    <string name="tips">"💡 Am schnellsten\n① In YouTube, Facebook, Instagram usw. auf Teilen tippen → „AI Fact-Check Assistant“\n② Verdächtigen Beitrag oder ein Bild gesehen? Screenshot machen und ebenfalls hierher teilen\n③ Wenn alles fertig ist, unten auf „KI fragen“ tippen"</string>
     <string name="label_desc">"📝 Beitrags- / Videobeschreibung"</string>
     <string name="label_summary">"📝 Zusammenfassung"</string>
     <string name="label_body">"📄 Inhalt"</string>
@@ -67,6 +68,7 @@
     <string name="clipboard_empty">"Die Zwischenablage ist leer"</string>
     <string name="too_many_images">"Höchstens %1$d Bilder; der Rest wurde übersprungen"</string>
     <string name="cannot_read_image">"Bild konnte nicht gelesen werden"</string>
+    <string name="image_too_big">"Bilder über %1$d MB wurden übersprungen"</string>
     <string name="images_ready">"Bilder bereit. Tippe auf „%1$s“"</string>
     <string name="images_title">"%1$d Bild(er)"</string>
     <string name="images_body">"Die Bilder sind bereit. Du kannst oben eine Notiz oder Frage eingeben und dann auf „%1$s“ tippen."</string>
@@ -95,8 +97,15 @@
     <string name="asking_search">"%1$s sucht und prüft…"</string>
     <string name="answer_done">"Die KI hat geantwortet"</string>
     <string name="answer_title">"🤖 Antwort von %1$s"</string>
-    <string name="answer_searched">"im Web gesucht"</string>
-    <string name="answer_not_searched">"ohne Websuche"</string>
+    <string name="ans_search_done">"im Web gesucht"</string>
+    <string name="ans_search_empty">"gesucht, aber nichts Brauchbares gefunden"</string>
+    <string name="ans_search_failed">"Websuche fehlgeschlagen"</string>
+    <string name="ans_search_skipped">"diesmal nicht im Web gesucht"</string>
+    <string name="ans_search_off">"Websuche aus"</string>
+    <string name="ans_search_unsupported">"dieser Dienst kann nicht im Web suchen"</string>
+    <string name="ans_search_unknown">"Websuche nicht bestätigt"</string>
+    <string name="ans_no_sources">"⚠️ Keine Webquellen stützen diese Antwort, sie kann veraltet oder falsch sein. Bitte vor dem Verwenden oder Teilen selbst prüfen."</string>
+    <string name="ans_stale">"⚠️ Der Inhalt hat sich nach dieser Antwort geändert (Bilder hinzugefügt oder entfernt) und ist darin nicht berücksichtigt. Bitte die KI erneut fragen."</string>
     <string name="answer_empty">"(Die KI hat keinen Text geliefert)"</string>
     <string name="sources">"📚 Quellen"</string>
     <string name="api_no_key_title">"API nicht eingerichtet"</string>
@@ -167,6 +176,8 @@
     <string name="err_no_subs_local">"Noch kein Handy-Modell geladen. Lade eines in den Einstellungen oder stelle die Transkription auf Automatisch."</string>
     <string name="err_local_lang">"Das Handy-Modell SenseVoice versteht die Sprache dieses Videos nicht (es kann nur Chinesisch, Englisch, Japanisch, Koreanisch und Kantonesisch).\nLade in den Einstellungen das Modell „über 1600 Sprachen“ oder richte die Cloud-Transkription ein."</string>
     <string name="err_oom">"Nicht genug Speicher für die Transkription auf dem Handy. Versuche die Cloud-Transkription."</string>
+    <string name="local_model_bad">"Das heruntergeladene Sprachmodell hat die Integritätsprüfung nicht bestanden und wurde gelöscht. Lade es in den Einstellungen erneut herunter."</string>
+    <string name="update_bad_hash">"die heruntergeladene Datei passte nicht zur offiziellen Prüfsumme und wurde nicht installiert"</string>
     <string name="err_too_long">"Das Video ist zu lang (Audio über 25 MB) für die Cloud-Transkription."</string>
     <string name="err_asr_key">"Der API-Schlüssel für %1$s ist falsch oder abgelaufen. Bitte in den Einstellungen neu einfügen."</string>
     <string name="err_asr_quota">"Das Kontingent von %1$s ist aufgebraucht (oder zu viele Anfragen). Versuche es später oder nutze die Transkription auf dem Handy."</string>
@@ -221,6 +232,8 @@
     <string name="pref_app_lang">"🌐 App-Sprache"</string>
     <string name="app_lang_system">"Systemsprache"</string>
     <string name="pref_update">"🔄 Download-Engine aktualisieren"</string>
+    <string name="pref_debug_log">"Debug-Protokoll"</string>
+    <string name="pref_debug_log_sum">"Schreibt jeden Schritt ins Systemprotokoll (logcat), nur zum Melden eines Problems nötig. Enthält eingegebene Links oder Texte, daher normalerweise ausgeschaltet lassen."</string>
     <string name="update_current">"Aktuelle Version: %1$s"</string>
     <string name="loading">"wird geladen"</string>
     <string name="updating">"Wird aktualisiert…"</string>
@@ -233,7 +246,7 @@
     <string name="about_credits">"Freie Software unter der GPL-3.0. Video-Download: yt-dlp und FFmpeg (youtubedl-android). Transkription auf dem Handy: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) und Omnilingual ASR (Meta). Text in Videobildern: Google ML Kit. Chinesische Zeichenumwandlung: OpenCC."</string>
     <string name="about_tap">"Tippen für Open-Source-Lizenzen und Datenschutzhinweis"</string>
     <string name="about_title">"Open-Source-Lizenzen und Datenschutz"</string>
-    <string name="about_privacy">"Datenschutz: Die App hat keinen eigenen Server und sammelt keine Daten über dich. Was du prüfst, geht nur an die Dienste, die du nutzt: die gewählte KI-App oder KI-API, die Cloud-Transkription (Ton des Videos), FxTwitter (X-Links) und die Websites, die du einfügst. API-Schlüssel bleiben nur auf diesem Handy. Die Texterkennung von Google ML Kit läuft auf dem Handy und sendet weder Bilder noch Texte, schickt aber Nutzungsstatistiken (z. B. Geschwindigkeit, Fehler, Handymodell, App-Version) an Google. Beim Herunterladen der Transkriptionsmodelle und beim Aktualisieren des Download-Moduls verbindet sich die App mit Hugging Face und GitHub."</string>
+    <string name="about_privacy">"Datenschutz: Die App hat keinen eigenen Server und sammelt keine Daten über dich. Was du prüfst, geht nur an die Dienste, die du nutzt: die gewählte KI-App oder KI-API, die Cloud-Transkription (Ton des Videos), FxTwitter (X-Links) und die Websites, die du einfügst. API-Schlüssel bleiben nur auf diesem Handy. Die Texterkennung von Google ML Kit läuft auf dem Handy und sendet weder Bilder noch Texte, schickt aber Nutzungsstatistiken (z. B. Geschwindigkeit, Fehler, Handymodell, App-Version) an Google. Beim Herunterladen der Transkriptionsmodelle und beim Aktualisieren des Download-Moduls verbindet sich die App mit Hugging Face und GitHub. API-Schlüssel werden mit dem Android Keystore des Handys verschlüsselt, und die Daten der App werden weder in Cloud-Backups gesichert noch auf ein neues Handy übertragen."</string>
     <string name="no_browser">"Kein Browser gefunden"</string>
     <string name="init_failed">"Initialisierung fehlgeschlagen: %1$s"</string>
     <string name="save">"Speichern"</string>
@@ -242,6 +255,8 @@
     <string name="pref_key">"API-Schlüssel"</string>
     <string name="key_set">"Eingerichtet ✓"</string>
     <string name="key_unset">"Nicht eingerichtet"</string>
+    <string name="key_save_failed">"Der Schlüssel konnte auf diesem Handy nicht sicher gespeichert werden. Bitte erneut versuchen."</string>
+    <string name="key_lost">"Ein gespeicherter API-Schlüssel war nicht mehr lesbar und wurde entfernt. Bitte in den Einstellungen neu eingeben."</string>
     <string name="key_dialog_msg">"Wird nur auf diesem Handy gespeichert und nur an %1$s gesendet."</string>
     <string name="paste_key">"API-Schlüssel einfügen"</string>
     <string name="pref_model">"Modell"</string>
@@ -252,6 +267,11 @@
     <string name="pref_url">"Server-URL"</string>
     <string name="url_msg">"Adresse bis /v1 eines beliebigen OpenAI-kompatiblen /chat/completions-Servers (Ollama, LM Studio, vLLM…)."</string>
     <string name="url_msg_asr">"Adresse bis /v1 eines beliebigen OpenAI-kompatiblen /audio/transcriptions-Servers."</string>
+    <string name="pref_lan_http">"http:// im lokalen Netz erlauben"</string>
+    <string name="pref_lan_http_sum">"Nur für einen Server im eigenen Netz (z. B. 192.168.x.x, localhost). http:// ist unverschlüsselt: Andere im selben WLAN könnten Schlüssel und Inhalte sehen."</string>
+    <string name="url_blocked">"⚠️ Wird nicht verwendet: Die Adresse ist kein https://"</string>
+    <string name="insecure_url">"Diese Adresse ist nicht sicher, daher wurde nichts gesendet: Nur https:// ist erlaubt. Für http:// mit einem Server im eigenen Netz in den Diensteinstellungen „http:// im lokalen Netz erlauben“ einschalten."</string>
+    <string name="response_too_large">"Die Antwort war zu groß, das Lesen wurde abgebrochen."</string>
     <string name="pref_search">"🔎 KI im Web suchen lassen"</string>
     <string name="search_on">"An: prüft aktuelle Nachrichten und Quellen (empfohlen)"</string>
     <string name="search_off">"Aus: antwortet nur mit ihrem Wissen"</string>
@@ -297,6 +317,8 @@
     <string name="clip_is_ours">"In der Zwischenablage ist nur die Frage, die diese App für die KI kopiert hat. Kopiere zuerst den Link oder Text, den du prüfen willst."</string>
     <string name="copy_reply">"Antwort kopieren"</string>
     <string name="reply_copied">"Kopiert. In die Kommentare einfügen"</string>
+    <string name="reply_unbacked">"Diese Antwort stützt sich auf keine Webquellen, daher könnte der Kommentar Unbewiesenes als Tatsache darstellen. Trotzdem kopieren?"</string>
+    <string name="copy_anyway">"Trotzdem kopieren"</string>
     <string name="reading_post">"Beitrag wird gelesen…"</string>
     <string name="sec_quote">"[Zitierter Beitrag]"</string>
     <string name="sec_community_note">"[X Community Note]"</string>

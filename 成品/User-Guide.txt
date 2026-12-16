@@ -1,5 +1,5 @@
-﻿AI Fact Check: User Guide (version 1.0.1)
-=========================================
+﻿AI Fact-Check Assistant: User Guide (version 1.0.2)
+===================================================
 
 中文版：使用說明.txt
 
@@ -9,8 +9,25 @@
 [Installing / updating]
   Send the APK to your phone (a chat app, LocalSend or USB) and tap it to install.
   If you see "Install unknown apps is not allowed", allow it once as shown on screen.
-  If an older version is installed ("影片轉文字 / Video to Text" 2.x, or the AI Fact Check 2.9.1 / 2.10 test
-  versions), just install over it. Your settings and downloaded models are kept.
+  If an older version is installed ("影片轉文字 / Video to Text" 2.x, or AI Fact Check 1.0, 1.0.1 or the
+  2.9.1 / 2.10 test versions), just install over it. Your settings and downloaded models are kept.
+  Note: the app's data is not moved to a new phone. On a new phone, enter your API keys and download the
+  speech models again.
+
+[Version 1.0.2]
+  - The app is now called AI Fact-Check Assistant (formerly AI Fact Check). AI makes mistakes, so the app
+    helps you fact-check; it doesn't decide for you. On the home screen it shows as "AI Fact-Check"
+  - With answers inside the app, the answer says whether the AI really searched the web this time. Answers
+    with no web sources behind them show a warning, and "Copy reply" asks before copying
+  - The social media reply only calls a claim false (or true) when the sources support it; otherwise it says
+    it couldn't verify it
+  - If you add or remove images after an answer, the answer is marked as out of date so you know to ask again
+  - Instructions hidden in a page or post have less chance of steering the AI (rules and content are sent
+    separately)
+  - Security: API keys are encrypted and not backed up to the cloud; requests with a key go over HTTPS only;
+    speech models and download engine updates are checked against their official checksums; the release
+    version writes no system log by default
+  - New: Advanced settings → "Troubleshooting" → "Debug log" (off by default; only for reporting problems)
 
 [Version 1.0.1]
   - Removed the "fact-check database" (searched with a Google API key and almost never found anything).
@@ -32,12 +49,12 @@
   - To see it again: ⚙ Settings → "👋 Welcome tour" (without the language page)
 
 [What you can check]
-  - Videos: YouTube, Facebook, Instagram, TikTok, X, Bilibili… In the video, tap "Share" → "AI Fact Check"
+  - Videos: YouTube, Facebook, Instagram, TikTok, X, Bilibili… In the video, tap "Share" → "AI Fact-Check Assistant"
   - X (Twitter) posts: share or paste the link. The full text, images, quoted posts and Community Notes are read
   - Links to news, articles, forums and public Facebook posts (including share/p links): the text, author,
     date and images are extracted automatically
   - Screenshots: saw a suspicious post, picture or chat message? Take a screenshot, tap "Share" →
-    "AI Fact Check / Ask AI about this"
+    "AI Fact-Check Assistant / Ask AI about this"
     (or tap "Screenshot" in the app to pick up to 10 images; you can add a question in the text box)
     After a video or article is converted, you can still add images: tap "+ Image", or share images from
     another app and choose "Add". The text is kept and the images go to the AI with it
@@ -76,6 +93,11 @@
   4. Tap "Ask Claude" → the AI app opens with the content (a copy is also put on the clipboard)
      If you chose "Right here, using your own API key", the answer appears in the app: long links are
      shortened to "🔗site name", and "Copy reply" copies the social media reply
+     The small text above the answer says whether the AI searched the web this time (searched the web /
+     searched, but found nothing usable / web search failed / didn't search the web this time /
+     web search off / this service can't search the web). With no web sources behind the answer, an
+     orange warning appears and "Copy reply" asks before copying, so you don't post something unproven as fact
+     If you add or remove images after the answer, it is marked as out of date: ask the AI again to update it
   5. Top right of the result card: ↻ Process again (videos and web pages only), ✕ Clear.
      To remove one of your images or an automatically picked video frame, tap the ✕ on its thumbnail
 
@@ -109,6 +131,9 @@
     message box → "Paste", then send (the full content is already copied). You can tick "Don't remind me again"
   - In other apps, if the message box is empty, long-press and paste the same way
   - Opening an AI app carries up to about 100,000 characters
+  - With an AI app, the checking rules and the content can only be pasted as one block, so instructions
+    hidden in a page or post are more likely to steer the AI. "Right here in this app" sends the rules and
+    the content separately, which makes that harder (but can't guarantee it)
 
 [Settings (⚙ at the top right)]
   The first page has only the common settings:
@@ -119,6 +144,9 @@
   - AI service & model (shown only when the answer comes "right here"):
       Claude, ChatGPT, Gemini, Groq, Perplexity, OpenRouter, Grok, DeepSeek,
       or "Other (OpenAI-compatible)" with your own server URL (e.g. Ollama or LM Studio)
+      The URL must start with https://. For a server on your own network you can turn on
+      "Allow local-network http://" (off by default; local-network addresses only; your key and content
+      travel unencrypted on your network)
       Type a model name or tap "Choose from list", then tap "Test connection"
       Groq uses openai/gpt-oss-120b by default (can search the web)
       If a Claude model declines a request, it is automatically retried on another Claude model
@@ -152,7 +180,9 @@
       copy the key that starts with gsk_ (shown only once) → paste it into "API key" (never share your key)
       The same Groq key also works for "AI service & model" → Groq
   - Transcribe even with subtitles; Simplified → Traditional Chinese (only in the Traditional Chinese interface)
-  - Update the download engine
+  - Update the download engine (installed only if it matches the official checksum)
+  - Debug log: off by default. When on, every step (including the links and text you enter) is written to
+    the phone's system log. Only needed when reporting a problem; turn it off afterwards
 
 [Videos in different languages]
   - Videos with subtitles: any language
@@ -174,7 +204,7 @@
   - "Not enough storage": downloading a model needs its size plus about 100 MB free
   - Videos up to about 4 hours (Groq); on-device transcription has no length limit, it just takes longer
   - No notification while working in the background: the first time, the app asks whether it may send
-    notifications. If you said no, turn them on in the phone's Settings → Apps → AI Fact Check → Notifications
+    notifications. If you said no, turn them on in the phone's Settings → Apps → AI Fact-Check Assistant → Notifications
     (the work still finishes in the background)
   - To process the same video again (e.g. after changing the transcription method): tap ↻ on the result card
   - Very long content (e.g. a one- or two-hour audiobook):
@@ -195,11 +225,18 @@
     what was last sent to the AI. Copy the link or text you want to check in another app first
   - X posts can't be read: FxTwitter may be down. Turn it off in Advanced settings to use X's official
     embed, or use a screenshot
+  - New phone, and your API keys and models are gone: the app's data isn't backed up or moved, so enter your
+    keys and download the models again
+  - "The downloaded speech model failed its integrity check, so it was deleted": the file was damaged or
+    incomplete. Download it again in Settings
+  - "Update failed: the downloaded file didn't match the official checksum": nothing was changed and the
+    current version is kept. Try again later
   - The AI only helps you sort things out and check them; it is not always right. For anything important,
     open the sources and check them yourself
 
 [Privacy]
-  - The app has no server of its own and collects nothing about you; API keys are stored only on the phone
+  - The app has no server of its own and collects nothing about you; API keys are stored only on the phone,
+    encrypted with the Android Keystore and not backed up to the cloud; requests with a key go over HTTPS only
   - What you check is sent only to the services you use: the AI app or AI API you pick, cloud transcription
     (the video's audio), FxTwitter (X links) and the websites you paste
   - Google ML Kit text recognition runs on the phone and does not upload frames or text, but it sends usage
@@ -209,7 +246,7 @@
   - Full details: docs/PRIVACY.md on GitHub, or ⚙ → "ℹ️ About" in the app
 
 [Open-source components and license]
-  - AI Fact Check is free software under the GNU GPL-3.0 (or any later version): you may use, modify and
+  - AI Fact-Check Assistant is free software under the GNU GPL-3.0 (or any later version): you may use, modify and
     share it, but when you share it (modified or not) you must also provide the source code under the
     same license
   - Source code: https://github.com/NcdyCad/ai-fact-check

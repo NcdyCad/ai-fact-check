@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 由 android/i18n/gen.py 產生，請改 i18n/*.txt 再重新產生 -->
 <resources>
-    <string name="app_name">"AI Fact Check"</string>
-    <string name="tagline">"Vídeos · posts · capturas → verifique com IA"</string>
+    <string name="app_name">"AI Fact-Check Assistant"</string>
+    <string name="app_name_short">"AI Fact-Check"</string>
+    <string name="tagline">"Vídeos · posts · capturas → verifique com ajuda da IA"</string>
     <string name="settings">"Configurações"</string>
     <string name="back">"Voltar"</string>
     <string name="input_hint">"Cole um link ou o texto que quer verificar"</string>
@@ -10,7 +11,7 @@
     <string name="pick">"Captura"</string>
     <string name="start">"Começar"</string>
     <string name="cancel">"Cancelar"</string>
-    <string name="tips">"💡 Jeito mais rápido\n① No YouTube, Facebook, Instagram etc., toque em Compartilhar → \"AI Fact Check\"\n② Viu um post ou imagem suspeita? Faça uma captura de tela e compartilhe aqui também\n③ Quando estiver pronto, toque em \"Perguntar à IA\" lá embaixo"</string>
+    <string name="tips">"💡 Jeito mais rápido\n① No YouTube, Facebook, Instagram etc., toque em Compartilhar → \"AI Fact-Check Assistant\"\n② Viu um post ou imagem suspeita? Faça uma captura de tela e compartilhe aqui também\n③ Quando estiver pronto, toque em \"Perguntar à IA\" lá embaixo"</string>
     <string name="label_desc">"📝 Descrição do post / vídeo"</string>
     <string name="label_summary">"📝 Resumo"</string>
     <string name="label_body">"📄 Conteúdo"</string>
@@ -67,6 +68,7 @@
     <string name="clipboard_empty">"A área de transferência está vazia"</string>
     <string name="too_many_images">"No máximo %1$d imagens; as demais foram ignoradas"</string>
     <string name="cannot_read_image">"Não foi possível ler a imagem"</string>
+    <string name="image_too_big">"Imagens com mais de %1$d MB foram ignoradas"</string>
     <string name="images_ready">"Imagens prontas. Toque em \"%1$s\""</string>
     <string name="images_title">"%1$d imagem(ns)"</string>
     <string name="images_body">"As imagens estão prontas. Você pode escrever uma nota ou pergunta na caixa acima e depois tocar em \"%1$s\"."</string>
@@ -95,8 +97,15 @@
     <string name="asking_search">"%1$s está pesquisando e verificando…"</string>
     <string name="answer_done">"A IA respondeu"</string>
     <string name="answer_title">"🤖 Resposta do %1$s"</string>
-    <string name="answer_searched">"pesquisou na internet"</string>
-    <string name="answer_not_searched">"sem pesquisa na internet"</string>
+    <string name="ans_search_done">"pesquisou na web"</string>
+    <string name="ans_search_empty">"pesquisou, mas não achou nada útil"</string>
+    <string name="ans_search_failed">"a pesquisa na web falhou"</string>
+    <string name="ans_search_skipped">"desta vez não pesquisou na web"</string>
+    <string name="ans_search_off">"pesquisa na web desligada"</string>
+    <string name="ans_search_unsupported">"este serviço não pesquisa na web"</string>
+    <string name="ans_search_unknown">"não deu para confirmar se pesquisou na web"</string>
+    <string name="ans_no_sources">"⚠️ Nenhuma fonte da web apoia esta resposta, então ela pode estar desatualizada ou errada. Confira você mesmo antes de confiar nela ou compartilhá-la."</string>
+    <string name="ans_stale">"⚠️ O conteúdo mudou depois desta resposta (imagens adicionadas ou removidas) e ela não reflete isso. Pergunte de novo à IA."</string>
     <string name="answer_empty">"(A IA não retornou texto)"</string>
     <string name="sources">"📚 Fontes"</string>
     <string name="api_no_key_title">"API não configurada"</string>
@@ -167,6 +176,8 @@
     <string name="err_no_subs_local">"Nenhum modelo local baixado ainda. Baixe um em Configurações ou mude a transcrição para Automático."</string>
     <string name="err_local_lang">"O modelo local SenseVoice não entende o idioma deste vídeo (só suporta chinês, inglês, japonês, coreano e cantonês).\nBaixe o modelo de \"mais de 1600 idiomas\" em Configurações ou configure a transcrição na nuvem."</string>
     <string name="err_oom">"Memória insuficiente para transcrever no celular. Tente a transcrição na nuvem."</string>
+    <string name="local_model_bad">"O modelo de voz baixado não passou na verificação de integridade e foi excluído. Baixe-o de novo nas Configurações."</string>
+    <string name="update_bad_hash">"o arquivo baixado não correspondia à soma de verificação oficial, então não foi instalado"</string>
     <string name="err_too_long">"O vídeo é longo demais (áudio acima de 25 MB) para a transcrição na nuvem."</string>
     <string name="err_asr_key">"A chave de API do %1$s está errada ou expirou. Cole de novo em Configurações."</string>
     <string name="err_asr_quota">"A cota do %1$s acabou (ou há solicitações demais). Tente mais tarde ou use a transcrição no celular."</string>
@@ -221,6 +232,8 @@
     <string name="pref_app_lang">"🌐 Idioma do app"</string>
     <string name="app_lang_system">"Padrão do sistema"</string>
     <string name="pref_update">"🔄 Atualizar o mecanismo de download"</string>
+    <string name="pref_debug_log">"Registro de depuração"</string>
+    <string name="pref_debug_log_sum">"Grava cada etapa no registro do sistema (logcat); só é necessário para relatar um problema. Inclui os links ou textos que você digita, então deixe desligado normalmente."</string>
     <string name="update_current">"Versão atual: %1$s"</string>
     <string name="loading">"carregando"</string>
     <string name="updating">"Atualizando…"</string>
@@ -233,7 +246,7 @@
     <string name="about_credits">"Software livre sob a licença GPL-3.0. Download de vídeos: yt-dlp e FFmpeg (youtubedl-android). Transcrição no celular: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) e Omnilingual ASR (Meta). Texto nos quadros do vídeo: Google ML Kit. Conversão de chinês: OpenCC."</string>
     <string name="about_tap">"Toque para ver as licenças de código aberto e a nota de privacidade"</string>
     <string name="about_title">"Licenças de código aberto e privacidade"</string>
-    <string name="about_privacy">"Privacidade: o app não tem servidor próprio e não coleta seus dados. O que você verifica só é enviado aos serviços que você usa: o app ou a API de IA que escolher, a transcrição na nuvem (o áudio do vídeo), o FxTwitter (links do X) e os sites que você colar. As chaves de API ficam só neste celular. O reconhecimento de texto do Google ML Kit roda no celular e não envia suas imagens nem seus textos, mas envia estatísticas de uso (como velocidade, erros, modelo do celular e versão do app) ao Google. Ao baixar os modelos de transcrição e atualizar o mecanismo de download, o app se conecta ao Hugging Face e ao GitHub."</string>
+    <string name="about_privacy">"Privacidade: o app não tem servidor próprio e não coleta seus dados. O que você verifica só é enviado aos serviços que você usa: o app ou a API de IA que escolher, a transcrição na nuvem (o áudio do vídeo), o FxTwitter (links do X) e os sites que você colar. As chaves de API ficam só neste celular. O reconhecimento de texto do Google ML Kit roda no celular e não envia suas imagens nem seus textos, mas envia estatísticas de uso (como velocidade, erros, modelo do celular e versão do app) ao Google. Ao baixar os modelos de transcrição e atualizar o mecanismo de download, o app se conecta ao Hugging Face e ao GitHub. As chaves de API são criptografadas com o Android Keystore do celular, e os dados do app não entram nos backups na nuvem nem na transferência para outro celular."</string>
     <string name="no_browser">"Nenhum navegador encontrado"</string>
     <string name="init_failed">"Falha ao iniciar: %1$s"</string>
     <string name="save">"Salvar"</string>
@@ -242,6 +255,8 @@
     <string name="pref_key">"Chave de API"</string>
     <string name="key_set">"Configurada ✓"</string>
     <string name="key_unset">"Não configurada"</string>
+    <string name="key_save_failed">"Não foi possível salvar a chave com segurança neste celular. Tente de novo."</string>
+    <string name="key_lost">"Uma chave de API salva não pôde mais ser lida e foi removida. Digite-a de novo nas Configurações."</string>
     <string name="key_dialog_msg">"Fica salva só neste celular e é enviada só para %1$s."</string>
     <string name="paste_key">"Cole a chave de API"</string>
     <string name="pref_model">"Modelo"</string>
@@ -252,6 +267,11 @@
     <string name="pref_url">"URL do servidor"</string>
     <string name="url_msg">"Endereço até /v1 de qualquer servidor /chat/completions compatível com OpenAI (Ollama, LM Studio, vLLM…)."</string>
     <string name="url_msg_asr">"Endereço até /v1 de qualquer servidor /audio/transcriptions compatível com OpenAI."</string>
+    <string name="pref_lan_http">"Permitir http:// na rede local"</string>
+    <string name="pref_lan_http_sum">"Só para um servidor da sua própria rede (ex.: 192.168.x.x, localhost). http:// não é criptografado: outras pessoas no mesmo Wi-Fi podem ver sua chave e o conteúdo."</string>
+    <string name="url_blocked">"⚠️ Não será usado: este endereço não é https://"</string>
+    <string name="insecure_url">"Este endereço não é seguro, então nada foi enviado: só https:// é permitido. Para usar http:// com um servidor da sua rede, ative \"Permitir http:// na rede local\" nas configurações do serviço."</string>
+    <string name="response_too_large">"A resposta era grande demais, então a leitura parou."</string>
     <string name="pref_search">"🔎 Deixar a IA pesquisar na internet"</string>
     <string name="search_on">"Ligado: confere notícias e fontes recentes (recomendado)"</string>
     <string name="search_off">"Desligado: responde só com o que sabe"</string>
@@ -297,6 +317,8 @@
     <string name="clip_is_ours">"A área de transferência só tem a pergunta que este app copiou para a IA. Copie primeiro o link ou o texto que você quer verificar."</string>
     <string name="copy_reply">"Copiar resposta"</string>
     <string name="reply_copied">"Copiada. Cole nos comentários"</string>
+    <string name="reply_unbacked">"Esta resposta não tem fontes da web que a apoiem, então o comentário pode apresentar como fato algo não comprovado. Copiar mesmo assim?"</string>
+    <string name="copy_anyway">"Copiar mesmo assim"</string>
     <string name="reading_post">"Lendo o post…"</string>
     <string name="sec_quote">"[Post citado]"</string>
     <string name="sec_community_note">"[Nota da Comunidade do X]"</string>

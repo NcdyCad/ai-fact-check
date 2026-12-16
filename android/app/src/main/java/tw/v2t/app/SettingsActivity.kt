@@ -100,6 +100,23 @@ abstract class BasePrefs : PreferenceFragmentCompat() {
 
     protected fun category(title: Int) = PreferenceCategory(requireContext()).apply { setTitle(title); isIconSpaceReserved = false }
 
+    /** 自訂服務的「允許區網 http://」開關（API 和聽寫共用同一個設定，預設關） */
+    protected fun lanHttpPref(onChange: () -> Unit) = SwitchPreferenceCompat(requireContext()).apply {
+        key = "lanHttp"; setTitle(R.string.pref_lan_http); setSummary(R.string.pref_lan_http_sum)
+        setDefaultValue(false); isIconSpaceReserved = false
+        widgetLayoutResource = R.layout.pref_switch
+        isChecked = Cfg.lanHttp(sp)
+        setOnPreferenceChangeListener { _, _ -> view?.post { onChange() }; true }
+    }
+
+    /** 存自訂服務網址：不能用的網址（不是 https://）提醒一下 */
+    /** 存網址。不能用的網址（不是 https、也沒開區網 http）照存，網址欄說明會加一行警告 */
+    protected fun saveUrl(pref: String, url: String) = sp.edit().putString(pref, url).apply()
+
+    /** 網址欄的說明：目前不能用的網址加一行警告 */
+    protected fun urlSummary(base: String, lanHttp: Boolean) =
+        base.ifEmpty { s(R.string.key_unset) } + if (base.isNotEmpty() && !Net.keyedUrlOk(base, lanHttp)) "\n" + s(R.string.url_blocked) else ""
+
     protected fun openUrl(u: String) {
         try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: ActivityNotFoundException) { toast(s(R.string.no_browser)) }
     }
@@ -269,7 +286,7 @@ class SettingsFragment : BasePrefs() {
         findPreference<Preference>("ai")?.isVisible = !api
         findPreference<Preference>("api")?.apply {
             isVisible = api
-            val l = Cfg.llm(sp)
+            val l = Cfg.llm(requireContext())
             summary = l.llm.label + sep + l.model.ifEmpty { "?" } + sep + s(if (Cfg.llmReady(l)) R.string.key_set else R.string.key_unset)
         }
     }
@@ -374,7 +391,7 @@ class AdvancedFragment : BasePrefs() {
         // 提問卡只有「開 AI App」時才用得到
         findPreference<Preference>("card")?.isVisible = !Cfg.useApi(sp)
         findPreference<Preference>("asrPage")?.apply {
-            val a = Cfg.asr(sp)
+            val a = Cfg.asr(requireContext())
             summary = a.p.label + sep + a.model + sep + s(if (a.ready) R.string.key_set else R.string.key_unset)
         }
         findPreference<Preference>("prompts")?.summary = s(R.string.pref_prompts_sum) +
@@ -486,9 +503,10 @@ class ApiFragment : BasePrefs() {
         })
         scr.addPreference(pref("k", R.string.pref_key) {
             val l = llm(); val k = Cfg.llmKeyPref(l)
-            input(s(R.string.pref_key) + sep + l.label, s(R.string.key_dialog_msg, l.label), sp.getString(k, "").orEmpty(),
+            input(s(R.string.pref_key) + sep + l.label, s(R.string.key_dialog_msg, l.label), Keys.get(requireContext(), k),
                 s(R.string.paste_key), true, l.keyUrl?.let { u -> s(R.string.key_how) to { _: EditText -> showGuide(l.label, u, llmGuide(l)) } }) {
-                sp.edit().putString(k, it).apply(); refresh()
+                if (!Keys.put(requireContext(), k, it)) toast(s(R.string.key_save_failed))
+                refresh()
             }
         })
         scr.addPreference(pref("m", R.string.pref_model) {
@@ -499,9 +517,10 @@ class ApiFragment : BasePrefs() {
         })
         scr.addPreference(pref("u", R.string.pref_url) {
             input(s(R.string.pref_url), s(R.string.url_msg), sp.getString("llmUrl", "").orEmpty(), "https://…/v1", false) {
-                sp.edit().putString("llmUrl", it).apply(); refresh()
+                saveUrl("llmUrl", it); refresh()
             }
         })
+        scr.addPreference(lanHttpPref { refresh() })
         scr.addPreference(SwitchPreferenceCompat(c).apply {
             key = "llmSearch"; setTitle(R.string.pref_search); setDefaultValue(true); isIconSpaceReserved = false
             widgetLayoutResource = R.layout.pref_switch
@@ -516,13 +535,14 @@ class ApiFragment : BasePrefs() {
     }
 
     private fun refresh() {
-        val l = llm(); val cfg = Cfg.llm(sp)
+        val l = llm(); val cfg = Cfg.llm(requireContext())
         findPreference<Preference>("k")?.apply {
             summary = s(if (cfg.key.isEmpty()) R.string.key_unset else R.string.key_set) + if (l == Llm.CUSTOM) s(R.string.paren, s(R.string.optional)) else ""
         }
         findPreference<Preference>("m")?.summary = cfg.model.ifEmpty { s(R.string.key_unset) } +
             if (cfg.model == l.model && l.model.isNotEmpty()) s(R.string.paren, s(R.string.default_)) else ""
-        findPreference<Preference>("u")?.apply { isVisible = l == Llm.CUSTOM; summary = cfg.base.ifEmpty { s(R.string.key_unset) } }
+        findPreference<Preference>("u")?.apply { isVisible = l == Llm.CUSTOM; summary = urlSummary(cfg.base, cfg.lanHttp) }
+        findPreference<Preference>("lanHttp")?.isVisible = l == Llm.CUSTOM
         findPreference<Preference>("llmSearch")?.apply {
             isEnabled = l.search
             summary = s(if (!l.search) R.string.search_unsupported else if (cfg.search) R.string.search_on else R.string.search_off)
@@ -535,7 +555,7 @@ class ApiFragment : BasePrefs() {
 
     /** 從服務商抓模型清單讓使用者挑 */
     private fun pickModel(et: EditText) {
-        val cfg = Cfg.llm(sp)
+        val cfg = Cfg.llm(requireContext())
         if (!Cfg.llmReady(cfg.copy(model = cfg.model.ifEmpty { "x" }))) { toast(s(R.string.api_no_key_title)); return }
         toast(s(R.string.model_fetching))
         Thread {
@@ -552,7 +572,7 @@ class ApiFragment : BasePrefs() {
 
     /** 送一個很短的問題，確認 Key、模型、網址都對 */
     private fun test() {
-        val cfg = Cfg.llm(sp).copy(search = false)
+        val cfg = Cfg.llm(requireContext()).copy(search = false)
         val p = findPreference<Preference>("t") ?: return
         if (!Cfg.llmReady(cfg)) { p.summary = s(R.string.api_no_key_title); return }
         p.summary = s(R.string.testing)
@@ -586,9 +606,10 @@ class AsrFragment : BasePrefs() {
         })
         scr.addPreference(pref("k", R.string.pref_key) {
             val p = prov()
-            input(s(R.string.pref_key) + sep + p.label, s(R.string.key_dialog_msg, p.label), sp.getString(p.keyPref, "").orEmpty(),
+            input(s(R.string.pref_key) + sep + p.label, s(R.string.key_dialog_msg, p.label), Keys.get(requireContext(), p.keyPref),
                 s(R.string.paste_key), true, p.keyUrl?.let { u -> s(R.string.key_how) to { _: EditText -> showGuide(p.label, u, asrGuide(p)) } }) {
-                sp.edit().putString(p.keyPref, it).apply(); refresh()
+                if (!Keys.put(requireContext(), p.keyPref, it)) toast(s(R.string.key_save_failed))
+                refresh()
             }
         })
         scr.addPreference(pref("m", R.string.pref_model) {
@@ -606,9 +627,10 @@ class AsrFragment : BasePrefs() {
         })
         scr.addPreference(pref("u", R.string.pref_url) {
             input(s(R.string.pref_url), s(R.string.url_msg_asr), sp.getString("asrUrl", "").orEmpty(), "http://192.168.1.10:8000/v1", false) {
-                sp.edit().putString("asrUrl", it).apply(); refresh()
+                saveUrl("asrUrl", it); refresh()
             }
         })
+        scr.addPreference(lanHttpPref { refresh() })
         scr.addPreference(pref("g", R.string.pref_get_key) { prov().let { p -> p.keyUrl?.let { showGuide(p.label, it, asrGuide(p)) } } })
         scr.addPreference(pref("n", R.string.api_note_title).apply { isSelectable = false; summary = s(R.string.asr_note) })
         preferenceScreen = scr
@@ -616,11 +638,12 @@ class AsrFragment : BasePrefs() {
     }
 
     private fun refresh() {
-        val p = prov(); val cfg = Cfg.asr(sp)
+        val p = prov(); val cfg = Cfg.asr(requireContext())
         findPreference<Preference>("k")?.summary = s(if (cfg.key.isEmpty()) R.string.key_unset else R.string.key_set) +
             if (p == AsrProvider.CUSTOM) s(R.string.paren, s(R.string.optional)) else ""
         findPreference<Preference>("m")?.summary = cfg.model + if (cfg.model == p.model) s(R.string.paren, s(R.string.default_)) else ""
-        findPreference<Preference>("u")?.apply { isVisible = p == AsrProvider.CUSTOM; summary = cfg.base.ifEmpty { s(R.string.key_unset) } }
+        findPreference<Preference>("u")?.apply { isVisible = p == AsrProvider.CUSTOM; summary = urlSummary(cfg.base, cfg.lanHttp) }
+        findPreference<Preference>("lanHttp")?.isVisible = p == AsrProvider.CUSTOM
         findPreference<Preference>("g")?.apply { isVisible = p.keyUrl != null; summary = p.keyUrl?.removePrefix("https://") }
     }
 }

@@ -27,9 +27,10 @@ object Core {
                 FFmpeg.getInstance().init(app)
                 val p = prefs(app)
                 // 每 3 天自動更新一次（在可以開始工作之前做完，避免更新到一半被用到而壞掉）
+                // 和官方公布的雜湊比對一致才換上去，不一致就繼續用原本的
                 if (BuildConfig.SELF_UPDATE && System.currentTimeMillis() - p.getLong("upd", 0) > 3 * 24 * 3600 * 1000L) {
                     try {
-                        YoutubeDL.getInstance().updateYoutubeDL(app, YoutubeDL.UpdateChannel.STABLE)
+                        YtdlpUpdate.run(app)
                         p.edit().putLong("upd", System.currentTimeMillis()).apply()
                     } catch (_: Exception) { }
                 }
@@ -55,10 +56,12 @@ object Core {
         val app = c.applicationContext
         busy = true; ready = false
         return try {
-            val s = YoutubeDL.getInstance().updateYoutubeDL(app, YoutubeDL.UpdateChannel.STABLE)
+            val updated = YtdlpUpdate.run(app)
             prefs(app).edit().putLong("upd", System.currentTimeMillis()).apply()
             val v = version(app)
-            c.getString(if (s == YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE) R.string.up_to_date else R.string.updated, v ?: "?")
+            c.getString(if (updated) R.string.updated else R.string.up_to_date, v ?: "?")
+        } catch (e: YtdlpUpdate.BadChecksum) {
+            c.getString(R.string.update_failed, c.getString(R.string.update_bad_hash))
         } catch (e: Exception) {
             c.getString(R.string.update_failed, e.message ?: "")
         } finally { ready = true; busy = false }

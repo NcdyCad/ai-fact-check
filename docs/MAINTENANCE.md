@@ -5,7 +5,7 @@
 Things that may need updating later, or that should be checked first when something suddenly breaks.
 "Where to change it" gives file names and names in the code (line numbers change, so search for them).
 
-Last updated: 2026-12-15 (1.0.1)
+Last updated: 2026-12-16 (1.0.2)
 
 ---
 
@@ -30,6 +30,28 @@ Where to change it: `android/app/src/main/java/tw/v2t/app/AiClient.kt` → `enum
 - Example: Groq retired `groq/compound` on 2026-09-21; the default is now `openai/gpt-oss-120b`.
 - Whether each service can search the web (`search`) and read images (`vision`) is set in the same place. Update it when a provider changes.
 - How Claude refusals are handled when answering through the API: `AiClient.kt`, search for `REFUSED`.
+- **Whether the AI really searched the web** (since 1.0.2): this no longer depends only on whether search was turned on.
+  It comes from the tool-execution records in the service's response and is stored as `enum class Search`
+  (DONE / EMPTY / FAILED / SKIPPED / OFF / UNSUPPORTED / UNKNOWN). Each service's rule is in its function in
+  `AiClient.kt` (search for `SearchCount`, `groundingMetadata`, `executed_tools`). When a provider changes its response
+  format, the `SearchStatusTest` unit tests break first; update the rule to the new format.
+  Warnings on the answer card: no sources (`ans_no_sources`) and content changed (`ans_stale`). With no sources, copying
+  the social media reply asks for confirmation first.
+- **How the prompt is built** (since 1.0.2, `Modes.kt` → `Prompt.parts`): the rules go in the service's system field
+  (Anthropic `system`, OpenAI Responses `instructions`, Gemini `systemInstruction`, role=system for the others).
+  The content to check goes in the user message, between `BEGIN MATERIAL xxxxxxxx` / `END MATERIAL xxxxxxxx` lines with a
+  new random marker each time; `prompt_material_rule` tells the AI that everything inside is only data. External AI apps
+  can only receive one pasted block (`Prompt.wrap`), so there is no system/user split there.
+- **URL and key safety rules** (since 1.0.2):
+  - Requests that carry a key go over HTTPS only (`Net.kt` → `keyedUrlOk`). With "Other (OpenAI-compatible)", the user
+    can turn on "Allow local-network http://", which only covers private IP addresses and the phone itself.
+  - Redirects are not followed automatically (`instanceFollowRedirects = false`), and at most 8 MB of a response is read
+    (`Net.MAX_API_RESPONSE`).
+  - API keys are stored encrypted with the Android Keystore (AES-GCM, `Keys.kt`); plain-text keys from older versions are
+    converted the first time the app opens. App data is left out of cloud backups and device transfers
+    (`AndroidManifest.xml`, `res/xml/data_extraction_rules.xml`).
+  - The release version writes nothing to logcat by default; it does only with Advanced settings → "Troubleshooting" →
+    "Debug log" on (`MainActivity.dbgSave`).
 
 ## 2. Cloud transcription (videos without subtitles)
 
@@ -48,17 +70,34 @@ Where to change it: `LocalAsr.kt` → `enum class LocalModel`
 
 | Model | Download location (Hugging Face) | File sizes |
 |---|---|---|
-| SenseVoice (Chinese, English, Japanese, Korean, Cantonese) | `huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17` | model.int8.onnx 239,233,841 bytes, tokens.txt 315,894 bytes |
-| Omnilingual ASR 300M (1600+ languages) | `huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12` | model.int8.onnx 365,352,120 bytes, tokens.txt 86,423 bytes |
+| SenseVoice (Chinese, English, Japanese, Korean, Cantonese) | `huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`, revision `2365baeacb507f821a0c8120fcee3d484dba7a07` | model.int8.onnx 239,233,841 bytes, tokens.txt 315,894 bytes |
+| Omnilingual ASR 300M (1600+ languages) | `huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12`, revision `6abf1ece20cd2308bdb7d13cd78ec1c44fa4c094` | model.int8.onnx 365,352,120 bytes, tokens.txt 86,423 bytes |
 
-- **The file sizes must match exactly** for the app to treat a download as complete. If the files on Hugging Face are replaced or the URL stops working, downloads keep failing or keep starting over: update the URL and the sizes.
+- The download URLs are pinned to the revisions (commits) above, not `main`, so a later upstream change can't make the app download something different.
+- Each file's **SHA-256** is in `LocalModel` (`ModelFile`). Downloads are checked against it; a mismatch deletes the file and shows an error.
+  Models downloaded by older versions were never checked, so they are checked once the first time they are used; after that a
+  `.ok-<first 12 characters of the revision>` marker is left and the hash isn't computed again.
+- **To move to a new model revision**: change the revision (`rev`), the file sizes and the SHA-256 values together.
+  Finding the hashes: in `https://huggingface.co/api/models/<repo>/tree/<revision>`, `lfs.oid` of an LFS file is its SHA-256.
+  tokens.txt is not stored in LFS, so download it and hash it yourself (`sha256sum`). The `IntegrityTest` unit test checks the format.
+- **The file sizes and hashes must match exactly** for the app to treat a download as complete. If the URL stops working, downloads keep failing: update the revision, sizes and hashes.
 - SenseVoice deliberately uses the 2024-07-17 version: with the current sherpa-onnx, the 2025-09-09 version breaks language detection and punctuation (tested).
 - The sherpa-onnx library: `android/app/libs/sherpa-onnx-static-link-onnxruntime-2.0.4.aar`. After upgrading it, test both models again.
 
 ## 4. Video download engine (yt-dlp)
 
 - Library: `io.github.junkfood02.youtubedl-android` in `android/app/build.gradle.kts` (library and ffmpeg, currently 0.18.1).
-- The app updates yt-dlp (STABLE channel) automatically every 3 days. Where to change it: `Core.kt`, search for `updateYoutubeDL`.
+- The app updates yt-dlp automatically every 3 days. Where to change it: `YtdlpUpdate.kt` (called from `Core.kt`).
+  - Since 1.0.2 the library's own `updateYoutubeDL` (which checks no hash) is no longer used. Instead the app reads the
+    latest release from `api.github.com/repos/yt-dlp/yt-dlp/releases/latest`, accepts only URLs starting with
+    `https://github.com/yt-dlp/yt-dlp/releases/download/`, downloads `yt-dlp` and the same release's `SHA2-256SUMS`, and
+    **installs the update only if the hashes match**. Otherwise it keeps the current version and shows "the downloaded file
+    didn't match the official checksum, so it wasn't installed".
+  - The install location (`no_backup/youtubedl-android/yt-dlp/yt-dlp`) and the way the version is recorded (`dlpVersion`
+    and `dlpVersionName` in the `youtubedl-android` SharedPreferences) are the same as the library's.
+    **When upgrading youtubedl-android, check that neither has changed.**
+  - yt-dlp also publishes `SHA2-256SUMS.sig` (a GPG signature). The signature is not verified yet; only the hashes
+    published in the same release are compared.
 - Advanced settings also has a manual update button ("Update the download engine").
 - **When YouTube / Facebook videos suddenly can't be downloaded**:
   1. Update yt-dlp by hand in Advanced settings first.
@@ -174,23 +213,38 @@ Where to change it: `android/i18n/*.txt`, search for `guide_groq`, `guide_gemini
 - 1.0.0 is the first official release. The app was previously called "影片轉文字" (Video to Text) and went up to 2.10 (`versionCode` 14); 1.0.0 has `versionCode` 15.
 - `versionName` can start again from 1.0, but **`versionCode` must always be higher than the previous release**, or phones with the old version can't install over it.
 
+## 12.1 App name
+
+- The full name is `app_name` ("AI Fact-Check Assistant" / "AI 輔助查核"). The title inside the app, App info,
+  notifications and the share sheet use it.
+- The home screen uses the short name `app_name_short` (`android:label` of `MainActivity` in `AndroidManifest.xml`).
+  The full English name is too long and gets cut to "AI Fact-Chec…" under the icon, so the short name is "AI Fact-Check"
+  in English and the other non-Chinese languages; in Chinese the short name is the same as the full name.
+- The package name `tw.v2t.app`, the repository name `ai-fact-check`, and the User-Agent and log tag `AIFactCheck` stay unchanged.
+
 ## 13. Release steps
 
 1. Change the version: `versionCode` (add 1 each time) and `versionName` in `android/app/build.gradle.kts`.
 2. Describe the changes at the top of `成品/使用說明.txt` and `成品/User-Guide.txt` (both Chinese and English).
+   Update `CHANGELOG.md` and `CHANGELOG.zh-TW.md` too.
 3. Test and build (the project path contains Chinese characters, so on Windows run `subst V: <project folder>` first, then work in `V:\android`):
    ```
    gradlew testDebugUnitTest assembleRelease
    ```
 4. Copy `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` to `成品/AI-Fact-Check.apk`.
 5. Check the signature (the SHA-256 in section 11).
-6. Create a private GitHub Release (tag `vX.Y.Z`, notes in Chinese and English). Use English-only names for the attachments:
-   `AI-Fact-Check-X.Y.Z.apk`, `guide-zh-TW.txt`, `guide-en.txt`.
+6. Create a GitHub Release (tag `vX.Y.Z`). **Every release needs release notes, Chinese first and then English**, in the
+   same format as the 1.0.1 release, matching the CHANGELOG. For security fixes, say what was fixed and what users should
+   know, without details of how to attack it. **Don't attach the APK or any other file**: the Release has only the tag
+   and the notes. The APK stays in `成品/` on this computer (it is not in git).
+7. Before pushing to GitHub, check that there is no personal data (email addresses, local paths) and no keys. Never force push.
 
 ## 14. Licenses and privacy
 
 - The app is licensed under the GPL-3.0 (or any later version) (`LICENSE`), because the bundled youtubedl-android and FFmpeg are GPL.
-- **Before giving the APK to anyone**: make the repository public, or give them the source code too (a GPL requirement). Using it yourself has no such requirement.
+- The repository is public (https://github.com/NcdyCad/ai-fact-check). The APK isn't published on GitHub, but the GPL
+  requires that anyone you give the APK to can get the matching source code: every version you hand out needs its tag
+  (`vX.Y.Z`) on GitHub.
 - When adding a library, model or online service, or upgrading one:
   1. Check first whether its license has special requirements (credit the authors, non-commercial only, provide the source…).
   2. Update `android/app/src/main/assets/licenses.txt` (shown by "ℹ️ About" in the app),
@@ -198,5 +252,18 @@ Where to change it: `android/i18n/*.txt`, search for `guide_groq`, `guide_gemini
   3. If data goes somewhere new, update `docs/PRIVACY.md`, `docs/PRIVACY.zh-TW.md`
      and `about_privacy` in `android/i18n/*.txt` (12 languages).
 - The SenseVoice model license requires crediting the source and authors and keeping the model name: don't rename "SenseVoice" in Settings.
+- **Known license issue: Google ML Kit and the GPL** (written 2026-12; not legal advice):
+  - ML Kit (`text-recognition-chinese`) is Google's proprietary software: binary only, no reverse engineering, and it is
+    bundled in the APK.
+  - youtubedl-android is a GPL-3.0 Java library that runs in the same program as the app. The GPL-3.0 requires the
+    "Corresponding Source" of the whole combined program to be available under the GPL. ML Kit is not a "System Library"
+    of the operating system and its source isn't available, so shipping both in one APK raises a compatibility concern.
+  - We wrote the app's own code and could add an exception for it, but we don't hold the copyright of youtubedl-android or
+    FFmpeg, so we can't add exceptions for them.
+  - Current decision: keep ML Kit for now ("Also check video frames" is off by default). It doesn't block a release, but
+    it should be dealt with later.
+  - Possible fix: switch to open-source text recognition (for example PaddleOCR's ONNX models, Apache-2.0, which can run
+    on the ONNX Runtime the app already bundles; or Tesseract, Apache-2.0). That removes the issue. Compare accuracy with
+    `FrameEvalTest` before switching.
 - Every document needs a Chinese and an English version: English is `*.md`, Chinese is `*.zh-TW.md`; the user guides are
   `成品/使用說明.txt` and `成品/User-Guide.txt`.

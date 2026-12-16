@@ -122,6 +122,11 @@
                     </LinearLayout>
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:layout_marginVertical="12dp" />
+                    <!-- 這次回答沒有網路來源佐證（沒搜尋、搜尋失敗、沒找到來源）時的提醒 -->
+                    <TextView android:id="@+id/ansWarn" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp" android:background="@drawable/bg_warn" android:paddingHorizontal="10dp"
+                        android:paddingVertical="6dp" android:visibility="gone"
+                        android:textColor="#9A3412" android:textSize="13sp" />
                     <TextView android:id="@+id/ansBody" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:textColor="@color/text_main" android:textSize="16sp" android:lineSpacingExtra="5dp"
                         android:textIsSelectable="true" />

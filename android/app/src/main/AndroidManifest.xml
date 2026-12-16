@@ -22,7 +22,11 @@
         <package android:name="com.android.vending" />
     </queries>
 
+    <!-- 不備份 App 資料（Android 11 以下看 allowBackup；12 以上看 dataExtractionRules，換手機轉移也不帶） -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
         android:usesCleartextTraffic="true"
@@ -30,8 +34,10 @@
         android:extractNativeLibs="true"
         android:largeHeap="true"
         android:theme="@style/AppTheme">
+        <!-- label：桌面圖示下的名稱用短名稱（英文全名太長會被截斷）；App 資訊、通知等用 application 的全名 -->
         <activity
             android:name=".MainActivity"
+            android:label="@string/app_name_short"
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
@@ -53,7 +59,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
-            <!-- 在任何 App 選取文字後，選單裡的「AI 查證」 -->
+            <!-- 在任何 App 選取文字後，選單裡的「AI 輔助查核」 -->
             <intent-filter android:label="@string/process_text_label">
                 <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />

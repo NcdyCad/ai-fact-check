@@ -48,10 +48,41 @@ enum class Llm(val label: String, val kind: Kind, val base: String, val model: S
 }
 
 /** 一次 API 呼叫需要的設定（從偏好設定讀出來） */
-data class LlmCfg(val llm: Llm, val key: String, val model: String, val base: String, val search: Boolean)
+data class LlmCfg(val llm: Llm, val key: String, val model: String, val base: String, val search: Boolean,
+                  val lanHttp: Boolean = false)
 
-/** AI 的回答：正文、引用來源（標題, 網址）、實際用的模型、有沒有上網查 */
-data class Answer(val text: String, val sources: List<Pair<String, String>>, val model: String, val searched: Boolean)
+/**
+ * 這次回答有沒有上網查。依各家回應裡的工具執行紀錄判斷，不是看「有沒有要求搜尋」：
+ * 要求了搜尋，AI 也可能沒搜、搜失敗、或搜不到東西。
+ */
+enum class Search {
+    /** 有搜尋，也拿到搜尋結果 */
+    DONE,
+    /** 有搜尋，但沒有找到可用的結果 */
+    EMPTY,
+    /** 搜尋工具回報錯誤 */
+    FAILED,
+    /** 有開搜尋，但 AI 這次沒有搜尋 */
+    SKIPPED,
+    /** 沒有開搜尋（設定關掉、或省用量模式） */
+    OFF,
+    /** 這個服務或模型不能透過 API 搜尋（要求了也自動改成不搜尋） */
+    UNSUPPORTED,
+    /** 回應裡沒有可靠的紀錄，無法確認有沒有搜尋 */
+    UNKNOWN;
+
+    companion object {
+        fun of(name: String?) = entries.firstOrNull { it.name == name } ?: UNKNOWN
+    }
+}
+
+/** AI 的回答：正文、引用來源（標題, 網址）、實際用的模型、搜尋狀態 */
+/** stale：拿到回答之後又加了／刪了圖片，回答沒有涵蓋這些變動 */
+data class Answer(val text: String, val sources: List<Pair<String, String>>, val model: String, val search: Search,
+                  val stale: Boolean = false) {
+    /** 有沒有網路來源可以佐證：真的搜尋到東西，而且回答有列出來源 */
+    val backed get() = search == Search.DONE && sources.isNotEmpty()
+}
 
 /** API 回的錯誤，message 是給使用者看的 */
 class ApiError(val code: Int, msg: String) : Exception(msg)
@@ -74,6 +105,8 @@ object AiClient {
         val c = URL(url).openConnection() as HttpURLConnection
         conn = c
         try {
+            // 不自動跟著轉址：Key 只送到設定的那個網址，不會被轉到別的主機
+            c.instanceFollowRedirects = false
             c.requestMethod = method
             c.connectTimeout = 30_000; c.readTimeout = timeoutSec * 1000
             c.setRequestProperty("Accept", "application/json")
@@ -84,7 +117,8 @@ object AiClient {
                 c.outputStream.use { it.write(body.toByteArray()) }
             }
             val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+            // 邊讀邊算大小，超過上限就停（丟出 TooLarge，畫面上會說明）
+            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.let { Net.readTextLimited(it, Net.MAX_API_RESPONSE) } ?: ""
             return code to text
         } catch (e: Exception) {
             if (stopped) throw InterruptedException()
@@ -143,20 +177,24 @@ object AiClient {
      * quick：小問題（例如挑關鍵說法），請模型少想一點、回短一點，比較快也比較省。
      * 不支援這些參數的模型回 400 時，自動拿掉重試。
      */
-    fun ask(cfg: LlmCfg, text: String, images: List<File>, quick: Boolean = false, log: (String) -> Unit): Answer {
+    /** system：App 自己的規則（放在各家的 system 角色）；text：要查的內容（user 訊息） */
+    fun ask(cfg: LlmCfg, text: String, images: List<File>, quick: Boolean = false, system: String? = null,
+            log: (String) -> Unit): Answer {
         stopped = false
+        Net.requireKeyedUrl(cfg.base, cfg.lanHttp)
         val imgs = if (cfg.llm.vision || cfg.llm == Llm.CUSTOM) images.mapNotNull { encodeImage(it) } else emptyList()
         if (images.isNotEmpty() && imgs.isEmpty()) log("⚠️ ${cfg.llm.label} 不支援看圖片，只送文字")
-        log("API：${cfg.llm.name} ${cfg.model}，上網查：${cfg.search}，圖片 ${imgs.size} 張，文字 ${text.length} 字")
+        log("API：${cfg.llm.name} ${cfg.model}，上網查：${cfg.search}，圖片 ${imgs.size} 張，文字 ${text.length} 字，規則 ${system?.length ?: 0} 字")
+        val sys = system?.takeIf { it.isNotBlank() }
         return when (cfg.llm.kind) {
-            Kind.ANTHROPIC -> anthropic(cfg, text, imgs, quick, log)
-            Kind.OPENAI -> openai(cfg, text, imgs, quick, log)
-            Kind.GEMINI -> gemini(cfg, text, imgs, quick, log)
-            Kind.CHAT -> chat(cfg, text, imgs, quick, log)
+            Kind.ANTHROPIC -> anthropic(cfg, sys, text, imgs, quick, log)
+            Kind.OPENAI -> openai(cfg, sys, text, imgs, quick, log)
+            Kind.GEMINI -> gemini(cfg, sys, text, imgs, quick, log)
+            Kind.CHAT -> chat(cfg, sys, text, imgs, quick, log)
         }
     }
 
-    private fun anthropic(cfg: LlmCfg, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
+    private fun anthropic(cfg: LlmCfg, system: String?, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
         var quick = quick0
         val content = JSONArray()
         for (i in imgs) content.put(JSONObject().put("type", "image").put("source",
@@ -166,10 +204,11 @@ object AiClient {
         var tool = claudeSearchTool(cfg.model)
         val out = StringBuilder()
         val src = LinkedHashMap<String, String>()
-        var searched = false
+        val st = SearchCount()
         var turns = 0
         while (true) {
             val body = JSONObject().put("model", cfg.model).put("max_tokens", if (quick) 2048 else 16000).put("messages", messages)
+            if (system != null) body.put("system", system)
             if (quick) body.put("output_config", JSONObject().put("effort", "low"))
             if (cfg.search) body.put("tools", JSONArray().put(JSONObject().put("type", tool).put("name", "web_search").put("max_uses", 6)))
             val h = HashMap(authHeaders(cfg))
@@ -200,7 +239,11 @@ object AiClient {
                             if (u.isNotEmpty()) src.putIfAbsent(u, ci.optString("title"))
                         }
                     }
-                    "server_tool_use" -> searched = true
+                    "server_tool_use" -> if (b.optString("name") == "web_search") st.calls++
+                    "web_search_tool_result" -> when (val r = b.opt("content")) {
+                        is JSONArray -> { st.done++; st.results += r.length() }
+                        is JSONObject -> { st.failed++; log("搜尋工具錯誤：${r.optString("error_code")}") }
+                    }
                 }
             }
             val stop = j.optString("stop_reason")
@@ -215,11 +258,26 @@ object AiClient {
                     if (out.isBlank()) throw ApiError(REFUSED, why)
                 }
             }
-            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), searched)
+            val search = if (cfg.search) st.status() else Search.OFF
+            log("搜尋：$search（呼叫 ${st.calls}，完成 ${st.done}，結果 ${st.results}，失敗 ${st.failed}）")
+            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), search)
         }
     }
 
-    private fun openai(cfg: LlmCfg, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
+    /** 統計這次回應裡搜尋工具的執行紀錄 */
+    class SearchCount {
+        var calls = 0; var done = 0; var results = 0; var failed = 0
+        /** 有開搜尋時，從紀錄判斷狀態；results < 0 代表這家不告訴我們結果數（有完成就算有結果） */
+        fun status(): Search = when {
+            done > 0 && results != 0 -> Search.DONE
+            done > 0 -> Search.EMPTY
+            failed > 0 -> Search.FAILED
+            calls > 0 -> Search.UNKNOWN
+            else -> Search.SKIPPED
+        }
+    }
+
+    private fun openai(cfg: LlmCfg, system: String?, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
         var quick = quick0
         val content = JSONArray().put(JSONObject().put("type", "input_text").put("text", text))
         for (i in imgs) content.put(JSONObject().put("type", "input_image").put("image_url", "data:${i.mime};base64,${i.b64}"))
@@ -227,6 +285,7 @@ object AiClient {
         while (true) {
             val body = JSONObject().put("model", cfg.model)
                 .put("input", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
+            if (system != null) body.put("instructions", system)
             if (search) body.put("tools", JSONArray().put(JSONObject().put("type", "web_search")))
             if (quick) body.put("reasoning", JSONObject().put("effort", "low"))
             val (code, resp) = http("POST", "${cfg.base}/responses", authHeaders(cfg), body.toString())
@@ -237,12 +296,19 @@ object AiClient {
             val j = JSONObject(resp)
             val out = StringBuilder()
             val src = LinkedHashMap<String, String>()
-            var searched = false
+            val st = SearchCount()
             val items = j.optJSONArray("output") ?: JSONArray()
             for (k in 0 until items.length()) {
                 val it = items.getJSONObject(k)
                 when (it.optString("type")) {
-                    "web_search_call" -> searched = true
+                    // OpenAI 不直接給結果數：完成就算有結果，再看有沒有引用來源
+                    "web_search_call" -> {
+                        st.calls++
+                        when (it.optString("status")) {
+                            "completed" -> { st.done++; st.results = -1 }
+                            "failed" -> st.failed++
+                        }
+                    }
                     "message" -> {
                         val cs = it.optJSONArray("content") ?: continue
                         for (m in 0 until cs.length()) {
@@ -259,11 +325,16 @@ object AiClient {
                     }
                 }
             }
-            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), searched)
+            val status = when {
+                !search -> if (cfg.search) Search.UNSUPPORTED else Search.OFF
+                else -> st.status()
+            }
+            log("搜尋：$status（呼叫 ${st.calls}，完成 ${st.done}，失敗 ${st.failed}，引用 ${src.size}）")
+            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), status)
         }
     }
 
-    private fun gemini(cfg: LlmCfg, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
+    private fun gemini(cfg: LlmCfg, system: String?, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
         var quick = quick0
         val parts = JSONArray()
         for (i in imgs) parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", i.mime).put("data", i.b64)))
@@ -272,6 +343,7 @@ object AiClient {
         var search = cfg.search
         while (true) {
             val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
+            if (system != null) body.put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
             if (search) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
             // Flash 系列可以把思考關掉（Pro 不行，會回 400，就改成一般方式）
             if (quick) body.put("generationConfig", JSONObject().put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
@@ -300,14 +372,24 @@ object AiClient {
                 src.putIfAbsent(w.optString("uri"), w.optString("title"))
             }
             log("finishReason=${cand.optString("finishReason")}")
-            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("modelVersion", model), gm != null)
+            // 有 groundingMetadata 才是真的用了 Google 搜尋；webSearchQueries 是實際搜的關鍵字
+            val queries = gm?.optJSONArray("webSearchQueries")?.length() ?: 0
+            val status = when {
+                !search -> if (cfg.search) Search.UNSUPPORTED else Search.OFF
+                gm == null -> Search.SKIPPED
+                (chunks?.length() ?: 0) > 0 -> Search.DONE
+                queries > 0 -> Search.EMPTY
+                else -> Search.UNKNOWN
+            }
+            log("搜尋：$status（關鍵字 $queries，來源 ${chunks?.length() ?: 0}）")
+            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("modelVersion", model), status)
         }
     }
 
     /** Groq 的 GPT-OSS 才有內建的 browser_search（其他 Groq 模型不能上網） */
     private fun groqSearch(model: String) = model.startsWith("openai/gpt-oss")
 
-    private fun chat(cfg: LlmCfg, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
+    private fun chat(cfg: LlmCfg, system: String?, text: String, imgs: List<Img>, quick0: Boolean, log: (String) -> Unit): Answer {
         val content: Any = if (imgs.isEmpty()) text else JSONArray().apply {
             put(JSONObject().put("type", "text").put("text", text))
             for (i in imgs) put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:${i.mime};base64,${i.b64}")))
@@ -317,8 +399,10 @@ object AiClient {
         var quick = quick0 && groq
         var code: Int; var resp: String
         while (true) {
-            val body = JSONObject().put("model", cfg.model)
-                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
+            val messages = JSONArray()
+            if (system != null) messages.put(JSONObject().put("role", "system").put("content", system))
+            messages.put(JSONObject().put("role", "user").put("content", content))
+            val body = JSONObject().put("model", cfg.model).put("messages", messages)
             if (search && cfg.llm == Llm.OPENROUTER) body.put("plugins", JSONArray().put(JSONObject().put("id", "web")))
             if (search && groq) body.put("tools", JSONArray().put(JSONObject().put("type", "browser_search"))).put("tool_choice", "required")
             if (quick) body.put("reasoning_effort", "low")
@@ -347,9 +431,29 @@ object AiClient {
                 src.putIfAbsent(it.optString("url"), it.optString("title"))
             }
         }
+        // Groq 上網查：實際執行過的工具列在 executed_tools
+        val tools = msg.optJSONArray("executed_tools")
+        var ran = 0; var got = 0
+        if (tools != null) for (k in 0 until tools.length()) {
+            val t = tools.optJSONObject(k) ?: continue
+            if (!t.optString("type").contains("search") && !t.optString("type").contains("browser")) continue
+            ran++
+            if (t.optString("output").isNotBlank()) got++
+            t.optJSONObject("search_results")?.optJSONArray("results")?.let { a ->
+                for (m in 0 until a.length()) a.optJSONObject(m)?.let { src.putIfAbsent(it.optString("url"), it.optString("title")) }
+            }
+        }
         src.remove("")
-        val searched = search && (cfg.llm == Llm.OPENROUTER || cfg.llm == Llm.PERPLEXITY || groq) || src.isNotEmpty()
-        return Answer(out, src.map { it.value to it.key }, j.optString("model", cfg.model), searched)
+        val status = when {
+            !cfg.llm.search -> Search.UNSUPPORTED
+            !cfg.search -> Search.OFF
+            !search -> Search.UNSUPPORTED
+            groq -> when { ran == 0 -> Search.UNKNOWN; got > 0 || src.isNotEmpty() -> Search.DONE; else -> Search.EMPTY }
+            // Perplexity、OpenRouter 不會說有沒有真的搜尋：有附來源才算數，沒有就是無法確認
+            else -> if (src.isNotEmpty()) Search.DONE else Search.UNKNOWN
+        }
+        log("搜尋：$status（工具 $ran，來源 ${src.size}）")
+        return Answer(out, src.map { it.value to it.key }, j.optString("model", cfg.model), status)
     }
 
     // ───── 模型清單 ─────
@@ -359,6 +463,7 @@ object AiClient {
 
     fun listModels(cfg: LlmCfg): List<String> {
         stopped = false
+        Net.requireKeyedUrl(cfg.base, cfg.lanHttp)
         val (url, field) = when (cfg.llm.kind) {
             Kind.ANTHROPIC -> "${cfg.base}/models?limit=100" to "data"
             Kind.GEMINI -> "${cfg.base}/models?pageSize=200" to "models"

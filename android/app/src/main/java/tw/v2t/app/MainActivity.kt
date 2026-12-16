@@ -78,6 +78,8 @@ class MainActivity : AppCompatActivity() {
         /** 舊版送給 Whisper 的提示句；現在不送了，只拿來辨認 Whisper 有沒有亂吐這句 */
         const val ZH_PROMPT = "以下是繁體中文的影片內容，請使用繁體中文與標點符號。"
         const val MAX_IMAGES = 10
+        /** 網頁、貼文裡的圖片一張最多多大 */
+        const val WEB_IMAGE_MAX = 15_000_000L
         /** 分享給 AI App 的文字上限（再長 Android 會傳不過去；AI App 通常也收不下） */
         const val MAX_SHARE = 100_000
         /** 提問卡每張最多幾行（1080 寬、約 3000 像素高，AI App 縮圖後還看得清楚） */
@@ -120,6 +122,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var asrConn: HttpURLConnection? = null   // 雲端聽寫上傳中：取消時直接中斷
     private var result: Result? = null
     private var answer: Answer? = null
+    /** 目前回答是哪個 AI 給的（標記過期時重畫回答卡用） */
+    private var ansProvider = ""
     private val procId = "job"
     /** 讀網頁失敗的原因（給「只有網址」的說明用） */
     private var webFail = ""
@@ -192,7 +196,7 @@ class MainActivity : AppCompatActivity() {
     /** 底部大按鈕上的字 */
     private fun askLabel(): String {
         if (!useApi()) return ai().button(this)
-        val l = Cfg.llm(prefs).llm
+        val l = Cfg.llm(this).llm
         return if (l == Llm.CUSTOM) s(R.string.ask_ai) else s(R.string.check_with_x, shortName(l))
     }
 
@@ -212,6 +216,9 @@ class MainActivity : AppCompatActivity() {
         if (prefs.contains("dbg")) prefs.edit().remove("dbg").apply()
         // 拿掉事實查核資料庫（改由 AI 自己搜尋查核機構）：存在手機裡的 Google API Key 和開關一起清掉
         if (prefs.contains("fcKey") || prefs.contains("fcOn")) prefs.edit().remove("fcKey").remove("fcOn").apply()
+        // 1.0.2：API Key 改成加密存放（舊版的明文在第一次讀取時搬過去、刪掉）；有 Key 解不開的話提醒重新輸入
+        if (Keys.takeLost(this)) MaterialAlertDialogBuilder(this).setMessage(R.string.key_lost)
+            .setPositiveButton(android.R.string.ok, null).show()
 
         url = findViewById(R.id.url)
         urlLayout = findViewById(R.id.urlLayout)
@@ -274,8 +281,13 @@ class MainActivity : AppCompatActivity() {
             answer?.let { Core.copy(this, "AI", it.text + sourcesText(it)); toast(s(R.string.copied)) }
         }
         findViewById<MaterialButton>(R.id.ansReply).setOnClickListener {
-            val r = answer?.let { TextTools.socialReply(it.text) } ?: return@setOnClickListener
-            Core.copy(this, "reply", r); toast(s(R.string.reply_copied))
+            val a = answer ?: return@setOnClickListener
+            val r = TextTools.socialReply(a.text) ?: return@setOnClickListener
+            val copy = { Core.copy(this, "reply", r); toast(s(R.string.reply_copied)) }
+            // 沒有網路來源佐證：回覆可能把沒證實的事寫成事實，先確認
+            if (a.backed) copy() else MaterialAlertDialogBuilder(this).setMessage(R.string.reply_unbacked)
+                .setPositiveButton(R.string.copy_anyway) { _, _ -> copy() }
+                .setNegativeButton(R.string.cancel, null).show()
         }
         findViewById<MaterialButton>(R.id.ansShare).setOnClickListener {
             val a = answer ?: return@setOnClickListener
@@ -403,7 +415,7 @@ class MainActivity : AppCompatActivity() {
     private fun showIdleStatus() {
         if (busy) return
         val dl = LocalModel.entries.firstOrNull { LocalAsr.isDownloading(it) }
-        val noAsr = !Cfg.asr(prefs).ready && !LocalAsr.anyReady(this)
+        val noAsr = !Cfg.asr(this).ready && !LocalAsr.anyReady(this)
         status.text = when {
             dl != null -> s(R.string.model_dl_status, (LocalAsr.downloadedBytes(this, dl) * 100 / dl.total).toInt())
             noAsr -> s(R.string.no_asr_hint)
@@ -442,7 +454,9 @@ class MainActivity : AppCompatActivity() {
     }
     private fun tickOff() = ui { tickLabel = ""; tick.removeCallbacks(ticker) }
 
-    // ───── 除錯紀錄：記下每一步發生什麼事（不含 API Key）。只寫到 Logcat（開發時用 adb logcat -s AIFactCheck 看），App 裡不顯示、也不存 ─────
+    // ───── 除錯紀錄：記下每一步發生什麼事（不含 API Key）。App 裡不顯示、也不存 ─────
+    // 只有開發版、或使用者在進階設定打開「除錯記錄」時，才寫到 Logcat（adb logcat -s AIFactCheck 看）；
+    // 紀錄裡有輸入的網址和文字，正式版預設不寫
     private val dbg = StringBuilder()
     private var dbgStart = 0L
     private fun d(s: String) = synchronized(dbg) {
@@ -455,8 +469,8 @@ class MainActivity : AppCompatActivity() {
         d("App $v ・Android ${android.os.Build.VERSION.RELEASE} ・${android.os.Build.MODEL} ・${Prompt.appLocale().toLanguageTag()}")
         d("yt-dlp " + (Core.version(this) ?: "?"))
         d("輸入：${u.take(300)}")
-        val asr = Cfg.asr(prefs)
-        val llm = Cfg.llm(prefs)
+        val asr = Cfg.asr(this)
+        val llm = Cfg.llm(this)
         d("提問：${prefs.getString("mode", "AUTO")}　回答：${if (useApi()) "API ${llm.llm.name} ${llm.model} 搜尋=${llm.search} Key=${if (llm.key.isEmpty()) "未設定" else "已設定"}" else "App ${ai().name}"}" +
             "　回覆語言：${prefs.getString("lang", "auto")}　省用量：${budget()}　社群回覆：${Prompt.toneLabel(this, prefs) != null}")
         d("聽寫：${Cfg.engine(prefs)}　雲端：${asr.p.name} ${asr.model} Key=${if (asr.key.isEmpty()) "未設定" else "已設定"}" +
@@ -464,7 +478,8 @@ class MainActivity : AppCompatActivity() {
             "　一律聽寫：${prefs.getBoolean("asr", false)}　轉繁體：${twOn()}")
     }
     private fun dbgSave() = synchronized(dbg) {
-        dbg.lineSequence().filter { it.isNotEmpty() }.forEach { android.util.Log.i("AIFactCheck", it) }
+        if (BuildConfig.DEBUG || prefs.getBoolean("debugLog", false))
+            dbg.lineSequence().filter { it.isNotEmpty() }.forEach { android.util.Log.i("AIFactCheck", it) }
         dbg.setLength(0)
     }
 
@@ -554,15 +569,36 @@ class MainActivity : AppCompatActivity() {
         refreshAsk()
     }
 
-    private fun sourcesText(a: Answer): String = if (a.sources.isEmpty()) "" else
-        "\n\n" + s(R.string.sources) + "\n" + a.sources.mapIndexed { i, (t, u) -> "${i + 1}. ${t.ifEmpty { u }}\n   $u" }.joinToString("\n")
+    private fun searchLabel(st: Search) = when (st) {
+        Search.DONE -> R.string.ans_search_done
+        Search.EMPTY -> R.string.ans_search_empty
+        Search.FAILED -> R.string.ans_search_failed
+        Search.SKIPPED -> R.string.ans_search_skipped
+        Search.OFF -> R.string.ans_search_off
+        Search.UNSUPPORTED -> R.string.ans_search_unsupported
+        Search.UNKNOWN -> R.string.ans_search_unknown
+    }
+
+    /** 複製、分享回答時接在後面：來源清單；沒有來源佐證時也附上提醒，轉傳出去的人才看得到 */
+    private fun sourcesText(a: Answer): String {
+        val src = if (a.sources.isEmpty()) "" else
+            "\n\n" + s(R.string.sources) + "\n" + a.sources.mapIndexed { i, (t, u) -> "${i + 1}. ${t.ifEmpty { u }}\n   $u" }.joinToString("\n")
+        return src + if (a.backed) "" else "\n\n" + s(R.string.ans_no_sources)
+    }
 
     private fun showAnswer(a: Answer?, provider: String = "") {
         answer = a
+        ansProvider = provider
         if (a == null) { ansCard.visibility = View.GONE; return }
         val dp = resources.displayMetrics.density
         findViewById<TextView>(R.id.ansTitle).text = s(R.string.answer_title, provider.ifEmpty { "AI" })
-        findViewById<TextView>(R.id.ansMeta).text = a.model + sep + s(if (a.searched) R.string.answer_searched else R.string.answer_not_searched)
+        findViewById<TextView>(R.id.ansMeta).text = a.model + sep + s(searchLabel(a.search))
+        // 沒有網路來源佐證：提醒內容可能過時或不正確
+        findViewById<TextView>(R.id.ansWarn).apply {
+            val w = listOfNotNull(if (a.stale) s(R.string.ans_stale) else null, if (a.backed) null else s(R.string.ans_no_sources))
+            text = w.joinToString("\n\n")
+            visibility = if (w.isEmpty()) View.GONE else View.VISIBLE
+        }
         findViewById<TextView>(R.id.ansBody).apply {
             text = Markdown.render(a.text.ifEmpty { s(R.string.answer_empty) }, getColor(R.color.brand), getColor(R.color.text_sub), (18 * dp).toInt())
             movementMethod = LinkMovementMethod.getInstance()
@@ -669,12 +705,15 @@ class MainActivity : AppCompatActivity() {
         runCatching {
             val a = JSONObject(prefs.getString("lastAns", null) ?: return)
             val src = a.optJSONArray("s")?.let { x -> (0 until x.length()).map { x.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } } }.orEmpty()
-            showAnswer(Answer(a.getString("t"), src, a.optString("m"), a.optBoolean("w")), a.optString("p"))
+            // 舊版只存了 true/false（不一定準），一律當成「無法確認」
+            showAnswer(Answer(a.getString("t"), src, a.optString("m"), Search.of(a.optString("ss")), a.optBoolean("st")), a.optString("p"))
         }
     }
 
     /** keepAns：只是加了截圖，之前的 AI 回答先留著 */
     private fun saveLast(r: Result, u: String, keepAns: Boolean = false) {
+        // 只是加了／刪了圖片：回答留著，但標記它沒有涵蓋這些變動
+        if (keepAns) answer?.takeIf { !it.stale }?.copy(stale = true)?.let { saveAnswer(it, ansProvider); showAnswer(it, ansProvider) }
         doneInput = u
         val e = prefs.edit().putString("last", JSONObject().put("k", r.kind).put("t", r.title).put("m", r.meta).put("s", r.source)
             .put("b", r.body).put("f", r.full).put("d", r.desc).put("i", JSONArray(r.images)).put("u", u)
@@ -687,7 +726,7 @@ class MainActivity : AppCompatActivity() {
     private fun saveAnswer(a: Answer, provider: String) {
         val src = JSONArray(); a.sources.forEach { src.put(JSONArray().put(it.first).put(it.second)) }
         prefs.edit().putString("lastAns", JSONObject().put("t", a.text).put("s", src).put("m", a.model)
-            .put("w", a.searched).put("p", provider).toString()).apply()
+            .put("ss", a.search.name).put("st", a.stale).put("p", provider).toString()).apply()
     }
 
     /**
@@ -1047,7 +1086,7 @@ class MainActivity : AppCompatActivity() {
     private fun askApi() {
         if (busy) return
         val r = current() ?: return
-        val cfg = Cfg.llm(prefs)
+        val cfg = Cfg.llm(this)
         if (!Cfg.llmReady(cfg)) {
             MaterialAlertDialogBuilder(this).setTitle(R.string.api_no_key_title)
                 .setMessage(s(R.string.api_no_key_msg, cfg.llm.label))
@@ -1060,7 +1099,8 @@ class MainActivity : AppCompatActivity() {
         }
         val search = cfg.search && !budget()
         val c = cfg.copy(search = search)
-        val text = askText(r)
+        // 規則放 system、要查的內容放 user（加上邊界），素材裡的指令比較不會被當真
+        val prompt = Prompt.parts(this, prefs, r.full + framesText(r), noSearch = !search)
         val imgs = toSend(r).map { File(it) }
         val provider = shortName(cfg.llm)
         cancelled = false
@@ -1068,15 +1108,15 @@ class MainActivity : AppCompatActivity() {
         setBusy(true)
         asking = true
         dbgReset("[API] " + r.title)
-        d("送出：提問 ${prefs.getString("mode", "AUTO")}，全文 ${text.length} 字，圖片 ${imgs.size} 張")
+        d("送出：提問 ${prefs.getString("mode", "AUTO")}，規則 ${prompt.system.length} 字，內容 ${prompt.user.length} 字，圖片 ${imgs.size} 張")
         tickStart = System.currentTimeMillis()
         tickLabel = s(if (search) R.string.asking_search else R.string.asking, provider)
         status.visibility = View.VISIBLE
         tick.post(ticker)
         Thread {
             try {
-                val a = AiClient.ask(c, text, imgs) { d(it) }
-                d("回答 ${a.text.length} 字，來源 ${a.sources.size} 個，模型 ${a.model}")
+                val a = AiClient.ask(c, prompt.user, imgs, system = prompt.system) { d(it) }
+                d("回答 ${a.text.length} 字，來源 ${a.sources.size} 個，模型 ${a.model}，搜尋 ${a.search}")
                 dbgSave()
                 saveAnswer(a, provider)
                 ui {
@@ -1119,19 +1159,27 @@ class MainActivity : AppCompatActivity() {
         Thread {
             val dir = File(cacheDir, "shots").apply { mkdirs() }
             val stamp = System.currentTimeMillis()
+            var tooBig = 0
             val files = uris.take(room).mapIndexedNotNull { n, u ->
                 runCatching {
-                    val mime = contentResolver.getType(u).orEmpty()
-                    val ext = when { "png" in mime -> "png"; "webp" in mime -> "webp"; "gif" in mime -> "gif"; else -> "jpg" }
+                    // 只收別的 App 的 content:// 圖片；先複製成暫存檔，確認真的是圖片才留下
+                    if (!SafeInput.imageUriOk(this, u)) return@runCatching null
+                    val tmp = File(dir, "shot_${stamp}_${n + 1}.tmp")
+                    try { SafeInput.copyLimited(contentResolver.openInputStream(u)!!, tmp, SafeInput.MAX_IMAGE_BYTES) }
+                    catch (_: SafeInput.TooBig) { tooBig++; return@runCatching null }
+                    val ext = SafeInput.imageExt(tmp) ?: run { tmp.delete(); return@runCatching null }
                     val f = File(dir, "shot_${stamp}_${n + 1}.$ext")
-                    contentResolver.openInputStream(u)!!.use { i -> f.outputStream().use { i.copyTo(it) } }
+                    if (!tmp.renameTo(f)) { tmp.delete(); return@runCatching null }
                     f.absolutePath
                 }.getOrNull()
             }
+            val skipped = minOf(uris.size, room) - files.size
             // 讀不到新圖時，舊結果的圖要留著；加到目前內容時，原本的圖也要留著
             if (files.isNotEmpty()) keepOnlyShots(files + base?.images.orEmpty())
             ui {
-                if (files.isEmpty()) { toast(s(R.string.cannot_read_image)); return@ui }
+                if (tooBig > 0) toast(s(R.string.image_too_big, SafeInput.MAX_IMAGE_MB))
+                else if (skipped > 0 && files.isNotEmpty()) toast(s(R.string.cannot_read_image))
+                if (files.isEmpty()) { if (tooBig == 0) toast(s(R.string.cannot_read_image)); return@ui }
                 if (base != null) { attachShots(base, files); return@ui }
                 val r = imageResult(files, note)
                 saveLast(r, note)
@@ -1308,15 +1356,28 @@ class MainActivity : AppCompatActivity() {
 
     private class Page(val code: Int, val url: String, val html: String, val type: String)
 
-    /** 像一般手機瀏覽器一樣送出請求（少了這些標頭，FB 之類的網站會直接回 400） */
+    /** 讀網頁。http:// 的網址先試 https://（比較不會被中途竄改），不行才用原本的 http:// */
     private fun fetch(link: String, maxBytes: Int = 3_000_000): Page {
+        if (link.startsWith("http://", ignoreCase = true)) {
+            val secure = "https://" + link.substring(7)
+            val p = runCatching { fetchOnce(secure, maxBytes, 6_000) }.getOrNull()
+            if (p != null && p.code in 200..299) { d("改用 https 讀取"); return p }
+        }
+        return fetchOnce(link, maxBytes, 15_000)
+    }
+
+    /** 像一般手機瀏覽器一樣送出請求（少了這些標頭，FB 之類的網站會直接回 400） */
+    private fun fetchOnce(link: String, maxBytes: Int, connectMs: Int): Page {
         var u = link
         var hops = 0
         while (true) {
-            val c = URL(u).openConnection() as HttpURLConnection
+            // 只讀網頁：轉址到 file:、content: 之類的網址一律不跟
+            val target = URL(u)
+            if (target.protocol.lowercase() !in setOf("http", "https")) throw java.io.IOException("unsupported scheme")
+            val c = target.openConnection() as HttpURLConnection
             try {
                 c.instanceFollowRedirects = false
-                c.connectTimeout = 15_000; c.readTimeout = 20_000
+                c.connectTimeout = connectMs; c.readTimeout = 20_000
                 c.setRequestProperty("User-Agent", UA)
                 c.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                 c.setRequestProperty("Accept-Language", Prompt.appLocale().toLanguageTag() + ",en;q=0.8")
@@ -1354,11 +1415,14 @@ class MainActivity : AppCompatActivity() {
                 c.setRequestProperty("User-Agent", UA)
                 try {
                     if (c.responseCode !in 200..299 || c.contentType?.startsWith("image/") != true) return@runCatching null
+                    // 標明太大的不用下載；沒標的邊下載邊算，超過上限就停下來刪掉
+                    if (c.contentLengthLong > WEB_IMAGE_MAX) return@runCatching null
                     val f = File(dir, "web_${stamp}_${n + 1}.jpg")
-                    c.inputStream.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
-                    if (f.length() < 2000 || f.length() > 15_000_000) { f.delete(); null } else f.absolutePath
+                    SafeInput.copyLimited(c.inputStream, f, WEB_IMAGE_MAX)
+                    // 太小的多半是圖示；解不開的不是圖片
+                    if (f.length() < 2000 || SafeInput.imageExt(f) == null) { f.delete(); null } else f.absolutePath
                 } finally { c.disconnect() }
-            }.getOrNull()
+            }.onFailure { d("貼文圖片 ${n + 1} 沒下載：${it.javaClass.simpleName} ${it.message.orEmpty().take(80)}") }.getOrNull()
         }.also { d("貼文圖片：${it.size}/${urls.size} 張"); if (it.isNotEmpty()) keepOnlyShots(it) }
     }
 
@@ -1438,8 +1502,9 @@ class MainActivity : AppCompatActivity() {
             c.setRequestProperty("User-Agent", "AIFactCheck/${BuildConfig.VERSION_NAME} (Android)")
             c.setRequestProperty("Accept", "application/json")
             val code = c.responseCode
-            val body = (if (code in 200..299) c.inputStream else c.errorStream)?.use { i ->
-                String(i.readBytes().let { if (it.size > 2_000_000) it.copyOf(2_000_000) else it }, Charsets.UTF_8)
+            // 最多讀 2 MB（讀到上限就停，不會先整份讀進記憶體）
+            val body = (if (code in 200..299) c.inputStream else c.errorStream)?.let { i ->
+                String(Net.readUpTo(i, 2_000_000), Charsets.UTF_8)
             }.orEmpty()
             return code to body
         } finally { c.disconnect() }
@@ -1545,7 +1610,7 @@ class MainActivity : AppCompatActivity() {
             d("作者字幕：${keysOf(subs).ifEmpty { "無" }}；自動字幕 ${autos?.length() ?: 0} 種")
 
             val engine = Cfg.engine(prefs)
-            val cloud = Cfg.asr(prefs)
+            val cloud = Cfg.asr(this)
             val local = LocalAsr.anyReady(this)
             val canAsr = when (engine) { "local" -> local; "cloud" -> cloud.ready; else -> cloud.ready || local }
             val manual = TextTools.pickLang(keysOf(subs), false, orig)
@@ -1738,6 +1803,8 @@ class MainActivity : AppCompatActivity() {
             throw Cancelled()
         } catch (e: OutOfMemoryError) {
             throw UserMsg(s(R.string.err_oom))
+        } catch (e: LocalAsr.BadModel) {
+            throw UserMsg(s(R.string.local_model_bad))
         } finally { f.delete() }
     }
 
@@ -1781,10 +1848,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun upload(cfg: AsrCfg, f: File, lang: String?): Pair<Int, String> {
         val boundary = "----v2t" + System.currentTimeMillis()
+        // 聲音和 Key 只送到 https://（或使用者允許的區網 http://）
+        if (!Net.keyedUrlOk(cfg.base, cfg.lanHttp)) throw UserMsg(s(R.string.insecure_url))
         val c = URL("${cfg.base}/audio/transcriptions").openConnection() as HttpURLConnection
         asrConn = c
         try {
             if (cancelled) throw Cancelled()
+            c.instanceFollowRedirects = false
             c.requestMethod = "POST"; c.doOutput = true
             c.connectTimeout = 30000; c.readTimeout = 600000
             if (cfg.key.isNotEmpty()) c.setRequestProperty("Authorization", "Bearer ${cfg.key}")
@@ -1803,7 +1873,9 @@ class MainActivity : AppCompatActivity() {
                 o.write("\r\n--$boundary--\r\n".toByteArray())
             }
             val code = c.responseCode
-            val body = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+            val body = try {
+                (if (code in 200..299) c.inputStream else c.errorStream)?.let { Net.readTextLimited(it, Net.MAX_API_RESPONSE) } ?: ""
+            } catch (_: TooLarge) { throw UserMsg(s(R.string.response_too_large)) }
             d("${cfg.p.label} 回應：HTTP $code，${body.length} 字" + if (lang != null) "（指定語言 $lang）" else "")
             if (code != 200) d("內容：" + body.take(500))
             return code to body

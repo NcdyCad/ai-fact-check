@@ -29,5 +29,7 @@
 
     <PreferenceCategory app:title="@string/cat_tools" app:iconSpaceReserved="false">
         <Preference app:key="update" app:title="@string/pref_update" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:widgetLayout="@layout/pref_switch" app:key="debugLog" app:title="@string/pref_debug_log"
+            app:defaultValue="false" app:summary="@string/pref_debug_log_sum" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 </PreferenceScreen>

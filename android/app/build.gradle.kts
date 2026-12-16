@@ -16,8 +16,8 @@ android {
         applicationId = "tw.v2t.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.0.1"
+        versionCode = 17
+        versionName = "1.0.2"
         // 將來上架 Google Play 用 -Pplay 建置：關掉下載核心自我更新（Play 不允許 App 自己下載可執行程式碼）
         buildConfigField("boolean", "SELF_UPDATE", if (project.hasProperty("play")) "false" else "true")
         // 開發用：調「也查影片畫面」準確度時，在手機上傾印取樣畫面（src/androidTest/.../FrameDump.kt）

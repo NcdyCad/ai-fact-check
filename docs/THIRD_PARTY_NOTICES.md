@@ -2,9 +2,9 @@
 
 [繁體中文](THIRD_PARTY_NOTICES.zh-TW.md)
 
-Last updated: 2026-12-15 (1.0.1)
+Last updated: 2026-12-16 (1.0.2)
 
-AI Fact Check itself is licensed under the **GNU GPL-3.0 (or any later version)**; see [LICENSE](../LICENSE).
+AI Fact-Check Assistant (formerly AI Fact Check) itself is licensed under the **GNU GPL-3.0 (or any later version)**; see [LICENSE](../LICENSE).
 The same information is in the app: ⚙ Settings → "ℹ️ About". It comes from `android/app/src/main/assets/licenses.txt`
 (English, with the full license texts).
 
@@ -12,7 +12,7 @@ The same information is in the app: ⚙ Settings → "ℹ️ About". It comes fr
 
 | Source | Requirement | What we do |
 |---|---|---|
-| youtubedl-android (GPL-3.0), FFmpeg (with x264 and others, GPL), readline, gdbm (GPL-3.0) | When the app is given to anyone: the whole app must be under a GPL-3.0-compatible license; recipients must be able to get the complete source code; the license text must be included; no further restrictions | The app is GPL-3.0; the full text is in `LICENSE` and in the app's "About". **The repository is private for now: before giving the APK to anyone, make the repository public or give them the source code too** |
+| youtubedl-android (GPL-3.0), FFmpeg (with x264 and others, GPL), readline, gdbm (GPL-3.0) | When the app is given to anyone: the whole app must be under a GPL-3.0-compatible license; recipients must be able to get the complete source code; the license text must be included; no further restrictions | The app is GPL-3.0; the full text is in `LICENSE` and in the app's "About". The source code is public at https://github.com/NcdyCad/ai-fact-check; each release is tagged, so the source of every APK can be found |
 | Apache-2.0 (sherpa-onnx, AndroidX, Material, Kotlin, OpenCC, Jackson, Apache Commons and others) | Include the license text; keep copyright and NOTICE statements | Full text and the Apache Commons NOTICE in the app's "About"; `assets/opencc/LICENSE` is OpenCC's own copy |
 | MIT (ONNX Runtime, QuickJS) | Keep the copyright notice and license text | The app's "About" |
 | PSF License (Python) | Keep PSF's copyright and license notice | The app's "About" |
@@ -30,14 +30,15 @@ Also:
   are not modified by us. Their source is at [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) and
   [termux-packages](https://github.com/termux/termux-packages), as stated in "About".
 - The two speech models are not in the APK. The ONNX versions converted by k2-fsa are downloaded from Hugging Face only
-  when the user taps download in the app.
+  when the user taps download in the app. The app downloads a fixed revision (commit) of each model and checks every file
+  against its SHA-256 before using it (the revisions and hashes are in `LocalAsr.kt`).
 
 ## Components included in the app
 
 | Component | Version | License | Used for | Link |
 |---|---|---|---|---|
 | youtubedl-android (library, ffmpeg, common) | 0.18.1 | GPL-3.0 | Downloading videos, subtitles and audio | https://github.com/JunkFood02/youtubedl-android |
-| └ yt-dlp | bundled, auto-updated every 3 days | Unlicense | Reading video sites | https://github.com/yt-dlp/yt-dlp |
+| └ yt-dlp | bundled, auto-updated every 3 days (an update is installed only if it matches the SHA2-256SUMS published with that yt-dlp release) | Unlicense | Reading video sites | https://github.com/yt-dlp/yt-dlp |
 | └ Python | 3.12 | PSF-2.0 | Runs yt-dlp | https://www.python.org |
 | └ FFmpeg | 7.1 (with x264, x265, Xvid) | GPL | Converting, extracting video frames | https://ffmpeg.org |
 | └ QuickJS | — | MIT | JavaScript needed by yt-dlp | https://bellard.org/quickjs/ |
@@ -58,8 +59,8 @@ Also:
 
 | Model | Author | License | Download (converted to ONNX int8 by k2-fsa) |
 |---|---|---|---|
-| SenseVoice Small (SenseVoice-Small) | Tongyi Lab, Alibaba Group (FunAudioLLM) | [FunASR Model Open Source License Agreement v1.1](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) | https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17 |
-| Omnilingual ASR 300M (CTC) | Meta | Apache-2.0 | https://huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12 |
+| SenseVoice Small (SenseVoice-Small) | Tongyi Lab, Alibaba Group (FunAudioLLM) | [FunASR Model Open Source License Agreement v1.1](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) | https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17 (revision `2365baeacb50`) |
+| Omnilingual ASR 300M (CTC) | Meta | Apache-2.0 | https://huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12 (revision `6abf1ece20cd`) |
 
 The SenseVoice maintainers have clarified that commercial use is allowed when the model license is followed; section 3 is a
 disclaimer, not a non-commercial restriction; section 2.2 (credit the source and authors, keep the model name) must be followed.
@@ -73,4 +74,4 @@ disclaimer, not a non-commercial restriction; section 2.2 (credit the source and
 | Facebook embedded post page (facebook.com/plugins/post.php) | Facebook's terms |
 | The AI apps and AI APIs the user picks (Anthropic, OpenAI, Google, Groq, Perplexity, OpenRouter, xAI, DeepSeek…), cloud transcription (Groq, OpenAI) | Each provider's own terms and privacy policy; the user's own account or key is used |
 
-AI Fact Check is not affiliated with, sponsored by or endorsed by Google, X, Meta, Alibaba or any AI provider.
+AI Fact-Check Assistant is not affiliated with, sponsored by or endorsed by Google, X, Meta, Alibaba or any AI provider.

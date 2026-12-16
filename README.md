@@ -1,16 +1,21 @@
-# AI Fact Check
+# AI Fact-Check Assistant
 
 [繁體中文](README.zh-TW.md)
 
 An Android app that turns videos (YouTube, Facebook, X, Instagram, TikTok…), social media posts, news pages,
-screenshots or plain text into text, then hands it to an AI (Claude, ChatGPT, Gemini…) to fact-check it.
+screenshots or plain text into text, then hands it to an AI (Claude, ChatGPT, Gemini…) to **help you fact-check it**.
 The interface is available in 12 languages.
 
-- **Download:** the APK is attached to the [Releases](../../releases). It needs a 64-bit phone running Android 7.0 or later.
+AI makes mistakes and can even invent sources. This app is an assistant: answers show whether the AI really searched the
+web and found sources. For anything important, open the sources and check them yourself instead of relying on the verdict.
+
+- **Download:** no APK is provided on GitHub. Build it yourself from the source code (see [Building](#building)). It runs on
+  64-bit phones with Android 7.0 or later.
 - **User guide:** [English](成品/User-Guide.txt) · [繁體中文](成品/使用說明.txt)
-- **Current version:** 1.0.1 (1.0.0 was the first official release).
-- **Former name:** Video to Text (影片轉文字), versions 2.x. The package name `tw.v2t.app` is unchanged and the version
-  code keeps increasing, so 1.0 installs over the old versions and keeps their settings.
+- **Current version:** 1.0.2 (1.0.0 was the first official release). What changed in each version: [changelog](CHANGELOG.md).
+- **Names:** AI Fact-Check Assistant (AI 輔助查核 in Chinese) since 1.0.2; AI Fact Check in 1.0–1.0.1; Video to Text
+  (影片轉文字) in versions 2.x. The package name `tw.v2t.app` has never changed and the version code keeps increasing,
+  so a new version installs over an old one and keeps its settings.
 
 ## Features
 
@@ -32,6 +37,13 @@ The interface is available in 12 languages.
   - The app respects each app's image limit per message: 20 for Claude, 10 for the others.
   - Gemini drops the text when it receives images, so the app reminds the user to paste the full text, which is already on the clipboard.
 - **Asking the AI.** Open an AI app, or get the answer inside the app with your own API key.
+- **How far to trust the answer** (answers inside the app). The app reads the service's own records to show whether the
+  AI really searched the web and found sources. Without sources the answer shows a warning, and copying the social media
+  reply asks for confirmation first. If images are added or removed after the answer, it is marked as out of date.
+- **Prompt protection** (answers inside the app). The checking rules go in the system field and the content is wrapped
+  in random markers, which makes it harder for instructions hidden in a page or post to steer the AI (it can't be
+  guaranteed). **External AI apps only accept one pasted block, so the rules and the content can't be kept apart there
+  and this protection doesn't apply.**
 - **First-run intro.** New installs get a short four-page intro: language, what the app does, how to use it, and which AI app and speech model to set up. Users must confirm that AI can be wrong. The intro can be skipped and reopened from Settings.
 - **Fact-checkers.** The prompt asks the AI to search fact-checking organizations itself and report, under its verdict, whether they have already checked the story.
 - **Custom prompts.** Prompts can be edited, and the answer can end with a ready-made social media reply in a tone you choose.
@@ -39,20 +51,21 @@ The interface is available in 12 languages.
 ## Privacy
 
 The app has no server of its own and collects nothing. Content goes only to the services the user chooses
-(AI apps or APIs, cloud transcription, FxTwitter), and API keys stay on the phone.
+(AI apps or APIs, cloud transcription, FxTwitter). API keys stay on the phone, encrypted with the Android Keystore and
+left out of cloud backups, and requests that carry a key go over HTTPS only.
 Google ML Kit text recognition sends usage statistics (no images or text) to Google.
 Details: [Privacy policy](docs/PRIVACY.md).
 
 ## License
 
-AI Fact Check is free software, licensed under the **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)).
+AI Fact-Check Assistant is free software, licensed under the **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)).
 It has to be: the bundled youtubedl-android and FFmpeg are GPL.
 
 - You may use, modify and share it. When you share the app (modified or not), you must also provide its source code under the same license.
-- The repository is private for now. **Before giving the APK to anyone, make the repository public or give them the source code too.**
+- The source code is public on GitHub, and every release has a matching tag.
 - Third-party components, models and their licenses: [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
   The same list, with the full license texts, is in the app under ⚙ Settings → "ℹ️ About".
-- AI Fact Check is not affiliated with Google, X, Meta, Alibaba or any AI provider.
+- AI Fact-Check Assistant is not affiliated with Google, X, Meta, Alibaba or any AI provider.
 
 ## Project layout
 
@@ -74,7 +87,8 @@ LICENSE                GNU GPL v3
 
 Requirements: JDK 17 and the Android SDK (compileSdk 36). The Gradle Wrapper downloads Gradle 8.13.
 
-1. **Signing.** Copy `android/keystore.properties.example` to `android/keystore.properties` and fill in your keystore details. Without this file the build still works, but the release APK is unsigned.
+1. **Signing.** Copy `android/keystore.properties.example` to `android/keystore.properties` and fill in your keystore details. Without this file the build still works, but the release APK is unsigned and can't be installed on a phone.
+   An APK signed with your own key can't be installed over one signed with a different key: uninstall that one first.
 2. **Strings.** After editing `android/i18n/*.txt`, run `python android/i18n/gen.py`.
 3. **Build and test:**
 

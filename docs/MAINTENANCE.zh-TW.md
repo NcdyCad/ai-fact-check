@@ -5,7 +5,7 @@
 之後可能要更新、或哪天突然壞掉時要先檢查的東西。
 「在哪裡改」寫的是檔案和程式裡的名稱（行號會變，用搜尋找）。
 
-最後整理：2026-12-15（1.0）
+最後整理：2026-12-16（1.0.2）
 
 ---
 
@@ -30,6 +30,21 @@
 - 例子：Groq 的 `groq/compound` 在 2026/9/21 停用，已改成 `openai/gpt-oss-120b`。
 - 每個服務能不能上網查（`search`）、能不能看圖（`vision`）也寫在同一個地方。服務商改了要跟著改。
 - 用 API 回答時的 Claude 拒答處理在 `AiClient.kt`，搜尋 `REFUSED`。
+- **有沒有真的上網查**（1.0.2 起）：不再只看「有沒有開搜尋」，而是看服務回傳的工具執行紀錄，
+  記成 `enum class Search`（DONE／EMPTY／FAILED／SKIPPED／OFF／UNSUPPORTED／UNKNOWN）。
+  各家怎麼判斷寫在 `AiClient.kt` 每個服務的函式裡（搜尋 `SearchCount`、`groundingMetadata`、`executed_tools`）。
+  服務商改了回應格式時，單元測試 `SearchStatusTest` 會先壞，照新格式改判斷。
+  回答卡片上的警告：沒有來源（`ans_no_sources`）、內容改過（`ans_stale`）；沒有來源時複製社群回覆會先跳確認。
+- **提示詞的結構**（1.0.2 起，`Modes.kt` → `Prompt.parts`）：規則放在服務的 system 欄位
+  （Anthropic `system`、OpenAI Responses `instructions`、Gemini `systemInstruction`、其他服務 role=system），
+  要查的內容放在 user 訊息，前後用每次隨機的 `BEGIN MATERIAL xxxxxxxx`／`END MATERIAL xxxxxxxx` 框起來；
+  `prompt_material_rule` 告訴 AI 框裡的東西只是資料。交給外部 AI App 時只能整段貼上（`Prompt.wrap`），沒辦法分 system／user。
+- **網址和 Key 的安全規則**（1.0.2 起）：
+  - 帶 Key 的請求只走 HTTPS（`Net.kt` → `keyedUrlOk`）；選「其他（OpenAI 相容）」時可以打開「允許區網 http://」，只限私有 IP 和本機。
+  - 不自動跟著轉址（`instanceFollowRedirects = false`），回應最多讀 8 MB（`Net.MAX_API_RESPONSE`）。
+  - API Key 用 Android Keystore（AES-GCM）加密存放（`Keys.kt`），舊版的明文 Key 第一次開 App 時自動轉換；
+    App 資料不進雲端備份和裝置轉移（`AndroidManifest.xml`、`res/xml/data_extraction_rules.xml`）。
+  - 正式版預設不寫 logcat；進階設定 →「疑難排解」→「除錯記錄」打開才寫（`MainActivity.dbgSave`）。
 
 ## 2. 雲端聽寫（影片沒有字幕時）
 
@@ -48,17 +63,30 @@
 
 | 模型 | 下載位置（Hugging Face） | 檔案大小 |
 |---|---|---|
-| SenseVoice（中英日韓粵） | `huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17` | model.int8.onnx 239,233,841 bytes、tokens.txt 315,894 bytes |
-| Omnilingual ASR 300M（1600 多種語言） | `huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12` | model.int8.onnx 365,352,120 bytes、tokens.txt 86,423 bytes |
+| SenseVoice（中英日韓粵） | `huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`，版本 `2365baeacb507f821a0c8120fcee3d484dba7a07` | model.int8.onnx 239,233,841 bytes、tokens.txt 315,894 bytes |
+| Omnilingual ASR 300M（1600 多種語言） | `huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12`，版本 `6abf1ece20cd2308bdb7d13cd78ec1c44fa4c094` | model.int8.onnx 365,352,120 bytes、tokens.txt 86,423 bytes |
 
-- **檔案大小要完全一樣**，App 才會當作下載完成。Hugging Face 上的檔案被換掉、或網址失效時，下載會一直失敗或一直重下。要更新網址和大小。
+- 下載網址固定在上面的版本（commit），不是 `main`：上游之後改了檔案，App 也不會下載到不一樣的東西。
+- 每個檔案的 **SHA-256** 寫在 `LocalModel` 裡（`ModelFile`）。下載完比對，不一樣就刪掉、顯示錯誤。
+  舊版下載的模型沒比對過，第一次用的時候會比對一次，通過後留下 `.ok-<版本前 12 碼>` 記號，之後不再重算。
+- **要換模型版本時**：同時改版本（`rev`）、檔案大小和 SHA-256。
+  雜湊怎麼查：`https://huggingface.co/api/models/<repo>/tree/<版本>` 裡 LFS 檔案的 `lfs.oid` 就是 SHA-256；
+  tokens.txt 不是 LFS，要下載後自己算（`sha256sum`）。單元測試 `IntegrityTest` 會檢查格式。
+- **檔案大小和雜湊要完全一樣**，App 才會當作下載完成。網址失效時下載會一直失敗，要更新版本、大小和雜湊。
 - SenseVoice 刻意用 2024-07-17 版：2025-09-09 版在目前的 sherpa-onnx 上，語言判斷和標點都會壞掉（實測）。
 - sherpa-onnx 函式庫：`android/app/libs/sherpa-onnx-static-link-onnxruntime-2.0.4.aar`。換新版要重新測兩個模型。
 
 ## 4. 影片下載核心（yt-dlp）
 
 - 函式庫：`android/app/build.gradle.kts` 裡的 `io.github.junkfood02.youtubedl-android`（library 和 ffmpeg，目前 0.18.1）。
-- App 每 3 天會自動更新一次 yt-dlp（STABLE 版）。在哪裡改：`Core.kt`，搜尋 `updateYoutubeDL`。
+- App 每 3 天會自動更新一次 yt-dlp。在哪裡改：`YtdlpUpdate.kt`（`Core.kt` 呼叫它）。
+  - 1.0.2 起不用函式庫內建的 `updateYoutubeDL`（它不比對雜湊），改成自己做：
+    從 `api.github.com/repos/yt-dlp/yt-dlp/releases/latest` 讀最新版，只接受
+    `https://github.com/yt-dlp/yt-dlp/releases/download/` 開頭的網址，下載 `yt-dlp` 和同一版的 `SHA2-256SUMS`，
+    **雜湊一致才換上**；不一致就保留原本的版本，畫面顯示「和官方公布的雜湊值不一致，沒有安裝」。
+  - 裝的位置（`no_backup/youtubedl-android/yt-dlp/yt-dlp`）和記版本的方式（`youtubedl-android` 這個 SharedPreferences 的
+    `dlpVersion`、`dlpVersionName`）和函式庫一樣。**升級 youtubedl-android 時要確認這兩件事沒變**。
+  - yt-dlp 官方另外有 `SHA2-256SUMS.sig`（GPG 簽章），目前沒有驗證簽章，只比對同一個 release 公布的雜湊。
 - 進階設定裡也有手動更新的按鈕（「更新下載核心」）。
 - **YouTube／FB 突然抓不到影片時**：
   1. 先在進階設定手動更新 yt-dlp。
@@ -173,23 +201,34 @@
 - 1.0.0 是第一個正式版。之前叫「影片轉文字」，版本到 2.10（`versionCode` 14）；1.0.0 的 `versionCode` 是 15。
 - `versionName` 可以從 1.0 重新算，但 **`versionCode` 一定要比上一版大**，不然舊版的手機不能覆蓋安裝。
 
+## 12.1 App 名稱
+
+- 全名是 `app_name`（「AI 輔助查核」／「AI Fact-Check Assistant」）：App 裡的標題、App 資訊、通知、分享選單都用它。
+- 桌面圖示下面用短名稱 `app_name_short`（`AndroidManifest.xml` 裡 `MainActivity` 的 `android:label`）。
+  英文全名太長，桌面會被截成「AI Fact-Chec…」，所以英文和其他外語的短名稱是「AI Fact-Check」；中文的短名稱和全名一樣。
+- 套件名稱 `tw.v2t.app`、repo 名稱 `ai-fact-check`、User-Agent 和 log 標籤 `AIFactCheck` 都不改。
+
 ## 13. 發新版的步驟
 
 1. 改版本號：`android/app/build.gradle.kts` 的 `versionCode`（每次加 1）和 `versionName`。
 2. 在 `成品/使用說明.txt` 和 `成品/User-Guide.txt` 最上面寫這版改了什麼（中英兩版都要）。
+   也要更新 `CHANGELOG.md` 和 `CHANGELOG.zh-TW.md`。
 3. 測試和打包（專案路徑有中文，Windows 上先 `subst V: <專案資料夾>`，再到 `V:\android` 執行）：
    ```
    gradlew testDebugUnitTest assembleRelease
    ```
 4. 把 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` 複製成 `成品/AI-Fact-Check.apk`。
 5. 檢查簽章（第 11 節的 SHA-256）。
-6. 建立私人的 GitHub Release（標籤 `vX.Y.Z`，說明中英兩版）。附件名稱只用英文：
-   `AI-Fact-Check-X.Y.Z.apk`、`guide-zh-TW.txt`、`guide-en.txt`。
+6. 建立 GitHub Release（標籤 `vX.Y.Z`）。**每次都要附更新說明，中文在前、英文在後**，格式照 1.0.1 的 Release；
+   內容和 CHANGELOG 一致。安全性修正只寫「修了什麼、使用者要注意什麼」，不寫攻擊方法的細節。
+   **不要附 APK 或其他檔案**：Release 只有 tag 和更新說明。APK 只留在本機的 `成品/`（不進 git）。
+7. 推上 GitHub 前檢查：不能有個人資料（信箱、本機路徑）和金鑰；不要 force push。
 
 ## 14. 授權和隱私
 
 - App 以 GPL-3.0（或更新版本）授權（`LICENSE`），因為內建的 youtubedl-android 和 FFmpeg 是 GPL。
-- **把 APK 給別人之前**：repo 要公開，或把原始碼一起給對方（GPL 的要求）。只有自己用就沒有這個問題。
+- repo 是公開的（https://github.com/NcdyCad/ai-fact-check）。GitHub 上不放 APK，但 GPL 要求你給了 APK 的人
+  拿得到對應的原始碼：每個給出去的版本，GitHub 上都要有對應的 tag（`vX.Y.Z`）。
 - 加新的函式庫、模型、線上服務，或升級版本時：
   1. 先查它的授權有沒有特別要求（例如要註明作者、不能商用、要附原始碼）。
   2. 更新 `android/app/src/main/assets/licenses.txt`（App 的「ℹ️ 關於」會顯示）、
@@ -197,4 +236,12 @@
   3. 會把資料送到新的地方時，更新 `docs/PRIVACY.md`、`docs/PRIVACY.zh-TW.md`，
      以及 `android/i18n/*.txt` 的 `about_privacy`（12 種語言）。
 - SenseVoice 模型的協議要求註明出處、作者並保留模型名稱：不要把設定裡的「SenseVoice」改成別的名字。
+- **已知的授權問題：Google ML Kit 和 GPL**（2026-12 整理，不是法律意見）：
+  - ML Kit（`text-recognition-chinese`）是 Google 的專有軟體，只有二進位檔、禁止逆向工程，內建在 APK 裡。
+  - youtubedl-android 是 GPL-3.0 的 Java 函式庫，和 App 在同一個程式裡執行。GPL-3.0 要求整個合併的程式都能以 GPL 取得
+    「對應原始碼」，ML Kit 不是作業系統的「系統函式庫」，原始碼也拿不到，所以兩者放在同一個 APK 裡散布，有不相容的疑慮。
+  - App 自己的程式是我們寫的，可以加例外條款；但 youtubedl-android、FFmpeg 的著作權人不是我們，我們沒辦法替它們加例外。
+  - 目前決定：先保留 ML Kit（「也查影片畫面」預設關閉）。不擋發版，但之後要處理。
+  - 可以的做法：改用開源的文字辨識（例如 PaddleOCR 的 ONNX 模型，Apache-2.0，可以用已經內建的 ONNX Runtime；
+    或 Tesseract，Apache-2.0），換掉後就沒有這個問題。換之前要用 `FrameEvalTest` 比較準確度。
 - 說明文件都要有中英兩版：英文是 `*.md`，中文是 `*.zh-TW.md`；使用說明是 `成品/使用說明.txt` 和 `成品/User-Guide.txt`。

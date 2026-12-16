@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 由 android/i18n/gen.py 產生，請改 i18n/*.txt 再重新產生 -->
 <resources>
-    <string name="app_name">"AI Fact Check"</string>
-    <string name="tagline">"Video · postingan · tangkapan layar → cek fakta dengan AI"</string>
+    <string name="app_name">"AI Fact-Check Assistant"</string>
+    <string name="app_name_short">"AI Fact-Check"</string>
+    <string name="tagline">"Video · postingan · tangkapan layar → cek fakta dibantu AI"</string>
     <string name="settings">"Setelan"</string>
     <string name="back">"Kembali"</string>
     <string name="input_hint">"Tempel tautan, atau teks yang ingin dicek"</string>
@@ -10,7 +11,7 @@
     <string name="pick">"Tangkapan"</string>
     <string name="start">"Mulai"</string>
     <string name="cancel">"Batal"</string>
-    <string name="tips">"💡 Cara tercepat\n① Di YouTube, Facebook, Instagram, dll., ketuk Bagikan → \"AI Fact Check\"\n② Lihat postingan atau gambar mencurigakan? Ambil tangkapan layar lalu bagikan ke sini juga\n③ Setelah siap, ketuk \"Tanya AI\" di bawah"</string>
+    <string name="tips">"💡 Cara tercepat\n① Di YouTube, Facebook, Instagram, dll., ketuk Bagikan → \"AI Fact-Check Assistant\"\n② Lihat postingan atau gambar mencurigakan? Ambil tangkapan layar lalu bagikan ke sini juga\n③ Setelah siap, ketuk \"Tanya AI\" di bawah"</string>
     <string name="label_desc">"📝 Deskripsi postingan / video"</string>
     <string name="label_summary">"📝 Ringkasan"</string>
     <string name="label_body">"📄 Isi"</string>
@@ -67,6 +68,7 @@
     <string name="clipboard_empty">"Papan klip kosong"</string>
     <string name="too_many_images">"Maksimal %1$d gambar; sisanya dilewati"</string>
     <string name="cannot_read_image">"Gambar tidak bisa dibaca"</string>
+    <string name="image_too_big">"Gambar di atas %1$d MB dilewati"</string>
     <string name="images_ready">"Gambar siap. Ketuk \"%1$s\""</string>
     <string name="images_title">"%1$d gambar"</string>
     <string name="images_body">"Gambar sudah siap. Kamu bisa menulis catatan atau pertanyaan di kotak atas, lalu ketuk \"%1$s\"."</string>
@@ -95,8 +97,15 @@
     <string name="asking_search">"%1$s sedang mencari dan mengecek…"</string>
     <string name="answer_done">"AI sudah menjawab"</string>
     <string name="answer_title">"🤖 Jawaban dari %1$s"</string>
-    <string name="answer_searched">"mencari di internet"</string>
-    <string name="answer_not_searched">"tanpa pencarian internet"</string>
+    <string name="ans_search_done">"mencari di web"</string>
+    <string name="ans_search_empty">"sudah mencari, tapi tidak ada yang berguna"</string>
+    <string name="ans_search_failed">"pencarian web gagal"</string>
+    <string name="ans_search_skipped">"kali ini tidak mencari di web"</string>
+    <string name="ans_search_off">"pencarian web mati"</string>
+    <string name="ans_search_unsupported">"layanan ini tidak bisa mencari di web"</string>
+    <string name="ans_search_unknown">"tidak bisa memastikan pencarian web"</string>
+    <string name="ans_no_sources">"⚠️ Tidak ada sumber web yang mendukung jawaban ini, jadi bisa saja usang atau salah. Periksa sendiri sebelum mengandalkan atau membagikannya."</string>
+    <string name="ans_stale">"⚠️ Konten berubah setelah jawaban ini (gambar ditambah atau dihapus), jadi jawabannya belum mencakup perubahan itu. Tanyakan lagi ke AI."</string>
     <string name="answer_empty">"(AI tidak mengirim teks)"</string>
     <string name="sources">"📚 Sumber"</string>
     <string name="api_no_key_title">"API belum diatur"</string>
@@ -167,6 +176,8 @@
     <string name="err_no_subs_local">"Belum ada model ponsel yang diunduh. Unduh di Setelan, atau ubah transkripsi ke Otomatis."</string>
     <string name="err_local_lang">"Model SenseVoice di ponsel tidak mengerti bahasa video ini (hanya mendukung Mandarin, Inggris, Jepang, Korea, dan Kanton).\nUnduh model \"1600+ bahasa\" di Setelan, atau atur transkripsi cloud."</string>
     <string name="err_oom">"Memori tidak cukup untuk transkripsi di ponsel. Coba transkripsi cloud."</string>
+    <string name="local_model_bad">"Model suara yang diunduh tidak lolos pemeriksaan integritas, jadi sudah dihapus. Unduh lagi di Setelan."</string>
+    <string name="update_bad_hash">"file yang diunduh tidak cocok dengan checksum resmi, jadi tidak dipasang"</string>
     <string name="err_too_long">"Videonya terlalu panjang (audio lebih dari 25 MB) untuk transkripsi cloud."</string>
     <string name="err_asr_key">"Kunci API %1$s salah atau kedaluwarsa. Tempel lagi di Setelan."</string>
     <string name="err_asr_quota">"Kuota %1$s habis (atau terlalu banyak permintaan). Coba lagi nanti, atau pakai transkripsi di ponsel."</string>
@@ -221,6 +232,8 @@
     <string name="pref_app_lang">"🌐 Bahasa aplikasi"</string>
     <string name="app_lang_system">"Ikuti sistem"</string>
     <string name="pref_update">"🔄 Perbarui mesin unduhan"</string>
+    <string name="pref_debug_log">"Log debug"</string>
+    <string name="pref_debug_log_sum">"Menulis setiap langkah ke log sistem (logcat), hanya perlu saat melaporkan masalah. Berisi tautan atau teks yang Anda masukkan, jadi biasanya biarkan mati."</string>
     <string name="update_current">"Versi saat ini: %1$s"</string>
     <string name="loading">"memuat"</string>
     <string name="updating">"Memperbarui…"</string>
@@ -233,7 +246,7 @@
     <string name="about_credits">"Perangkat lunak bebas berlisensi GPL-3.0. Unduhan video: yt-dlp dan FFmpeg (youtubedl-android). Transkripsi di ponsel: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM), dan Omnilingual ASR (Meta). Teks di bingkai video: Google ML Kit. Konversi aksara Mandarin: OpenCC."</string>
     <string name="about_tap">"Ketuk untuk melihat lisensi open-source dan catatan privasi"</string>
     <string name="about_title">"Lisensi open-source dan privasi"</string>
-    <string name="about_privacy">"Privasi: aplikasi ini tidak punya server sendiri dan tidak mengumpulkan data Anda. Yang Anda periksa hanya dikirim ke layanan yang Anda pakai: aplikasi atau API AI pilihan Anda, transkripsi cloud (audio video), FxTwitter (tautan X), dan situs web yang Anda tempel. Kunci API hanya disimpan di ponsel ini. Pengenalan teks Google ML Kit berjalan di ponsel dan tidak mengirim gambar atau teks Anda, tetapi mengirim statistik penggunaan (seperti kecepatan, galat, model ponsel, dan versi aplikasi) ke Google. Saat mengunduh model transkripsi dan memperbarui mesin unduhan, aplikasi terhubung ke Hugging Face dan GitHub."</string>
+    <string name="about_privacy">"Privasi: aplikasi ini tidak punya server sendiri dan tidak mengumpulkan data Anda. Yang Anda periksa hanya dikirim ke layanan yang Anda pakai: aplikasi atau API AI pilihan Anda, transkripsi cloud (audio video), FxTwitter (tautan X), dan situs web yang Anda tempel. Kunci API hanya disimpan di ponsel ini. Pengenalan teks Google ML Kit berjalan di ponsel dan tidak mengirim gambar atau teks Anda, tetapi mengirim statistik penggunaan (seperti kecepatan, galat, model ponsel, dan versi aplikasi) ke Google. Saat mengunduh model transkripsi dan memperbarui mesin unduhan, aplikasi terhubung ke Hugging Face dan GitHub. Kunci API dienkripsi dengan Android Keystore ponsel, dan data aplikasi tidak ikut dicadangkan ke cloud atau dipindahkan ke ponsel baru."</string>
     <string name="no_browser">"Tidak ada peramban"</string>
     <string name="init_failed">"Gagal memulai: %1$s"</string>
     <string name="save">"Simpan"</string>
@@ -242,6 +255,8 @@
     <string name="pref_key">"Kunci API"</string>
     <string name="key_set">"Sudah diatur ✓"</string>
     <string name="key_unset">"Belum diatur"</string>
+    <string name="key_save_failed">"Kunci tidak bisa disimpan dengan aman di ponsel ini. Coba lagi."</string>
+    <string name="key_lost">"Kunci API yang tersimpan tidak bisa dibaca lagi dan sudah dihapus. Masukkan lagi di Pengaturan."</string>
     <string name="key_dialog_msg">"Hanya disimpan di ponsel ini dan hanya dikirim ke %1$s."</string>
     <string name="paste_key">"Tempel kunci API"</string>
     <string name="pref_model">"Model"</string>
@@ -252,6 +267,11 @@
     <string name="pref_url">"URL server"</string>
     <string name="url_msg">"Alamat sampai /v1 dari server /chat/completions yang kompatibel OpenAI (Ollama, LM Studio, vLLM…)."</string>
     <string name="url_msg_asr">"Alamat sampai /v1 dari server /audio/transcriptions yang kompatibel OpenAI."</string>
+    <string name="pref_lan_http">"Izinkan http:// jaringan lokal"</string>
+    <string name="pref_lan_http_sum">"Hanya untuk server di jaringan Anda sendiri (mis. 192.168.x.x, localhost). http:// tidak dienkripsi: orang lain di Wi-Fi yang sama bisa melihat kunci dan konten Anda."</string>
+    <string name="url_blocked">"⚠️ Tidak dipakai: alamat ini bukan https://"</string>
+    <string name="insecure_url">"Alamat ini tidak aman, jadi tidak ada yang dikirim: hanya https:// yang diizinkan. Untuk memakai http:// dengan server di jaringan Anda, aktifkan \"Izinkan http:// jaringan lokal\" di pengaturan layanan."</string>
+    <string name="response_too_large">"Respons terlalu besar, jadi pembacaan dihentikan."</string>
     <string name="pref_search">"🔎 Izinkan AI mencari di internet"</string>
     <string name="search_on">"Aktif: mengecek berita dan sumber terbaru (disarankan)"</string>
     <string name="search_off">"Nonaktif: hanya menjawab dari yang diketahui"</string>
@@ -297,6 +317,8 @@
     <string name="clip_is_ours">"Papan klip hanya berisi pertanyaan yang disalin aplikasi ini untuk AI. Salin dulu tautan atau teks yang ingin diperiksa."</string>
     <string name="copy_reply">"Salin balasan"</string>
     <string name="reply_copied">"Tersalin. Tempel di kolom komentar"</string>
+    <string name="reply_unbacked">"Jawaban ini tidak didukung sumber web, jadi balasannya bisa menyajikan hal yang belum terbukti sebagai fakta. Tetap salin?"</string>
+    <string name="copy_anyway">"Tetap salin"</string>
     <string name="reading_post">"Membaca postingan…"</string>
     <string name="sec_quote">"[Postingan yang dikutip]"</string>
     <string name="sec_community_note">"[Catatan Komunitas X]"</string>

@@ -1,4 +1,4 @@
-AI Fact Check
+AI Fact-Check Assistant (formerly AI Fact Check)
 Copyright (C) 2026 NcdyCad
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
@@ -7,7 +7,7 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 Source code: https://github.com/NcdyCad/ai-fact-check
 
-AI Fact Check is not affiliated with, sponsored by or endorsed by Google, X, Meta, Alibaba, or any AI provider whose app or service it can use.
+AI Fact-Check Assistant is not affiliated with, sponsored by or endorsed by Google, X, Meta, Alibaba, or any AI provider whose app or service it can use.
 
 
 ━━━━━━━━━━━━━━━━━━━━
@@ -17,7 +17,7 @@ AI Fact Check is not affiliated with, sponsored by or endorsed by Google, X, Met
 youtubedl-android 0.18.1 (library, ffmpeg, common) — GPL-3.0
 https://github.com/JunkFood02/youtubedl-android (fork of https://github.com/yausername/youtubedl-android)
 It bundles these programs, unmodified:
-• yt-dlp — The Unlicense — https://github.com/yt-dlp/yt-dlp (the app updates it from GitHub every 3 days)
+• yt-dlp — The Unlicense — https://github.com/yt-dlp/yt-dlp (the app updates it from the official GitHub releases every 3 days, and installs an update only if it matches the SHA2-256SUMS published with it)
 • Python 3.12 — Python Software Foundation License Version 2 — https://www.python.org
 • FFmpeg 7.1 — built with x264, x265 and Xvid, so it is distributed under the GNU GPL — https://ffmpeg.org
 • QuickJS — MIT — Copyright Fabrice Bellard and Charlie Gordon
@@ -52,11 +52,13 @@ SenseVoice Small (SenseVoice-Small)
 Author: Tongyi Lab, Alibaba Group (FunAudioLLM) — https://github.com/FunAudioLLM/SenseVoice
 License: FunASR Model Open Source License Agreement v1.1 (below)
 Converted to ONNX (int8) by the k2-fsa / sherpa-onnx project: https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17
+The app downloads revision 2365baeacb507f821a0c8120fcee3d484dba7a07 and checks each file's SHA-256.
 
 Omnilingual ASR 300M (CTC)
 Author: Meta Platforms, Inc. and affiliates — https://github.com/facebookresearch/omnilingual-asr
 License: Apache-2.0
 Converted to ONNX (int8) by the k2-fsa / sherpa-onnx project: https://huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12
+The app downloads revision 6abf1ece20cd2308bdb7d13cd78ec1c44fa4c094 and checks each file's SHA-256.
 
 
 ━━━━━━━━━━━━━━━━━━━━

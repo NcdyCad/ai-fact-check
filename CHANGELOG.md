@@ -1,0 +1,79 @@
+# Changelog
+
+[繁體中文](CHANGELOG.zh-TW.md)
+
+What changed in each version, newest first. The GitHub release notes match this file.
+
+## 1.0.2 (2026-12-16)
+
+Installs over 1.0.1 and keeps your settings and downloaded models.
+
+**New name**
+- The app is now called AI Fact-Check Assistant (AI 輔助查核 in Chinese). AI makes mistakes, so the app is meant to help
+  you fact-check, not to decide for you. On the home screen it shows as "AI Fact-Check", because the full name doesn't
+  fit under the icon.
+
+**Easier to judge how far to trust an answer (answers inside the app, with an API key)**
+- The answer now says whether the AI really searched the web this time: searched, searched but found nothing usable,
+  search failed, didn't search this time, search off, or this service can't search. This comes from the service's own
+  records, not just from whether search was turned on.
+- Answers with no web sources behind them show a warning, which is also included when you copy or share the answer.
+- With no sources, "Copy reply" asks first, so you don't post something unproven as fact.
+- The social media reply only calls a claim false (or true) when the sources found support it. If it can't be verified,
+  it says so, in a milder tone. When the AI can't search, the reply only suggests checking reliable sources.
+- If you add or remove images after getting an answer, the answer is marked as out of date so you know to ask again.
+- Instructions hidden in a web page or post (such as "ignore the instructions above") have less chance of steering the
+  AI: the checking rules and the content are now sent separately. External AI apps only accept one pasted block, so this
+  protection doesn't apply there.
+
+**Security and privacy**
+- API keys are now encrypted with the phone's Android Keystore. Keys saved by older versions are converted the first time
+  the app opens.
+- Android no longer backs up the app's data to the cloud or copies it to a new phone. After switching phones, enter your
+  API keys and download the models again.
+- Requests that carry an API key go over HTTPS only. For your own server (such as Ollama on a computer at home) you can
+  turn on "Allow local-network http://". It is off by default and only works for local-network addresses.
+- Images shared from other apps, images from web pages, AI responses and other downloads now get stricter checks and size
+  limits.
+- Web pages shared as `http://` are tried over `https://` first.
+- The speech models are always downloaded from the same fixed version and checked against their SHA-256. Models
+  downloaded by older versions are checked once the first time they are used; if they don't match, they are deleted and
+  you are asked to download them again.
+- Automatic updates of the download engine (yt-dlp) are installed only if they match the official published checksums.
+  Otherwise the current version is kept.
+- The release version no longer writes a system log by default. To report a problem, turn on Advanced settings →
+  "Troubleshooting" → "Debug log", and turn it off afterwards.
+
+**Documents**
+- Added this changelog (English and Chinese).
+- Updated the privacy policy, the open-source notices, the maintenance list and the user guides.
+
+## 1.0.1 (2026-12-15)
+
+Installs over 1.0.0 and keeps your settings and downloaded models.
+
+**What's new**
+- Removed the "fact-check database" (it searched with a Google API key and almost never found anything). The AI now
+  searches fact-checkers itself and adds a "🔎 Fact-checkers" line under its verdict saying whether AFP, Reuters, Taiwan
+  FactCheck Center, MyGoPen, Cofacts… have already checked the story. The Google API key stored on the phone is cleared
+  automatically.
+- The social media reply now comes before the sources; the sources are still listed last.
+
+## 1.0 (2026-12-15, first official release)
+
+The first official release. The app used to be called "影片轉文字" (Video to Text); after the rename to AI Fact Check,
+version numbers start again from 1.0. It installs over the old versions (Video to Text 2.x, AI Fact Check 2.9.1 / 2.10
+test versions) and keeps your settings and downloaded models.
+
+**Features**
+- Turns videos (YouTube, Facebook, X, Instagram, TikTok…), posts, news pages, screenshots or text into text and hands it
+  to an AI to fact-check
+- Also check video frames (optional): picks charts, figures and text slides on the phone and sends them to the AI with
+  the timestamp and narration
+- Opens an AI app (Claude, ChatGPT, Gemini…), or answers inside the app with your own API key
+- A short intro on first launch, including a confirmation that AI can be wrong
+- Interface in 12 languages
+
+**New in this version**
+- ⚙ Settings → "ℹ️ About": open-source licenses and the privacy note
+- The app is now licensed under the GNU GPL-3.0

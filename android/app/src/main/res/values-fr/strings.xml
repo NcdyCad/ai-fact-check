@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 由 android/i18n/gen.py 產生，請改 i18n/*.txt 再重新產生 -->
 <resources>
-    <string name="app_name">"AI Fact Check"</string>
-    <string name="tagline">"Vidéos · publications · captures → vérifier avec l\'IA"</string>
+    <string name="app_name">"AI Fact-Check Assistant"</string>
+    <string name="app_name_short">"AI Fact-Check"</string>
+    <string name="tagline">"Vidéos · publications · captures → vérifier avec l\'aide de l\'IA"</string>
     <string name="settings">"Paramètres"</string>
     <string name="back">"Retour"</string>
     <string name="input_hint">"Collez un lien ou le texte à vérifier"</string>
@@ -10,7 +11,7 @@
     <string name="pick">"Capture"</string>
     <string name="start">"Démarrer"</string>
     <string name="cancel">"Annuler"</string>
-    <string name="tips">"💡 Le plus rapide\n① Dans YouTube, Facebook, Instagram, etc., touchez Partager → « AI Fact Check »\n② Une publication ou une image suspecte ? Faites une capture d\'écran et partagez-la ici aussi\n③ Une fois prêt, touchez « Demander à l\'IA » en bas"</string>
+    <string name="tips">"💡 Le plus rapide\n① Dans YouTube, Facebook, Instagram, etc., touchez Partager → « AI Fact-Check Assistant »\n② Une publication ou une image suspecte ? Faites une capture d\'écran et partagez-la ici aussi\n③ Une fois prêt, touchez « Demander à l\'IA » en bas"</string>
     <string name="label_desc">"📝 Description de la publication / vidéo"</string>
     <string name="label_summary">"📝 Résumé"</string>
     <string name="label_body">"📄 Contenu"</string>
@@ -67,6 +68,7 @@
     <string name="clipboard_empty">"Le presse-papiers est vide"</string>
     <string name="too_many_images">"%1$d images maximum ; les autres ont été ignorées"</string>
     <string name="cannot_read_image">"Impossible de lire l\'image"</string>
+    <string name="image_too_big">"Les images de plus de %1$d Mo ont été ignorées"</string>
     <string name="images_ready">"Images prêtes. Touchez « %1$s »"</string>
     <string name="images_title">"%1$d image(s)"</string>
     <string name="images_body">"Les images sont prêtes. Vous pouvez ajouter une remarque ou une question dans la zone ci-dessus, puis toucher « %1$s »."</string>
@@ -95,8 +97,15 @@
     <string name="asking_search">"%1$s recherche et vérifie…"</string>
     <string name="answer_done">"L\'IA a répondu"</string>
     <string name="answer_title">"🤖 Réponse de %1$s"</string>
-    <string name="answer_searched">"recherche sur Internet"</string>
-    <string name="answer_not_searched">"sans recherche sur Internet"</string>
+    <string name="ans_search_done">"recherche web effectuée"</string>
+    <string name="ans_search_empty">"recherche effectuée, rien d\'utile trouvé"</string>
+    <string name="ans_search_failed">"la recherche web a échoué"</string>
+    <string name="ans_search_skipped">"pas de recherche web cette fois"</string>
+    <string name="ans_search_off">"recherche web désactivée"</string>
+    <string name="ans_search_unsupported">"ce service ne peut pas chercher sur le web"</string>
+    <string name="ans_search_unknown">"impossible de confirmer une recherche web"</string>
+    <string name="ans_no_sources">"⚠️ Aucune source web n\'appuie cette réponse : elle peut être dépassée ou fausse. Vérifiez par vous-même avant de vous y fier ou de la partager."</string>
+    <string name="ans_stale">"⚠️ Le contenu a changé après cette réponse (images ajoutées ou retirées) et elle n\'en tient pas compte. Reposez la question à l\'IA."</string>
     <string name="answer_empty">"(L\'IA n\'a renvoyé aucun texte)"</string>
     <string name="sources">"📚 Sources"</string>
     <string name="api_no_key_title">"API non configurée"</string>
@@ -167,6 +176,8 @@
     <string name="err_no_subs_local">"Aucun modèle local téléchargé. Téléchargez-en un dans les Paramètres ou réglez la transcription sur Automatique."</string>
     <string name="err_local_lang">"Le modèle local SenseVoice ne comprend pas la langue de cette vidéo (il ne gère que le chinois, l\'anglais, le japonais, le coréen et le cantonais).\nTéléchargez le modèle « plus de 1600 langues » dans les Paramètres ou configurez la transcription en ligne."</string>
     <string name="err_oom">"Mémoire insuffisante pour transcrire sur le téléphone. Essayez la transcription en ligne."</string>
+    <string name="local_model_bad">"Le modèle vocal téléchargé n\'a pas passé la vérification d\'intégrité et a été supprimé. Retéléchargez-le dans les Paramètres."</string>
+    <string name="update_bad_hash">"le fichier téléchargé ne correspondait pas à la somme de contrôle officielle, il n\'a donc pas été installé"</string>
     <string name="err_too_long">"La vidéo est trop longue (audio de plus de 25 Mo) pour la transcription en ligne."</string>
     <string name="err_asr_key">"La clé d\'API %1$s est incorrecte ou expirée. Collez-la à nouveau dans les Paramètres."</string>
     <string name="err_asr_quota">"Le quota %1$s est épuisé (ou trop de requêtes). Réessayez plus tard ou utilisez la transcription sur le téléphone."</string>
@@ -221,6 +232,8 @@
     <string name="pref_app_lang">"🌐 Langue de l\'appli"</string>
     <string name="app_lang_system">"Langue du système"</string>
     <string name="pref_update">"🔄 Mettre à jour le moteur de téléchargement"</string>
+    <string name="pref_debug_log">"Journal de débogage"</string>
+    <string name="pref_debug_log_sum">"Écrit chaque étape dans le journal système (logcat), utile seulement pour signaler un problème. Il contient les liens ou textes saisis : laissez-le désactivé en temps normal."</string>
     <string name="update_current">"Version actuelle : %1$s"</string>
     <string name="loading">"chargement"</string>
     <string name="updating">"Mise à jour…"</string>
@@ -233,7 +246,7 @@
     <string name="about_credits">"Logiciel libre sous licence GPL-3.0. Téléchargement des vidéos : yt-dlp et FFmpeg (youtubedl-android). Transcription sur le téléphone : sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) et Omnilingual ASR (Meta). Texte des images de la vidéo : Google ML Kit. Conversion du chinois : OpenCC."</string>
     <string name="about_tap">"Touchez pour voir les licences open source et la note de confidentialité"</string>
     <string name="about_title">"Licences open source et confidentialité"</string>
-    <string name="about_privacy">"Confidentialité : l’app n’a pas de serveur à elle et ne collecte pas vos données. Ce que vous vérifiez n’est envoyé qu’aux services que vous utilisez : l’app ou l’API d’IA choisie, la transcription dans le cloud (le son de la vidéo), FxTwitter (liens X) et les sites que vous collez. Les clés d’API restent uniquement sur ce téléphone. La reconnaissance de texte Google ML Kit fonctionne sur le téléphone et n’envoie ni vos images ni vos textes, mais elle envoie des statistiques d’utilisation (vitesse, erreurs, modèle du téléphone, version de l’app…) à Google. Le téléchargement des modèles de transcription et la mise à jour du moteur de téléchargement contactent Hugging Face et GitHub."</string>
+    <string name="about_privacy">"Confidentialité : l’app n’a pas de serveur à elle et ne collecte pas vos données. Ce que vous vérifiez n’est envoyé qu’aux services que vous utilisez : l’app ou l’API d’IA choisie, la transcription dans le cloud (le son de la vidéo), FxTwitter (liens X) et les sites que vous collez. Les clés d’API restent uniquement sur ce téléphone. La reconnaissance de texte Google ML Kit fonctionne sur le téléphone et n’envoie ni vos images ni vos textes, mais elle envoie des statistiques d’utilisation (vitesse, erreurs, modèle du téléphone, version de l’app…) à Google. Le téléchargement des modèles de transcription et la mise à jour du moteur de téléchargement contactent Hugging Face et GitHub. Les clés d\'API sont chiffrées avec l\'Android Keystore du téléphone, et les données de l\'app ne sont incluses ni dans les sauvegardes en ligne ni dans le transfert vers un nouveau téléphone."</string>
     <string name="no_browser">"Aucun navigateur trouvé"</string>
     <string name="init_failed">"Échec de l\'initialisation : %1$s"</string>
     <string name="save">"Enregistrer"</string>
@@ -242,6 +255,8 @@
     <string name="pref_key">"Clé d\'API"</string>
     <string name="key_set">"Configurée ✓"</string>
     <string name="key_unset">"Non configurée"</string>
+    <string name="key_save_failed">"Impossible d\'enregistrer la clé de façon sécurisée sur ce téléphone. Réessayez."</string>
+    <string name="key_lost">"Une clé API enregistrée ne pouvait plus être lue et a été supprimée. Saisissez-la à nouveau dans les Réglages."</string>
     <string name="key_dialog_msg">"Enregistrée uniquement sur ce téléphone et envoyée uniquement à %1$s."</string>
     <string name="paste_key">"Collez la clé d\'API"</string>
     <string name="pref_model">"Modèle"</string>
@@ -252,6 +267,11 @@
     <string name="pref_url">"URL du serveur"</string>
     <string name="url_msg">"Adresse jusqu\'à /v1 de tout serveur /chat/completions compatible OpenAI (Ollama, LM Studio, vLLM…)."</string>
     <string name="url_msg_asr">"Adresse jusqu\'à /v1 de tout serveur /audio/transcriptions compatible OpenAI."</string>
+    <string name="pref_lan_http">"Autoriser http:// sur le réseau local"</string>
+    <string name="pref_lan_http_sum">"Uniquement pour un serveur de votre propre réseau (ex. 192.168.x.x, localhost). http:// n\'est pas chiffré : d\'autres personnes sur le même Wi-Fi pourraient voir votre clé et le contenu."</string>
+    <string name="url_blocked">"⚠️ Non utilisée : cette adresse n\'est pas en https://"</string>
+    <string name="insecure_url">"Cette adresse n\'est pas sécurisée, rien n\'a été envoyé : seul https:// est autorisé. Pour utiliser http:// avec un serveur de votre réseau, activez « Autoriser http:// sur le réseau local » dans les réglages du service."</string>
+    <string name="response_too_large">"La réponse était trop volumineuse, la lecture a été arrêtée."</string>
     <string name="pref_search">"🔎 Laisser l\'IA chercher sur Internet"</string>
     <string name="search_on">"Activé : vérifie l\'actualité et les sources récentes (recommandé)"</string>
     <string name="search_off">"Désactivé : répond seulement avec ce qu\'elle sait"</string>
@@ -297,6 +317,8 @@
     <string name="clip_is_ours">"Le presse-papiers ne contient que la question copiée par cette appli pour l\'IA. Copiez d\'abord le lien ou le texte à vérifier."</string>
     <string name="copy_reply">"Copier la réponse"</string>
     <string name="reply_copied">"Copiée. Collez-la en commentaire"</string>
+    <string name="reply_unbacked">"Cette réponse ne s\'appuie sur aucune source web : le commentaire pourrait présenter comme un fait quelque chose de non prouvé. Le copier quand même ?"</string>
+    <string name="copy_anyway">"Copier quand même"</string>
     <string name="reading_post">"Lecture du post…"</string>
     <string name="sec_quote">"[Post cité]"</string>
     <string name="sec_community_note">"[Note de la communauté X]"</string>

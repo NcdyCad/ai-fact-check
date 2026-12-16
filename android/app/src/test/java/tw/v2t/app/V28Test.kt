@@ -69,9 +69,9 @@ class V28Test {
     @Test fun retiredGroqModelReplaced() {
         val sp = FakePrefs()
         sp.edit().putString("llm", "GROQ").putString("llmModel.GROQ", "groq/compound").apply()
-        assertEquals("openai/gpt-oss-120b", Cfg.llm(sp).model)
+        assertEquals("openai/gpt-oss-120b", Cfg.llm(sp) { "" }.model)
         sp.edit().putString("llmModel.GROQ", "openai/gpt-oss-20b").apply()
-        assertEquals("openai/gpt-oss-20b", Cfg.llm(sp).model)
+        assertEquals("openai/gpt-oss-20b", Cfg.llm(sp) { "" }.model)
         assertEquals("openai/gpt-oss-120b", Llm.GROQ.model)
     }
 

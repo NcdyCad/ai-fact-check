@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 由 android/i18n/gen.py 產生，請改 i18n/*.txt 再重新產生 -->
 <resources>
-    <string name="app_name">"AI Fact Check"</string>
-    <string name="tagline">"Video · bài đăng · ảnh chụp màn hình → kiểm chứng bằng AI"</string>
+    <string name="app_name">"AI Fact-Check Assistant"</string>
+    <string name="app_name_short">"AI Fact-Check"</string>
+    <string name="tagline">"Video · bài đăng · ảnh chụp màn hình → kiểm chứng với sự hỗ trợ của AI"</string>
     <string name="settings">"Cài đặt"</string>
     <string name="back">"Quay lại"</string>
     <string name="input_hint">"Dán liên kết, hoặc đoạn văn cần kiểm chứng"</string>
@@ -10,7 +11,7 @@
     <string name="pick">"Ảnh chụp"</string>
     <string name="start">"Bắt đầu"</string>
     <string name="cancel">"Hủy"</string>
-    <string name="tips">"💡 Cách nhanh nhất\n① Trong YouTube, Facebook, Instagram…, chạm Chia sẻ → \"AI Fact Check\"\n② Thấy bài đăng hay hình ảnh đáng ngờ? Chụp màn hình rồi chia sẻ vào đây\n③ Khi xong, chạm \"Hỏi AI\" ở dưới cùng"</string>
+    <string name="tips">"💡 Cách nhanh nhất\n① Trong YouTube, Facebook, Instagram…, chạm Chia sẻ → \"AI Fact-Check Assistant\"\n② Thấy bài đăng hay hình ảnh đáng ngờ? Chụp màn hình rồi chia sẻ vào đây\n③ Khi xong, chạm \"Hỏi AI\" ở dưới cùng"</string>
     <string name="label_desc">"📝 Mô tả bài đăng / video"</string>
     <string name="label_summary">"📝 Tóm tắt"</string>
     <string name="label_body">"📄 Nội dung"</string>
@@ -67,6 +68,7 @@
     <string name="clipboard_empty">"Bộ nhớ tạm đang trống"</string>
     <string name="too_many_images">"Tối đa %1$d ảnh; phần còn lại đã bị bỏ qua"</string>
     <string name="cannot_read_image">"Không đọc được ảnh"</string>
+    <string name="image_too_big">"Đã bỏ qua ảnh lớn hơn %1$d MB"</string>
     <string name="images_ready">"Ảnh đã sẵn sàng. Chạm \"%1$s\""</string>
     <string name="images_title">"%1$d ảnh"</string>
     <string name="images_body">"Ảnh đã sẵn sàng. Bạn có thể ghi chú hoặc đặt câu hỏi ở ô phía trên, rồi chạm \"%1$s\"."</string>
@@ -95,8 +97,15 @@
     <string name="asking_search">"%1$s đang tìm kiếm và kiểm chứng…"</string>
     <string name="answer_done">"AI đã trả lời"</string>
     <string name="answer_title">"🤖 Câu trả lời của %1$s"</string>
-    <string name="answer_searched">"có tìm trên mạng"</string>
-    <string name="answer_not_searched">"không tìm trên mạng"</string>
+    <string name="ans_search_done">"đã tìm trên web"</string>
+    <string name="ans_search_empty">"đã tìm nhưng không thấy gì hữu ích"</string>
+    <string name="ans_search_failed">"tìm trên web thất bại"</string>
+    <string name="ans_search_skipped">"lần này không tìm trên web"</string>
+    <string name="ans_search_off">"đã tắt tìm trên web"</string>
+    <string name="ans_search_unsupported">"dịch vụ này không tìm được trên web"</string>
+    <string name="ans_search_unknown">"không xác nhận được có tìm trên web không"</string>
+    <string name="ans_no_sources">"⚠️ Câu trả lời này không có nguồn web nào làm căn cứ nên có thể đã cũ hoặc sai. Hãy tự kiểm tra trước khi tin dùng hoặc chia sẻ."</string>
+    <string name="ans_stale">"⚠️ Nội dung đã thay đổi sau câu trả lời này (thêm hoặc xóa ảnh) nên câu trả lời chưa phản ánh điều đó. Hãy hỏi lại AI."</string>
     <string name="answer_empty">"(AI không trả về nội dung)"</string>
     <string name="sources">"📚 Nguồn"</string>
     <string name="api_no_key_title">"Chưa thiết lập API"</string>
@@ -167,6 +176,8 @@
     <string name="err_no_subs_local">"Chưa tải mô hình nào về máy. Hãy tải trong Cài đặt, hoặc đặt chép lời thành Tự động."</string>
     <string name="err_local_lang">"Mô hình SenseVoice trên máy không hiểu ngôn ngữ của video này (chỉ hỗ trợ tiếng Trung, Anh, Nhật, Hàn và Quảng Đông).\nHãy tải mô hình \"hơn 1600 ngôn ngữ\" trong Cài đặt, hoặc thiết lập chép lời trên đám mây."</string>
     <string name="err_oom">"Không đủ bộ nhớ để chép lời trên điện thoại. Hãy thử chép lời trên đám mây."</string>
+    <string name="local_model_bad">"Mô hình giọng nói đã tải không qua được bước kiểm tra toàn vẹn nên đã bị xoá. Hãy tải lại trong Cài đặt."</string>
+    <string name="update_bad_hash">"tệp đã tải không khớp với mã kiểm tra chính thức nên không được cài"</string>
     <string name="err_too_long">"Video quá dài (âm thanh hơn 25 MB) để chép lời trên đám mây."</string>
     <string name="err_asr_key">"Khóa API %1$s sai hoặc đã hết hạn. Vui lòng dán lại trong Cài đặt."</string>
     <string name="err_asr_quota">"Đã hết hạn mức của %1$s (hoặc quá nhiều yêu cầu). Hãy thử lại sau, hoặc dùng chép lời trên điện thoại."</string>
@@ -221,6 +232,8 @@
     <string name="pref_app_lang">"🌐 Ngôn ngữ ứng dụng"</string>
     <string name="app_lang_system">"Theo hệ thống"</string>
     <string name="pref_update">"🔄 Cập nhật công cụ tải xuống"</string>
+    <string name="pref_debug_log">"Nhật ký gỡ lỗi"</string>
+    <string name="pref_debug_log_sum">"Ghi từng bước vào nhật ký hệ thống (logcat), chỉ cần khi báo lỗi. Nhật ký có các liên kết hoặc văn bản bạn nhập, nên bình thường hãy tắt."</string>
     <string name="update_current">"Phiên bản hiện tại: %1$s"</string>
     <string name="loading">"đang tải"</string>
     <string name="updating">"Đang cập nhật…"</string>
@@ -233,7 +246,7 @@
     <string name="about_credits">"Phần mềm tự do theo giấy phép GPL-3.0. Tải video: yt-dlp và FFmpeg (youtubedl-android). Chép lời trên máy: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) và Omnilingual ASR (Meta). Nhận dạng chữ trong khung hình: Google ML Kit. Chuyển đổi chữ Trung: OpenCC."</string>
     <string name="about_tap">"Chạm để xem giấy phép mã nguồn mở và ghi chú quyền riêng tư"</string>
     <string name="about_title">"Giấy phép mã nguồn mở và quyền riêng tư"</string>
-    <string name="about_privacy">"Quyền riêng tư: ứng dụng không có máy chủ riêng và không thu thập dữ liệu của bạn. Nội dung bạn kiểm chứng chỉ được gửi tới các dịch vụ bạn dùng: ứng dụng hoặc API AI bạn chọn, dịch vụ chép lời trên đám mây (âm thanh của video), FxTwitter (liên kết X) và các trang web bạn dán vào. Khóa API chỉ được lưu trên điện thoại này. Nhận dạng chữ của Google ML Kit chạy trên máy, không gửi hình ảnh hay chữ của bạn, nhưng có gửi số liệu sử dụng (như tốc độ, lỗi, mẫu điện thoại, phiên bản ứng dụng) cho Google. Khi tải mô hình chép lời và cập nhật bộ tải, ứng dụng kết nối tới Hugging Face và GitHub."</string>
+    <string name="about_privacy">"Quyền riêng tư: ứng dụng không có máy chủ riêng và không thu thập dữ liệu của bạn. Nội dung bạn kiểm chứng chỉ được gửi tới các dịch vụ bạn dùng: ứng dụng hoặc API AI bạn chọn, dịch vụ chép lời trên đám mây (âm thanh của video), FxTwitter (liên kết X) và các trang web bạn dán vào. Khóa API chỉ được lưu trên điện thoại này. Nhận dạng chữ của Google ML Kit chạy trên máy, không gửi hình ảnh hay chữ của bạn, nhưng có gửi số liệu sử dụng (như tốc độ, lỗi, mẫu điện thoại, phiên bản ứng dụng) cho Google. Khi tải mô hình chép lời và cập nhật bộ tải, ứng dụng kết nối tới Hugging Face và GitHub. Khóa API được mã hóa bằng Android Keystore của điện thoại, và dữ liệu của ứng dụng không được sao lưu lên đám mây hay chuyển sang điện thoại mới."</string>
     <string name="no_browser">"Không tìm thấy trình duyệt"</string>
     <string name="init_failed">"Khởi tạo thất bại: %1$s"</string>
     <string name="save">"Lưu"</string>
@@ -242,6 +255,8 @@
     <string name="pref_key">"Khóa API"</string>
     <string name="key_set">"Đã thiết lập ✓"</string>
     <string name="key_unset">"Chưa thiết lập"</string>
+    <string name="key_save_failed">"Không thể lưu khóa an toàn trên điện thoại này. Vui lòng thử lại."</string>
+    <string name="key_lost">"Một khóa API đã lưu không còn đọc được nên đã bị xóa. Vui lòng nhập lại trong Cài đặt."</string>
     <string name="key_dialog_msg">"Chỉ lưu trên điện thoại này và chỉ gửi tới %1$s."</string>
     <string name="paste_key">"Dán khóa API"</string>
     <string name="pref_model">"Mô hình"</string>
@@ -252,6 +267,11 @@
     <string name="pref_url">"URL máy chủ"</string>
     <string name="url_msg">"Địa chỉ đến /v1 của máy chủ /chat/completions tương thích OpenAI (Ollama, LM Studio, vLLM…)."</string>
     <string name="url_msg_asr">"Địa chỉ đến /v1 của máy chủ /audio/transcriptions tương thích OpenAI."</string>
+    <string name="pref_lan_http">"Cho phép http:// trong mạng nội bộ"</string>
+    <string name="pref_lan_http_sum">"Chỉ dành cho máy chủ trong mạng của bạn (vd. 192.168.x.x, localhost). http:// không được mã hóa: người khác dùng cùng Wi-Fi có thể thấy khóa và nội dung."</string>
+    <string name="url_blocked">"⚠️ Không dùng: địa chỉ này không phải https://"</string>
+    <string name="insecure_url">"Địa chỉ này không an toàn nên chưa gửi gì: chỉ cho phép https://. Muốn dùng http:// với máy chủ trong mạng của bạn, hãy bật \"Cho phép http:// trong mạng nội bộ\" trong cài đặt dịch vụ."</string>
+    <string name="response_too_large">"Phản hồi quá lớn nên đã ngừng đọc."</string>
     <string name="pref_search">"🔎 Cho AI tìm trên mạng"</string>
     <string name="search_on">"Bật: kiểm tra tin tức và nguồn mới nhất (khuyên dùng)"</string>
     <string name="search_off">"Tắt: chỉ trả lời bằng những gì đã biết"</string>
@@ -297,6 +317,8 @@
     <string name="clip_is_ours">"Bộ nhớ tạm chỉ có câu hỏi mà ứng dụng này đã sao chép cho AI. Hãy sao chép link hoặc văn bản cần kiểm tra trước."</string>
     <string name="copy_reply">"Sao chép câu trả lời"</string>
     <string name="reply_copied">"Đã sao chép. Hãy dán vào bình luận"</string>
+    <string name="reply_unbacked">"Câu trả lời này không có nguồn web làm căn cứ nên bình luận có thể nói điều chưa được chứng minh như sự thật. Vẫn sao chép?"</string>
+    <string name="copy_anyway">"Vẫn sao chép"</string>
     <string name="reading_post">"Đang đọc bài đăng…"</string>
     <string name="sec_quote">"[Bài được trích dẫn]"</string>
     <string name="sec_community_note">"[Ghi chú cộng đồng X]"</string>

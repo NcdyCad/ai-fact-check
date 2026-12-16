@@ -19,15 +19,24 @@ import java.net.URL
  * OMNI：Meta Omnilingual ASR 300M（Apache-2.0），1600 多種語言（法、泰、越、孟加拉…），沒有標點。
  *   實測比 Whisper small 快 3 倍，泰文、孟加拉文也不會卡在重複字。
  */
-enum class LocalModel(val dirName: String, private val hf: String, val files: List<Pair<String, Long>>) {
-    SENSEVOICE("sensevoice", "https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main/",
-        listOf("model.int8.onnx" to 239_233_841L, "tokens.txt" to 315_894L)),
-    OMNI("omni", "https://huggingface.co/csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12/resolve/main/",
-        listOf("model.int8.onnx" to 365_352_120L, "tokens.txt" to 86_423L));
+enum class LocalModel(val dirName: String, private val repo: String, val rev: String, val files: List<ModelFile>) {
+    SENSEVOICE("sensevoice", "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17", "2365baeacb507f821a0c8120fcee3d484dba7a07",
+        listOf(ModelFile("model.int8.onnx", 239_233_841L, "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"),
+            ModelFile("tokens.txt", 315_894L, "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"))),
+    OMNI("omni", "csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12", "6abf1ece20cd2308bdb7d13cd78ec1c44fa4c094",
+        listOf(ModelFile("model.int8.onnx", 365_352_120L, "e7c4e54ee4c4c47829cc6667d5d00ed8ea7bef1dcfeef0fce766f77752a2726c"),
+            ModelFile("tokens.txt", 86_423L, "a7a044c52cb29cbe8b0dc1953e92cefd4ca16b0ed968177b6beab21f9a7d0b31")));
 
-    val total = files.sumOf { it.second }
-    fun url(name: String) = hf + name
+    val total = files.sumOf { it.size }
+    /** 固定在某個版本（commit），上游之後改了檔案也不會下載到不一樣的東西 */
+    fun url(name: String) = "https://huggingface.co/$repo/resolve/$rev/$name"
 }
+
+/**
+ * 模型裡的一個檔案：檔名、大小、SHA-256。
+ * 雜湊是 Hugging Face 上那個版本的 LFS 紀錄；tokens.txt 不是 LFS，是下載後自己算的（git blob 雜湊和 HF 上的一致）。
+ */
+data class ModelFile(val name: String, val size: Long, val sha256: String)
 
 object LocalAsr {
 
@@ -35,6 +44,30 @@ object LocalAsr {
 
     fun isReady(c: Context, m: LocalModel) = m.files.all { (n, s) -> File(dir(c, m), n).length() == s }
     fun anyReady(c: Context) = LocalModel.entries.any { isReady(c, it) }
+
+    /** 檔案已經和公布的雜湊比對過的記號（換版本時檔名跟著換） */
+    private fun okMark(c: Context, m: LocalModel) = File(dir(c, m), ".ok-" + m.rev.take(12))
+
+    /** 檔案的雜湊不對（壞掉或被換掉），已經刪掉，要重新下載 */
+    class BadModel : Exception("model checksum mismatch")
+
+    /**
+     * 用之前確認模型檔和公布的雜湊一樣。舊版下載的檔案沒比對過，第一次用時比對一次（多花幾秒），
+     * 通過就留下記號、之後不再重算；不一樣就整個刪掉、不拿來用。
+     */
+    private fun verified(c: Context, m: LocalModel, log: (String) -> Unit): Boolean {
+        if (!isReady(c, m)) return false
+        if (okMark(c, m).exists()) return true
+        val t = System.currentTimeMillis()
+        if (m.files.all { SafeInput.sha256(File(dir(c, m), it.name)) == it.sha256 }) {
+            okMark(c, m).createNewFile()
+            log("本地模型 ${m.name} 檔案比對雜湊通過：${System.currentTimeMillis() - t}ms")
+            return true
+        }
+        log("本地模型 ${m.name} 檔案雜湊不對，已刪除")
+        dir(c, m).deleteRecursively()
+        return false
+    }
 
     // ───── 下載（可以暫停、下次接著下載；兩個模型可以同時下載） ─────
 
@@ -64,16 +97,22 @@ object LocalAsr {
         Thread {
             try {
                 val d = dir(app, m).apply { mkdirs() }
-                d.listFiles()?.forEach { f -> if (m.files.none { f.name == it.first || f.name == it.first + ".part" }) f.delete() }
-                for ((n, size) in m.files) {
+                d.listFiles()?.forEach { f -> if (m.files.none { f.name == it.name || f.name == it.name + ".part" }) f.delete() }
+                var allChecked = true   // 這次每個檔案都比對過雜湊
+                for ((n, size, sha) in m.files) {
                     val out = File(d, n)
-                    if (out.length() == size) continue
+                    if (out.length() == size) { allChecked = false; continue }
                     val part = File(d, "$n.part")
-                    fetch(m, m.url(n), part)
+                    // 上次下載到一半的檔案比應有的大小還大：壞掉了，重新下載
+                    if (part.length() > size) part.delete()
+                    fetch(m, m.url(n), part, size)
                     if (part.length() != size) { part.delete(); throw Exception("size mismatch") }
+                    // 和公布的雜湊不一樣（下載壞掉或被換掉）：刪掉，不拿來用
+                    if (!SafeInput.sha256(part).equals(sha, true)) { part.delete(); throw Exception("checksum mismatch") }
                     out.delete()
                     if (!part.renameTo(out)) throw Exception("cannot save (storage full?)")
                 }
+                if (allChecked) okMark(app, m).createNewFile()
             } catch (_: Stopped) {
             } catch (e: Exception) {
                 synchronized(this) { errors[m] = e.message ?: e.javaClass.simpleName }
@@ -88,12 +127,14 @@ object LocalAsr {
 
     fun delete(c: Context, m: LocalModel) { if (!isDownloading(m)) dir(c, m).deleteRecursively() }
 
-    private fun fetch(m: LocalModel, url0: String, part: File) {
+    /** 下載到 part（可以續傳）；超過應有的大小 max 就停下來、刪掉，不會一直寫到手機滿 */
+    private fun fetch(m: LocalModel, url0: String, part: File, max: Long) {
         var have = part.length()
         var url = url0
         var c: HttpURLConnection
         var hops = 0
         while (true) {  // 自己處理轉址，續傳用的 Range 才不會掉
+            if (!url.startsWith("https://")) throw InsecureUrl(url)
             c = URL(url).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
             c.connectTimeout = 30_000; c.readTimeout = 60_000
@@ -116,6 +157,8 @@ object LocalAsr {
                     if (synchronized(this) { m in stop }) throw Stopped()
                     val n = i.read(buf)
                     if (n < 0) break
+                    have += n
+                    if (have > max) { o.close(); part.delete(); throw Exception("size mismatch") }
                     o.write(buf, 0, n)
                     val now = System.currentTimeMillis()
                     if (now - last > 400) { last = now; listener?.invoke() }
@@ -171,9 +214,10 @@ object LocalAsr {
 
     /** hint：影片自己標示的語言（兩碼）。知道是 SenseVoice 不懂的語言、又有多國語言模型時，直接用多國語言模型，不用先試聽 */
     fun transcribe(c: Context, wav: File, hint: String?, progress: (Int) -> Unit, cancelled: () -> Boolean, log: (String) -> Unit): Result {
-        val sv = isReady(c, LocalModel.SENSEVOICE)
-        val om = isReady(c, LocalModel.OMNI)
-        if (!sv && !om) throw IllegalStateException("no local model")
+        val had = anyReady(c)
+        val sv = verified(c, LocalModel.SENSEVOICE, log)
+        val om = verified(c, LocalModel.OMNI, log)
+        if (!sv && !om) throw if (had) BadModel() else IllegalStateException("no local model")
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
         val t0 = System.currentTimeMillis()
         val skipSv = om && hint != null && hint !in SV_LANGS

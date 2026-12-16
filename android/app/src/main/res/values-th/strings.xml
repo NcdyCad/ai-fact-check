@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 由 android/i18n/gen.py 產生，請改 i18n/*.txt 再重新產生 -->
 <resources>
-    <string name="app_name">"AI Fact Check"</string>
-    <string name="tagline">"วิดีโอ · โพสต์ · ภาพหน้าจอ → ตรวจสอบข้อเท็จจริงด้วย AI"</string>
+    <string name="app_name">"AI Fact-Check Assistant"</string>
+    <string name="app_name_short">"AI Fact-Check"</string>
+    <string name="tagline">"วิดีโอ · โพสต์ · ภาพหน้าจอ → ตรวจสอบข้อเท็จจริงโดยมี AI ช่วย"</string>
     <string name="settings">"การตั้งค่า"</string>
     <string name="back">"กลับ"</string>
     <string name="input_hint">"วางลิงก์ หรือข้อความที่ต้องการตรวจสอบ"</string>
@@ -10,7 +11,7 @@
     <string name="pick">"ภาพหน้าจอ"</string>
     <string name="start">"เริ่ม"</string>
     <string name="cancel">"ยกเลิก"</string>
-    <string name="tips">"💡 วิธีที่เร็วที่สุด\n① ใน YouTube, Facebook, Instagram ฯลฯ แตะ แชร์ → \"AI Fact Check\"\n② เจอโพสต์หรือรูปที่น่าสงสัย? แคปหน้าจอแล้วแชร์มาที่นี่ได้เลย\n③ เสร็จแล้วแตะ \"ถาม AI\" ที่ด้านล่าง"</string>
+    <string name="tips">"💡 วิธีที่เร็วที่สุด\n① ใน YouTube, Facebook, Instagram ฯลฯ แตะ แชร์ → \"AI Fact-Check Assistant\"\n② เจอโพสต์หรือรูปที่น่าสงสัย? แคปหน้าจอแล้วแชร์มาที่นี่ได้เลย\n③ เสร็จแล้วแตะ \"ถาม AI\" ที่ด้านล่าง"</string>
     <string name="label_desc">"📝 คำอธิบายโพสต์ / วิดีโอ"</string>
     <string name="label_summary">"📝 สรุป"</string>
     <string name="label_body">"📄 เนื้อหา"</string>
@@ -67,6 +68,7 @@
     <string name="clipboard_empty">"คลิปบอร์ดว่างเปล่า"</string>
     <string name="too_many_images">"ได้สูงสุด %1$d รูป ที่เหลือถูกข้ามไป"</string>
     <string name="cannot_read_image">"อ่านรูปไม่ได้"</string>
+    <string name="image_too_big">"ข้ามรูปที่ใหญ่เกิน %1$d MB แล้ว"</string>
     <string name="images_ready">"รูปพร้อมแล้ว แตะ \"%1$s\""</string>
     <string name="images_title">"%1$d รูป"</string>
     <string name="images_body">"รูปพร้อมแล้ว พิมพ์หมายเหตุหรือคำถามในช่องด้านบนได้ แล้วแตะ \"%1$s\""</string>
@@ -95,8 +97,15 @@
     <string name="asking_search">"%1$s กำลังค้นหาและตรวจสอบ…"</string>
     <string name="answer_done">"AI ตอบแล้ว"</string>
     <string name="answer_title">"🤖 คำตอบจาก %1$s"</string>
-    <string name="answer_searched">"ค้นหาในอินเทอร์เน็ตแล้ว"</string>
-    <string name="answer_not_searched">"ไม่ได้ค้นหาในอินเทอร์เน็ต"</string>
+    <string name="ans_search_done">"ค้นเว็บแล้ว"</string>
+    <string name="ans_search_empty">"ค้นแล้ว แต่ไม่พบข้อมูลที่ใช้ได้"</string>
+    <string name="ans_search_failed">"ค้นเว็บไม่สำเร็จ"</string>
+    <string name="ans_search_skipped">"ครั้งนี้ไม่ได้ค้นเว็บ"</string>
+    <string name="ans_search_off">"ปิดการค้นเว็บ"</string>
+    <string name="ans_search_unsupported">"บริการนี้ค้นเว็บไม่ได้"</string>
+    <string name="ans_search_unknown">"ยืนยันไม่ได้ว่าค้นเว็บหรือไม่"</string>
+    <string name="ans_no_sources">"⚠️ คำตอบนี้ไม่มีแหล่งข้อมูลจากเว็บรองรับ จึงอาจล้าสมัยหรือผิดพลาด โปรดตรวจสอบเองก่อนเชื่อหรือแชร์"</string>
+    <string name="ans_stale">"⚠️ เนื้อหาเปลี่ยนไปหลังจากคำตอบนี้ (เพิ่มหรือลบรูปภาพ) คำตอบจึงยังไม่ครอบคลุมการเปลี่ยนแปลง โปรดถาม AI อีกครั้ง"</string>
     <string name="answer_empty">"(AI ไม่ได้ส่งข้อความกลับมา)"</string>
     <string name="sources">"📚 แหล่งที่มา"</string>
     <string name="api_no_key_title">"ยังไม่ได้ตั้งค่า API"</string>
@@ -167,6 +176,8 @@
     <string name="err_no_subs_local">"ยังไม่ได้ดาวน์โหลดโมเดลในเครื่อง ดาวน์โหลดในการตั้งค่า หรือตั้งการถอดเสียงเป็นอัตโนมัติ"</string>
     <string name="err_local_lang">"โมเดล SenseVoice ในเครื่องไม่เข้าใจภาษาของวิดีโอนี้ (รองรับแค่จีน อังกฤษ ญี่ปุ่น เกาหลี และกวางตุ้ง)\nดาวน์โหลดโมเดล \"กว่า 1600 ภาษา\" ในการตั้งค่า หรือตั้งค่าการถอดเสียงบนคลาวด์"</string>
     <string name="err_oom">"หน่วยความจำไม่พอสำหรับถอดเสียงในเครื่อง ลองใช้การถอดเสียงบนคลาวด์"</string>
+    <string name="local_model_bad">"โมเดลเสียงที่ดาวน์โหลดไว้ไม่ผ่านการตรวจความถูกต้อง จึงถูกลบแล้ว ดาวน์โหลดใหม่ได้ในการตั้งค่า"</string>
+    <string name="update_bad_hash">"ไฟล์ที่ดาวน์โหลดไม่ตรงกับ checksum ทางการ จึงไม่ได้ติดตั้ง"</string>
     <string name="err_too_long">"วิดีโอยาวเกินไป (เสียงเกิน 25 MB) สำหรับการถอดเสียงบนคลาวด์"</string>
     <string name="err_asr_key">"คีย์ API ของ %1$s ไม่ถูกต้องหรือหมดอายุ โปรดวางใหม่ในการตั้งค่า"</string>
     <string name="err_asr_quota">"โควตาของ %1$s หมดแล้ว (หรือส่งคำขอบ่อยเกินไป) ลองใหม่ภายหลัง หรือใช้การถอดเสียงในเครื่อง"</string>
@@ -221,6 +232,8 @@
     <string name="pref_app_lang">"🌐 ภาษาของแอป"</string>
     <string name="app_lang_system">"ตามระบบ"</string>
     <string name="pref_update">"🔄 อัปเดตระบบดาวน์โหลด"</string>
+    <string name="pref_debug_log">"บันทึกดีบัก"</string>
+    <string name="pref_debug_log_sum">"เขียนแต่ละขั้นตอนลงบันทึกระบบ (logcat) จำเป็นเฉพาะตอนแจ้งปัญหา บันทึกจะมีลิงก์หรือข้อความที่คุณป้อน ปกติจึงควรปิดไว้"</string>
     <string name="update_current">"เวอร์ชันปัจจุบัน: %1$s"</string>
     <string name="loading">"กำลังโหลด"</string>
     <string name="updating">"กำลังอัปเดต…"</string>
@@ -233,7 +246,7 @@
     <string name="about_credits">"ซอฟต์แวร์เสรีภายใต้สัญญาอนุญาต GPL-3.0 ดาวน์โหลดวิดีโอ: yt-dlp และ FFmpeg (youtubedl-android) ถอดเสียงในเครื่อง: sherpa-onnx, SenseVoice (Alibaba FunAudioLLM) และ Omnilingual ASR (Meta) อ่านข้อความในภาพวิดีโอ: Google ML Kit แปลงอักษรจีน: OpenCC"</string>
     <string name="about_tap">"แตะเพื่อดูสัญญาอนุญาตโอเพนซอร์สและข้อมูลความเป็นส่วนตัว"</string>
     <string name="about_title">"สัญญาอนุญาตโอเพนซอร์สและความเป็นส่วนตัว"</string>
-    <string name="about_privacy">"ความเป็นส่วนตัว: แอปนี้ไม่มีเซิร์ฟเวอร์ของตัวเองและไม่เก็บข้อมูลของคุณ สิ่งที่คุณตรวจสอบจะส่งไปยังบริการที่คุณใช้เท่านั้น ได้แก่ แอปหรือ API ของ AI ที่คุณเลือก บริการถอดเสียงบนคลาวด์ (เสียงของวิดีโอ) FxTwitter (ลิงก์ X) และเว็บไซต์ที่คุณวาง คีย์ API เก็บไว้ในโทรศัพท์เครื่องนี้เท่านั้น การอ่านข้อความของ Google ML Kit ทำงานในเครื่องและไม่ส่งภาพหรือข้อความของคุณ แต่จะส่งสถิติการใช้งาน (เช่น ความเร็ว ข้อผิดพลาด รุ่นโทรศัพท์ เวอร์ชันแอป) ให้ Google เมื่อดาวน์โหลดโมเดลถอดเสียงหรืออัปเดตตัวดาวน์โหลด แอปจะเชื่อมต่อกับ Hugging Face และ GitHub"</string>
+    <string name="about_privacy">"ความเป็นส่วนตัว: แอปนี้ไม่มีเซิร์ฟเวอร์ของตัวเองและไม่เก็บข้อมูลของคุณ สิ่งที่คุณตรวจสอบจะส่งไปยังบริการที่คุณใช้เท่านั้น ได้แก่ แอปหรือ API ของ AI ที่คุณเลือก บริการถอดเสียงบนคลาวด์ (เสียงของวิดีโอ) FxTwitter (ลิงก์ X) และเว็บไซต์ที่คุณวาง คีย์ API เก็บไว้ในโทรศัพท์เครื่องนี้เท่านั้น การอ่านข้อความของ Google ML Kit ทำงานในเครื่องและไม่ส่งภาพหรือข้อความของคุณ แต่จะส่งสถิติการใช้งาน (เช่น ความเร็ว ข้อผิดพลาด รุ่นโทรศัพท์ เวอร์ชันแอป) ให้ Google เมื่อดาวน์โหลดโมเดลถอดเสียงหรืออัปเดตตัวดาวน์โหลด แอปจะเชื่อมต่อกับ Hugging Face และ GitHub คีย์ API ถูกเข้ารหัสด้วย Android Keystore ของโทรศัพท์ และข้อมูลของแอปจะไม่ถูกสำรองไปยังคลาวด์หรือย้ายไปยังโทรศัพท์เครื่องใหม่"</string>
     <string name="no_browser">"ไม่พบเบราว์เซอร์"</string>
     <string name="init_failed">"เริ่มต้นไม่สำเร็จ: %1$s"</string>
     <string name="save">"บันทึก"</string>
@@ -242,6 +255,8 @@
     <string name="pref_key">"คีย์ API"</string>
     <string name="key_set">"ตั้งค่าแล้ว ✓"</string>
     <string name="key_unset">"ยังไม่ได้ตั้งค่า"</string>
+    <string name="key_save_failed">"บันทึกคีย์อย่างปลอดภัยในโทรศัพท์เครื่องนี้ไม่ได้ ลองอีกครั้ง"</string>
+    <string name="key_lost">"คีย์ API ที่บันทึกไว้อ่านไม่ได้แล้วจึงถูกลบ กรุณาป้อนใหม่ในการตั้งค่า"</string>
     <string name="key_dialog_msg">"เก็บไว้ในโทรศัพท์เครื่องนี้เท่านั้น และส่งให้ %1$s เท่านั้น"</string>
     <string name="paste_key">"วางคีย์ API"</string>
     <string name="pref_model">"โมเดล"</string>
@@ -252,6 +267,11 @@
     <string name="pref_url">"URL เซิร์ฟเวอร์"</string>
     <string name="url_msg">"ที่อยู่ถึง /v1 ของเซิร์ฟเวอร์ /chat/completions ที่รองรับ OpenAI (Ollama, LM Studio, vLLM…)"</string>
     <string name="url_msg_asr">"ที่อยู่ถึง /v1 ของเซิร์ฟเวอร์ /audio/transcriptions ที่รองรับ OpenAI"</string>
+    <string name="pref_lan_http">"อนุญาต http:// ในเครือข่ายภายใน"</string>
+    <string name="pref_lan_http_sum">"ใช้กับเซิร์ฟเวอร์ในเครือข่ายของคุณเองเท่านั้น (เช่น 192.168.x.x, localhost) http:// ไม่ได้เข้ารหัส คนอื่นที่ใช้ Wi-Fi เดียวกันอาจเห็นคีย์และเนื้อหาได้"</string>
+    <string name="url_blocked">"⚠️ ไม่ใช้: ที่อยู่นี้ไม่ใช่ https://"</string>
+    <string name="insecure_url">"ที่อยู่นี้ไม่ปลอดภัยจึงไม่ได้ส่ง ใช้ได้เฉพาะ https:// ถ้าจะใช้ http:// กับเซิร์ฟเวอร์ในเครือข่ายของคุณ ให้เปิด \"อนุญาต http:// ในเครือข่ายภายใน\" ในการตั้งค่าบริการ"</string>
+    <string name="response_too_large">"การตอบกลับใหญ่เกินไป จึงหยุดอ่าน"</string>
     <string name="pref_search">"🔎 ให้ AI ค้นหาในอินเทอร์เน็ต"</string>
     <string name="search_on">"เปิด: ตรวจข่าวและแหล่งที่มาล่าสุด (แนะนำ)"</string>
     <string name="search_off">"ปิด: ตอบจากสิ่งที่รู้เท่านั้น"</string>
@@ -297,6 +317,8 @@
     <string name="clip_is_ours">"ในคลิปบอร์ดมีแค่คำถามที่แอปนี้คัดลอกไว้ให้ AI กรุณาคัดลอกลิงก์หรือข้อความที่ต้องการตรวจสอบก่อน"</string>
     <string name="copy_reply">"คัดลอกคำตอบ"</string>
     <string name="reply_copied">"คัดลอกแล้ว วางในคอมเมนต์ได้เลย"</string>
+    <string name="reply_unbacked">"คำตอบนี้ไม่มีแหล่งข้อมูลจากเว็บรองรับ ข้อความตอบกลับจึงอาจนำเสนอสิ่งที่ยังไม่ได้พิสูจน์ว่าเป็นข้อเท็จจริง ยังต้องการคัดลอกไหม"</string>
+    <string name="copy_anyway">"คัดลอกต่อ"</string>
     <string name="reading_post">"กำลังอ่านโพสต์…"</string>
     <string name="sec_quote">"[โพสต์ที่ถูกอ้างอิง]"</string>
     <string name="sec_community_note">"[Community Note ของ X]"</string>

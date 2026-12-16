@@ -14,30 +14,38 @@ enum class AsrProvider(val label: String, val base: String, val model: String, v
     }
 }
 
-data class AsrCfg(val p: AsrProvider, val base: String, val key: String, val model: String) {
+data class AsrCfg(val p: AsrProvider, val base: String, val key: String, val model: String, val lanHttp: Boolean = false) {
     /** 可以用了沒（自訂服務可以不要 Key，例如自己架的伺服器） */
     val ready get() = if (p == AsrProvider.CUSTOM) base.isNotEmpty() else key.isNotEmpty()
 }
 
-/** 從偏好設定讀出各種 API 設定（主畫面和設定頁共用） */
+/** 從偏好設定讀出各種 API 設定（主畫面和設定頁共用）。Key 加密存在 Keys，不在 cfg 裡 */
 object Cfg {
-    fun asr(sp: SharedPreferences): AsrCfg {
+    fun asr(c: Context): AsrCfg = asr(Core.prefs(c)) { Keys.get(c, it) }
+
+    /** key：用設定名稱讀 Key（測試時可以給假的） */
+    fun asr(sp: SharedPreferences, key: (String) -> String): AsrCfg {
         val p = AsrProvider.of(sp.getString("asrProvider", null))
         val base = if (p == AsrProvider.CUSTOM) sp.getString("asrUrl", "").orEmpty().trim().trimEnd('/') else p.base
-        return AsrCfg(p, base, sp.getString(p.keyPref, "").orEmpty().trim(),
-            sp.getString("asrModel.${p.name}", "").orEmpty().trim().ifEmpty { p.model })
+        return AsrCfg(p, base, key(p.keyPref).trim(),
+            sp.getString("asrModel.${p.name}", "").orEmpty().trim().ifEmpty { p.model }, lanHttp(sp))
     }
 
     fun llmKeyPref(l: Llm) = if (l == Llm.GROQ) "key" else "llmKey.${l.name}"
 
-    fun llm(sp: SharedPreferences): LlmCfg {
+    fun llm(c: Context): LlmCfg = llm(Core.prefs(c)) { Keys.get(c, it) }
+
+    fun llm(sp: SharedPreferences, key: (String) -> String): LlmCfg {
         val l = Llm.of(sp.getString("llm", null))
         val base = if (l == Llm.CUSTOM) sp.getString("llmUrl", "").orEmpty().trim().trimEnd('/') else l.base
         val model = sp.getString("llmModel.${l.name}", "").orEmpty().trim().ifEmpty { l.model }
             .let { if (it in Llm.RETIRED) l.model else it }
-        return LlmCfg(l, sp.getString(llmKeyPref(l), "").orEmpty().trim(), model, base,
-            sp.getBoolean("llmSearch", true) && l.search)
+        return LlmCfg(l, key(llmKeyPref(l)).trim(), model, base,
+            sp.getBoolean("llmSearch", true) && l.search, lanHttp(sp))
     }
+
+    /** 自訂服務「允許區網 http://」（預設關；只對 192.168.x.x 這類自己網路裡的位址有效） */
+    fun lanHttp(sp: SharedPreferences) = sp.getBoolean("lanHttp", false)
 
     fun llmReady(c: LlmCfg) = if (c.llm == Llm.CUSTOM) c.base.isNotEmpty() && c.model.isNotEmpty() else c.key.isNotEmpty()
 
@@ -48,6 +56,8 @@ object Cfg {
 
     /** API 錯誤 → 給人看的說明（主畫面和設定頁的「測試連線」共用） */
     fun apiMessage(ctx: Context, e: Throwable, c: LlmCfg): String {
+        if (e is InsecureUrl) return ctx.getString(R.string.insecure_url)
+        if (e is TooLarge) return ctx.getString(R.string.response_too_large)
         val m = e.message.orEmpty()
         if (e !is ApiError) return if (Regex("resolve host|unreachable|timed out|timeout|Connection", RegexOption.IGNORE_CASE).containsMatchIn(m))
             ctx.getString(R.string.err_network) else m
