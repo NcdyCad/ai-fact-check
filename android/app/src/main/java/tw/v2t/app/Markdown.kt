@@ -18,7 +18,8 @@ object Markdown {
     private val inline = Regex("\\*\\*(.+?)\\*\\*|__(.+?)__|`([^`]+)`|\\[([^\\]]+)]\\((https?://[^)\\s]+)\\)|(?<![*\\w])\\*([^*\\n]+)\\*(?!\\*)|" +
         "(https?://[^\\s<>()\\[\\]（）「」『』，。、；！？]+)")
 
-    fun render(md: String, accent: Int, sub: Int, indent: Int): CharSequence {
+    /** mark：網址 → 要接在連結後面的提醒（例如「⚠️ 未核對」），沒有就 null */
+    fun render(md: String, accent: Int, sub: Int, indent: Int, mark: (String) -> String? = { null }): CharSequence {
         val sb = SpannableStringBuilder()
         var inCode = false
         val lines = md.replace("\r", "").lines()
@@ -43,7 +44,7 @@ object Markdown {
                 t.startsWith("|") && t.endsWith("|") -> {
                     if (Regex("^\\|[\\s:|-]+\\|$").matches(t)) continue
                     line = t.trim('|').split("|").joinToString("  ｜  ") { it.trim() }
-                    appendInline(sb, line, accent, sub)
+                    appendInline(sb, line, accent, sub, mark)
                     sb.append('\n')
                     continue
                 }
@@ -52,7 +53,7 @@ object Markdown {
             if (h != null) {
                 if (sb.isNotEmpty() && !sb.endsWith("\n\n")) sb.append('\n')
                 val s = sb.length
-                appendInline(sb, h.groupValues[2].trim().trimEnd('#').trim(), accent, sub)
+                appendInline(sb, h.groupValues[2].trim().trimEnd('#').trim(), accent, sub, mark)
                 val lvl = h.groupValues[1].length
                 sb.setSpan(StyleSpan(Typeface.BOLD), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 sb.setSpan(RelativeSizeSpan(if (lvl <= 1) 1.25f else if (lvl == 2) 1.15f else 1.05f), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -67,7 +68,7 @@ object Markdown {
             when {
                 bullet != null -> {
                     val s = sb.length
-                    appendInline(sb, bullet.groupValues[1], accent, sub)
+                    appendInline(sb, bullet.groupValues[1], accent, sub, mark)
                     sb.append('\n')
                     sb.setSpan(LeadingMarginSpan.Standard(indent * level), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(BulletSpan(indent / 2, accent), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -75,18 +76,18 @@ object Markdown {
                 num != null -> {
                     val s = sb.length
                     sb.append(num.groupValues[1]).append(' ')
-                    appendInline(sb, num.groupValues[2], accent, sub)
+                    appendInline(sb, num.groupValues[2], accent, sub, mark)
                     sb.append('\n')
                     sb.setSpan(LeadingMarginSpan.Standard(indent * level, indent * level + indent), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 quote != null -> {
                     val s = sb.length
-                    appendInline(sb, quote.groupValues[1], accent, sub)
+                    appendInline(sb, quote.groupValues[1], accent, sub, mark)
                     sb.append('\n')
                     sb.setSpan(LeadingMarginSpan.Standard(indent / 2), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(ForegroundColorSpan(sub), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
-                else -> { appendInline(sb, t, accent, sub); sb.append('\n') }
+                else -> { appendInline(sb, t, accent, sub, mark); sb.append('\n') }
             }
         }
         while (sb.isNotEmpty() && sb.last() == '\n') sb.delete(sb.length - 1, sb.length)
@@ -114,7 +115,7 @@ object Markdown {
         return if (shown) null else h
     }
 
-    private fun appendInline(sb: SpannableStringBuilder, s: String, accent: Int, sub: Int) {
+    private fun appendInline(sb: SpannableStringBuilder, s: String, accent: Int, sub: Int, mark: (String) -> String?) {
         var i = 0
         for (m in inline.findAll(s)) {
             sb.append(s, i, m.range.first)
@@ -140,6 +141,7 @@ object Markdown {
                         sb.setSpan(ForegroundColorSpan(sub), hs, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         sb.setSpan(RelativeSizeSpan(0.85f), hs, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
+                    appendMark(sb, mark(g[5]), sub)
                 }
                 g[6].isNotEmpty() -> {
                     sb.append(g[6])
@@ -150,11 +152,21 @@ object Markdown {
                     sb.append(shortUrl(u))
                     sb.setSpan(URLSpan(u), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(ForegroundColorSpan(accent), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    appendMark(sb, mark(u), sub)
                     sb.append(g[7].substring(u.length))
                 }
             }
             i = m.range.last + 1
         }
         sb.append(s, i, s.length)
+    }
+
+    /** 連結後面的灰色小字提醒 */
+    private fun appendMark(sb: SpannableStringBuilder, m: String?, sub: Int) {
+        if (m.isNullOrEmpty()) return
+        val st = sb.length
+        sb.append(" ").append(m)
+        sb.setSpan(ForegroundColorSpan(sub), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(RelativeSizeSpan(0.85f), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 }

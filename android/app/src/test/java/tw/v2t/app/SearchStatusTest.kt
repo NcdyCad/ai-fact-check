@@ -201,6 +201,63 @@ class SearchStatusTest {
         assertEquals(Search.UNSUPPORTED, ask(Llm.DEEPSEEK, false, 200 to chat()).search)
     }
 
+    // ───── 搜尋看過的網址（核對 AI 寫的網址用） ─────
+
+    @Test fun claudeSeenIncludesAllSearchResults() {
+        val a = ask(Llm.ANTHROPIC, true, 200 to """{"model":"m","stop_reason":"end_turn","content":[
+            {"type":"server_tool_use","name":"web_search","input":{"query":"x"}},
+            {"type":"web_search_tool_result","content":[{"type":"web_search_result","url":"https://a.example/1","title":"A"},
+              {"type":"web_search_result","url":"https://b.example/2","title":"B"}]},
+            $claudeText]}""")
+        // 沒被引用的搜尋結果也算看過；引用的只有 a
+        assertEquals(listOf("https://a.example/1", "https://b.example/2"), a.seen)
+        assertEquals(1, a.sources.size)
+        assertEquals(Sources.Check.FOUND, Sources.Checker(a.search, a.seen).check("https://b.example/2/"))
+        assertEquals(Sources.Check.NOT_FOUND, Sources.Checker(a.search, a.seen).check("https://c.example/"))
+    }
+
+    @Test fun claudeNoSearchSeenIsEmptyNotNull() {
+        val a = ask(Llm.ANTHROPIC, false, 200 to """{"model":"m","stop_reason":"end_turn","content":[{"type":"text","text":"answer"}]}""")
+        assertEquals(emptyList<String>(), a.seen)
+        assertEquals(Sources.Check.UNCHECKED, Sources.Checker(a.search, a.seen).check("https://a.example/"))
+    }
+
+    @Test fun openaiAsksForAndReadsSearchSources() {
+        val a = ask(Llm.OPENAI, true, 200 to """{"model":"m","output":[{"type":"web_search_call","status":"completed",
+            "action":{"type":"search","query":"x","sources":[{"type":"url","url":"https://b.example/2"}]}},$openaiMsg]}""")
+        val inc = org.json.JSONObject(lastBody).getJSONArray("include")
+        assertEquals("web_search_call.action.sources", inc.getString(0))
+        assertEquals(setOf("https://a.example/1", "https://b.example/2"), a.seen!!.toSet())
+    }
+
+    @Test fun openaiIncludeNotSupportedRetriesWithout() {
+        val a = ask(Llm.OPENAI, true,
+            400 to """{"error":{"message":"Unknown parameter: 'include'."}}""",
+            200 to """{"model":"m","output":[{"type":"web_search_call","status":"completed"},$openaiMsg]}""")
+        assertFalse(org.json.JSONObject(lastBody).has("include"))
+        assertEquals("還是有上網查", Search.DONE, a.search)
+        assertEquals(listOf("https://a.example/1"), a.seen)
+    }
+
+    @Test fun openaiNoSearchNoInclude() {
+        ask(Llm.OPENAI, false, 200 to """{"model":"m","output":[{"type":"message","content":[{"type":"output_text","text":"a"}]}]}""")
+        assertFalse(org.json.JSONObject(lastBody).has("include"))
+    }
+
+    @Test fun geminiSeenHasDomainsForRedirects() {
+        val a = ask(Llm.GEMINI, true, 200 to gemini(""","groundingMetadata":{"webSearchQueries":["x"],
+            "groundingChunks":[{"web":{"uri":"https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc","title":"nasa.gov"}}]}"""))
+        val ck = Sources.Checker(a.search, a.seen)
+        // 轉址網址看不出真正的網頁，只能核對到網站
+        assertEquals(Sources.Check.SITE, ck.check("https://science.nasa.gov/dwarf-planets/pluto/"))
+        assertEquals(Sources.Check.NOT_FOUND, ck.check("https://example.com/pluto"))
+    }
+
+    @Test fun chatSeenFromCitations() {
+        val a = ask(Llm.PERPLEXITY, true, 200 to chat(""","citations":["https://a.example/1"]"""))
+        assertEquals(listOf("https://a.example/1"), a.seen)
+    }
+
     // ───── 規則放 system 角色，素材只放 user 訊息 ─────
 
     private val rules = "RULES: check the material"

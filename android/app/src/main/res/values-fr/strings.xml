@@ -108,6 +108,16 @@
     <string name="ans_stale">"⚠️ Le contenu a changé après cette réponse (images ajoutées ou retirées) et elle n\'en tient pas compte. Reposez la question à l\'IA."</string>
     <string name="answer_empty">"(L\'IA n\'a renvoyé aucun texte)"</string>
     <string name="sources">"📚 Sources"</string>
+    <string name="src_factcheck">"🔎 Vérification"</string>
+    <string name="src_official">"🏛️ Officiel"</string>
+    <string name="src_academic">"🎓 Recherche"</string>
+    <string name="src_news">"📰 Presse"</string>
+    <string name="src_social">"💬 Réseaux sociaux"</string>
+    <string name="src_site">"seul le site a été vérifié"</string>
+    <string name="src_not_found">"⚠️ Absent des résultats de recherche"</string>
+    <string name="src_unchecked">"⚠️ Aucun résultat de recherche pour le vérifier"</string>
+    <string name="src_mark">"⚠️ non vérifié"</string>
+    <string name="src_more">"Autres sources issues de la recherche"</string>
     <string name="api_no_key_title">"API non configurée"</string>
     <string name="api_no_key_msg">"Pour obtenir les réponses directement dans l\'appli, configurez d\'abord une clé d\'API %1$s."</string>
     <string name="go_settings">"Paramètres"</string>
@@ -325,6 +335,7 @@
     <string name="copy_reply">"Copier la réponse"</string>
     <string name="reply_copied">"Copiée. Collez-la en commentaire"</string>
     <string name="reply_unbacked">"Cette réponse ne s\'appuie sur aucune source web : le commentaire pourrait présenter comme un fait quelque chose de non prouvé. Le copier quand même ?"</string>
+    <string name="reply_link_unchecked">"⚠️ Le lien de la réponse ne figure pas dans les résultats de cette recherche : l\'IA s\'est peut-être trompée. Ouvrez-le pour vérifier avant de publier."</string>
     <string name="copy_anyway">"Copier quand même"</string>
     <string name="reading_post">"Lecture du post…"</string>
     <string name="sec_quote">"[Post cité]"</string>

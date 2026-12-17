@@ -286,7 +286,7 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<MaterialButton>(R.id.ansCopy).setOnClickListener {
-            answer?.let { Core.copy(this, "AI", it.text + sourcesText(it)); toast(s(R.string.copied)) }
+            answer?.let { Core.copy(this, "AI", copyText(it)); toast(s(R.string.copied)) }
         }
         findViewById<MaterialButton>(R.id.ansReply).setOnClickListener {
             val a = answer ?: return@setOnClickListener
@@ -294,7 +294,12 @@ class MainActivity : AppCompatActivity() {
             val copy = { Core.copy(this, "reply", r); toast(s(R.string.reply_copied)) }
             // 沒有網路來源佐證（回覆可能把沒證實的事寫成事實）、或回答之後內容變了：先確認。
             // 社群回覆是要直接貼出去的，提醒不附在回覆裡，改成複製前問
-            val warn = listOfNotNull(if (a.stale) s(R.string.ans_stale) else null, if (a.backed) null else s(R.string.reply_unbacked))
+            // 回覆裡的網址沒在搜尋結果裡核對到（AI 可能記錯）：貼出去之前也要提醒
+            val ck = Sources.Checker(a.search, a.seen)
+            val badLink = a.backed && Regex("https?://[^\\s<>()\\[\\]（）「」『』，。、；！？]+").findAll(r)
+                .any { ck.check(it.value.trimEnd('.', ',', ';', ':', '!', '?'))?.warn == true }
+            val warn = listOfNotNull(if (a.stale) s(R.string.ans_stale) else null, if (a.backed) null else s(R.string.reply_unbacked),
+                if (badLink) s(R.string.reply_link_unchecked) else null)
             if (warn.isEmpty()) copy() else MaterialAlertDialogBuilder(this).setMessage(warn.joinToString("\n\n"))
                 .setPositiveButton(R.string.copy_anyway) { _, _ -> copy() }
                 .setNegativeButton(R.string.cancel, null).show()
@@ -302,7 +307,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.ansShare).setOnClickListener {
             val a = answer ?: return@setOnClickListener
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, a.text + sourcesText(a)), null))
+                .putExtra(Intent.EXTRA_TEXT, copyText(a)), null))
         }
 
         refreshAsk()
@@ -593,11 +598,53 @@ class MainActivity : AppCompatActivity() {
         Search.UNKNOWN -> R.string.ans_search_unknown
     }
 
+    /**
+     * 回答拆成正文和來源清單：AI 在回答最後列的「來源」和 API 回傳的引用合併成一份（畫面、複製、分享共用），
+     * AI 寫的網址拿去核對這次實際的搜尋結果
+     */
+    private fun srcOf(a: Answer): Pair<Sources.Split, Sources.Merged> {
+        val sp = Sources.split(a.text)
+        return sp to Sources.merge(sp.listed, a.sources, Sources.Checker(a.search, a.seen))
+    }
+
+    private fun kindLabel(k: Sources.Kind?): String? = when (k) {
+        Sources.Kind.FACTCHECK -> s(R.string.src_factcheck)
+        Sources.Kind.OFFICIAL -> s(R.string.src_official)
+        Sources.Kind.ACADEMIC -> s(R.string.src_academic)
+        Sources.Kind.NEWS -> s(R.string.src_news)
+        Sources.Kind.SOCIAL -> s(R.string.src_social)
+        null -> null
+    }
+
+    private fun checkLabel(c: Sources.Check?): String? = when (c) {
+        Sources.Check.SITE -> s(R.string.src_site)
+        Sources.Check.NOT_FOUND -> s(R.string.src_not_found)
+        Sources.Check.UNCHECKED -> s(R.string.src_unchecked)
+        else -> null
+    }
+
+    private fun srcTitle(it: Sources.Item) = it.title.ifEmpty { Markdown.host(it.url).ifEmpty { it.url } }
+
+    /** 複製、分享的全文：正文（來源清單拿掉，改用合併後的） */
+    private fun copyText(a: Answer) = Sources.split(a.text).body + sourcesText(a)
+
     /** 複製、分享回答時接在後面：來源清單；畫面上的提醒（沒有來源佐證、回答之後內容變了）也附上，轉傳出去的人才看得到 */
     private fun sourcesText(a: Answer): String {
-        val src = if (a.sources.isEmpty()) "" else
-            "\n\n" + s(R.string.sources) + "\n" + a.sources.mapIndexed { i, (t, u) -> "${i + 1}. ${t.ifEmpty { u }}\n   $u" }.joinToString("\n")
-        return src + (if (a.backed) "" else "\n\n" + s(R.string.ans_no_sources)) + if (a.stale) "\n\n" + s(R.string.ans_stale) else ""
+        val m = srcOf(a).second
+        val sb = StringBuilder()
+        var n = 0
+        fun add(it: Sources.Item) {
+            sb.append("\n").append(++n).append(". ").append(srcTitle(it))
+            listOfNotNull(kindLabel(it.kind), checkLabel(it.check)).forEach { t -> sb.append(" · ").append(t) }
+            if (it.url.isNotEmpty()) sb.append("\n   ").append(it.url)
+        }
+        if (!m.isEmpty) {
+            sb.append("\n\n").append(s(R.string.sources))
+            m.listed.forEach { add(it) }
+            if (m.listed.isNotEmpty() && m.more.isNotEmpty()) sb.append("\n\n").append(s(R.string.src_more))
+            m.more.forEach { add(it) }
+        }
+        return sb.toString() + (if (a.backed) "" else "\n\n" + s(R.string.ans_no_sources)) + if (a.stale) "\n\n" + s(R.string.ans_stale) else ""
     }
 
     private fun showAnswer(a: Answer?, provider: String = "") {
@@ -613,26 +660,43 @@ class MainActivity : AppCompatActivity() {
             text = w.joinToString("\n\n")
             visibility = if (w.isEmpty()) View.GONE else View.VISIBLE
         }
+        val (sp, m) = srcOf(a)
+        val ck = Sources.Checker(a.search, a.seen)
         findViewById<TextView>(R.id.ansBody).apply {
-            text = Markdown.render(a.text.ifEmpty { s(R.string.answer_empty) }, getColor(R.color.brand), getColor(R.color.text_sub), (18 * dp).toInt())
+            // 正文裡的連結：沒在搜尋結果裡核對到的，後面加上「⚠️ 未核對」
+            text = Markdown.render(sp.body.ifEmpty { s(R.string.answer_empty) }, getColor(R.color.brand), getColor(R.color.text_sub),
+                (18 * dp).toInt()) { u -> if (ck.check(u)?.warn == true) s(R.string.src_mark) else null }
             movementMethod = LinkMovementMethod.getInstance()
         }
         val src = findViewById<TextView>(R.id.ansSrc)
-        if (a.sources.isEmpty()) src.visibility = View.GONE else {
+        if (m.isEmpty) src.visibility = View.GONE else {
             val sb = SpannableStringBuilder()
+            val gray = getColor(R.color.text_sub)
             sb.append(s(R.string.sources), StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            a.sources.take(20).forEachIndexed { i, (t, u) ->
-                sb.append("\n${i + 1}. ")
+            var n = 0
+            fun add(it: Sources.Item) {
+                sb.append("\n").append((++n).toString()).append(". ")
                 val st = sb.length
-                sb.append(t.ifEmpty { Markdown.host(u).ifEmpty { u } })
-                sb.setSpan(URLSpan(u), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                // 標題後面補上實際的網域：標題是對方網站自己寫的，可能和真正的網站不一樣
-                Markdown.hostToShow(t, u)?.takeIf { t.isNotEmpty() }?.let { h ->
+                sb.append(srcTitle(it))
+                if (it.url.isNotEmpty()) sb.setSpan(URLSpan(it.url), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                // 標題後面補上實際的網域（標題是對方網站或 AI 寫的，可能和真正的網站不一樣）和來源類型
+                val h = Markdown.hostToShow(it.title, it.url)?.takeIf { _ -> it.title.isNotEmpty() }
+                listOfNotNull(h, kindLabel(it.kind)).forEach { t ->
                     val hs = sb.length
-                    sb.append(" · ").append(h)
-                    sb.setSpan(ForegroundColorSpan(getColor(R.color.text_sub)), hs, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.append(" · ").append(t)
+                    sb.setSpan(ForegroundColorSpan(gray), hs, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                checkLabel(it.check)?.let { t ->
+                    val hs = sb.length
+                    sb.append(" · ").append(t)
+                    sb.setSpan(ForegroundColorSpan(if (it.check?.warn == true) getColor(R.color.warn_text) else gray),
+                        hs, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
+            m.listed.forEach { add(it) }
+            if (m.listed.isNotEmpty() && m.more.isNotEmpty())
+                sb.append("\n\n").append(s(R.string.src_more), StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            m.more.forEach { add(it) }
             src.text = sb; src.movementMethod = LinkMovementMethod.getInstance(); src.visibility = View.VISIBLE
         }
         findViewById<View>(R.id.ansReply).visibility = if (TextTools.socialReply(a.text) != null) View.VISIBLE else View.GONE
@@ -726,7 +790,8 @@ class MainActivity : AppCompatActivity() {
             val a = JSONObject(prefs.getString("lastAns", null) ?: return)
             val src = a.optJSONArray("s")?.let { x -> (0 until x.length()).map { x.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } } }.orEmpty()
             // 舊版只存了 true/false（不一定準），一律當成「無法確認」
-            showAnswer(Answer(a.getString("t"), src, a.optString("m"), Search.of(a.optString("ss")), a.optBoolean("st")), a.optString("p"))
+            val seen = a.optJSONArray("sv")?.let { x -> (0 until x.length()).map { x.getString(it) } }
+            showAnswer(Answer(a.getString("t"), src, a.optString("m"), Search.of(a.optString("ss")), a.optBoolean("st"), seen), a.optString("p"))
         }
     }
 
@@ -747,8 +812,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun saveAnswer(a: Answer, provider: String) {
         val src = JSONArray(); a.sources.forEach { src.put(JSONArray().put(it.first).put(it.second)) }
-        prefs.edit().putString("lastAns", JSONObject().put("t", a.text).put("s", src).put("m", a.model)
-            .put("ss", a.search.name).put("st", a.stale).put("p", provider).toString()).apply()
+        val o = JSONObject().put("t", a.text).put("s", src).put("m", a.model)
+            .put("ss", a.search.name).put("st", a.stale).put("p", provider)
+        a.seen?.let { o.put("sv", JSONArray(it)) }
+        prefs.edit().putString("lastAns", o.toString()).apply()
     }
 
     /**

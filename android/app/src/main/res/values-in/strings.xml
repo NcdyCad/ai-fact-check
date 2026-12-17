@@ -108,6 +108,16 @@
     <string name="ans_stale">"⚠️ Konten berubah setelah jawaban ini (gambar ditambah atau dihapus), jadi jawabannya belum mencakup perubahan itu. Tanyakan lagi ke AI."</string>
     <string name="answer_empty">"(AI tidak mengirim teks)"</string>
     <string name="sources">"📚 Sumber"</string>
+    <string name="src_factcheck">"🔎 Cek fakta"</string>
+    <string name="src_official">"🏛️ Resmi"</string>
+    <string name="src_academic">"🎓 Akademik"</string>
+    <string name="src_news">"📰 Berita"</string>
+    <string name="src_social">"💬 Media sosial"</string>
+    <string name="src_site">"hanya situsnya yang cocok"</string>
+    <string name="src_not_found">"⚠️ Tidak ada di hasil pencarian"</string>
+    <string name="src_unchecked">"⚠️ Tidak ada hasil pencarian untuk dicocokkan"</string>
+    <string name="src_mark">"⚠️ belum dicek"</string>
+    <string name="src_more">"Sumber lain dari pencarian"</string>
     <string name="api_no_key_title">"API belum diatur"</string>
     <string name="api_no_key_msg">"Agar jawaban muncul langsung di aplikasi, atur dulu kunci API %1$s."</string>
     <string name="go_settings">"Setelan"</string>
@@ -325,6 +335,7 @@
     <string name="copy_reply">"Salin balasan"</string>
     <string name="reply_copied">"Tersalin. Tempel di kolom komentar"</string>
     <string name="reply_unbacked">"Jawaban ini tidak didukung sumber web, jadi balasannya bisa menyajikan hal yang belum terbukti sebagai fakta. Tetap salin?"</string>
+    <string name="reply_link_unchecked">"⚠️ Tautan di balasan tidak ditemukan di hasil pencarian ini, jadi AI mungkin keliru. Buka dulu untuk memeriksa sebelum memposting."</string>
     <string name="copy_anyway">"Tetap salin"</string>
     <string name="reading_post">"Membaca postingan…"</string>
     <string name="sec_quote">"[Postingan yang dikutip]"</string>

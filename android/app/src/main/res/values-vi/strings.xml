@@ -108,6 +108,16 @@
     <string name="ans_stale">"⚠️ Nội dung đã thay đổi sau câu trả lời này (thêm hoặc xóa ảnh) nên câu trả lời chưa phản ánh điều đó. Hãy hỏi lại AI."</string>
     <string name="answer_empty">"(AI không trả về nội dung)"</string>
     <string name="sources">"📚 Nguồn"</string>
+    <string name="src_factcheck">"🔎 Kiểm chứng"</string>
+    <string name="src_official">"🏛️ Chính thức"</string>
+    <string name="src_academic">"🎓 Học thuật"</string>
+    <string name="src_news">"📰 Báo chí"</string>
+    <string name="src_social">"💬 Mạng xã hội"</string>
+    <string name="src_site">"chỉ khớp được trang web"</string>
+    <string name="src_not_found">"⚠️ Không có trong kết quả tìm kiếm"</string>
+    <string name="src_unchecked">"⚠️ Không có kết quả tìm kiếm để đối chiếu"</string>
+    <string name="src_mark">"⚠️ chưa đối chiếu"</string>
+    <string name="src_more">"Các nguồn khác từ tìm kiếm"</string>
     <string name="api_no_key_title">"Chưa thiết lập API"</string>
     <string name="api_no_key_msg">"Để nhận câu trả lời ngay trong ứng dụng, hãy thiết lập khóa API %1$s trước."</string>
     <string name="go_settings">"Cài đặt"</string>
@@ -325,6 +335,7 @@
     <string name="copy_reply">"Sao chép câu trả lời"</string>
     <string name="reply_copied">"Đã sao chép. Hãy dán vào bình luận"</string>
     <string name="reply_unbacked">"Câu trả lời này không có nguồn web làm căn cứ nên bình luận có thể nói điều chưa được chứng minh như sự thật. Vẫn sao chép?"</string>
+    <string name="reply_link_unchecked">"⚠️ Liên kết trong câu trả lời không có trong kết quả tìm kiếm lần này, AI có thể đã nhầm. Hãy mở ra kiểm tra trước khi đăng."</string>
     <string name="copy_anyway">"Vẫn sao chép"</string>
     <string name="reading_post">"Đang đọc bài đăng…"</string>
     <string name="sec_quote">"[Bài được trích dẫn]"</string>

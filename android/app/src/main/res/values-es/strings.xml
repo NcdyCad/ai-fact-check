@@ -108,6 +108,16 @@
     <string name="ans_stale">"⚠️ El contenido cambió después de esta respuesta (se añadieron o quitaron imágenes) y la respuesta no lo refleja. Vuelve a preguntar a la IA."</string>
     <string name="answer_empty">"(La IA no devolvió texto)"</string>
     <string name="sources">"📚 Fuentes"</string>
+    <string name="src_factcheck">"🔎 Verificación"</string>
+    <string name="src_official">"🏛️ Oficial"</string>
+    <string name="src_academic">"🎓 Académico"</string>
+    <string name="src_news">"📰 Noticias"</string>
+    <string name="src_social">"💬 Redes sociales"</string>
+    <string name="src_site">"solo se comprobó el sitio"</string>
+    <string name="src_not_found">"⚠️ No está en los resultados de búsqueda"</string>
+    <string name="src_unchecked">"⚠️ Sin resultados de búsqueda para comprobarlo"</string>
+    <string name="src_mark">"⚠️ sin verificar"</string>
+    <string name="src_more">"Otras fuentes de la búsqueda"</string>
     <string name="api_no_key_title">"API sin configurar"</string>
     <string name="api_no_key_msg">"Para recibir respuestas aquí en la app, primero configura una clave de API de %1$s."</string>
     <string name="go_settings">"Ajustes"</string>
@@ -325,6 +335,7 @@
     <string name="copy_reply">"Copiar respuesta"</string>
     <string name="reply_copied">"Copiada. Pégala en los comentarios"</string>
     <string name="reply_unbacked">"Esta respuesta no tiene fuentes web que la respalden, así que el comentario podría presentar como hecho algo no comprobado. ¿Copiarlo de todos modos?"</string>
+    <string name="reply_link_unchecked">"⚠️ El enlace de la respuesta no aparece en los resultados de esta búsqueda; la IA podría haberse equivocado. Ábrelo para comprobarlo antes de publicar."</string>
     <string name="copy_anyway">"Copiar igualmente"</string>
     <string name="reading_post">"Leyendo la publicación…"</string>
     <string name="sec_quote">"[Publicación citada]"</string>

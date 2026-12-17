@@ -108,6 +108,16 @@
     <string name="ans_stale">"⚠️ Der Inhalt hat sich nach dieser Antwort geändert (Bilder hinzugefügt oder entfernt) und ist darin nicht berücksichtigt. Bitte die KI erneut fragen."</string>
     <string name="answer_empty">"(Die KI hat keinen Text geliefert)"</string>
     <string name="sources">"📚 Quellen"</string>
+    <string name="src_factcheck">"🔎 Faktencheck"</string>
+    <string name="src_official">"🏛️ Amtlich"</string>
+    <string name="src_academic">"🎓 Forschung"</string>
+    <string name="src_news">"📰 Nachrichten"</string>
+    <string name="src_social">"💬 Soziale Medien"</string>
+    <string name="src_site">"nur die Website abgeglichen"</string>
+    <string name="src_not_found">"⚠️ Nicht in den Suchergebnissen"</string>
+    <string name="src_unchecked">"⚠️ Keine Suchergebnisse zum Abgleichen"</string>
+    <string name="src_mark">"⚠️ ungeprüft"</string>
+    <string name="src_more">"Weitere Quellen aus der Suche"</string>
     <string name="api_no_key_title">"API nicht eingerichtet"</string>
     <string name="api_no_key_msg">"Um Antworten direkt in der App zu bekommen, richte zuerst einen API-Schlüssel für %1$s ein."</string>
     <string name="go_settings">"Einstellungen"</string>
@@ -325,6 +335,7 @@
     <string name="copy_reply">"Antwort kopieren"</string>
     <string name="reply_copied">"Kopiert. In die Kommentare einfügen"</string>
     <string name="reply_unbacked">"Diese Antwort stützt sich auf keine Webquellen, daher könnte der Kommentar Unbewiesenes als Tatsache darstellen. Trotzdem kopieren?"</string>
+    <string name="reply_link_unchecked">"⚠️ Der Link in der Antwort wurde in den Suchergebnissen nicht gefunden – die KI könnte sich geirrt haben. Öffne ihn vor dem Posten zur Kontrolle."</string>
     <string name="copy_anyway">"Trotzdem kopieren"</string>
     <string name="reading_post">"Beitrag wird gelesen…"</string>
     <string name="sec_quote">"[Zitierter Beitrag]"</string>

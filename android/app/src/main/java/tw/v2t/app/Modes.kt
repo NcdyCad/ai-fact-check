@@ -231,8 +231,14 @@ object Prompt {
             append("\n").append(c.getString(R.string.social_rule))
             if (noSearch) append("\n").append(c.getString(R.string.social_nosearch))
         }
+        // 不管提示詞有沒有被改過都加上：API 不會告訴 AI 今天幾號，最近的事件容易被當成還沒發生或是假的
+        append("\n").append(c.getString(R.string.prompt_today, today()))
         append("\n").append(langLine(c, sp.getString("lang", "auto")))
     }
+
+    /** 今天的日期（手機的時區，yyyy-MM-dd） */
+    fun today(now: java.util.Date = java.util.Date()): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
 
     /** 要給 AI 的兩部分：規則（App 自己寫的，可信）、素材（外面來的，不可信，用邊界包起來） */
     data class Parts(val system: String, val user: String)

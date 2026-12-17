@@ -78,8 +78,12 @@ enum class Search {
 
 /** AI 的回答：正文、引用來源（標題, 網址）、實際用的模型、搜尋狀態 */
 /** stale：拿到回答之後又加了／刪了圖片，回答沒有涵蓋這些變動 */
+/**
+ * seen：這次搜尋實際看過的網址（搜尋結果＋引用），拿來核對 AI 在回答裡寫的網址；
+ * Gemini 只給轉址網址，另外放網域。null = 舊版存的回答，沒有這份資料
+ */
 data class Answer(val text: String, val sources: List<Pair<String, String>>, val model: String, val search: Search,
-                  val stale: Boolean = false) {
+                  val stale: Boolean = false, val seen: List<String>? = null) {
     /** 有沒有網路來源可以佐證：真的搜尋到東西，而且回答有列出來源 */
     val backed get() = search == Search.DONE && sources.isNotEmpty()
 }
@@ -204,6 +208,7 @@ object AiClient {
         var tool = claudeSearchTool(cfg.model)
         val out = StringBuilder()
         val src = LinkedHashMap<String, String>()
+        val seen = LinkedHashSet<String>()
         val st = SearchCount()
         var turns = 0
         while (true) {
@@ -241,7 +246,10 @@ object AiClient {
                     }
                     "server_tool_use" -> if (b.optString("name") == "web_search") st.calls++
                     "web_search_tool_result" -> when (val r = b.opt("content")) {
-                        is JSONArray -> { st.done++; st.results += r.length() }
+                        is JSONArray -> {
+                            st.done++; st.results += r.length()
+                            for (m in 0 until r.length()) r.optJSONObject(m)?.optString("url")?.takeIf { it.isNotBlank() }?.let { seen += it }
+                        }
                         is JSONObject -> { st.failed++; log("搜尋工具錯誤：${r.optString("error_code")}") }
                     }
                 }
@@ -260,7 +268,8 @@ object AiClient {
             }
             val search = if (cfg.search) st.status() else Search.OFF
             log("搜尋：$search（呼叫 ${st.calls}，完成 ${st.done}，結果 ${st.results}，失敗 ${st.failed}）")
-            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), search)
+            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), search,
+                seen = (seen + src.keys).toList())
         }
     }
 
@@ -290,20 +299,25 @@ object AiClient {
         val content = JSONArray().put(JSONObject().put("type", "input_text").put("text", text))
         for (i in imgs) content.put(JSONObject().put("type", "input_image").put("image_url", "data:${i.mime};base64,${i.b64}"))
         var search = cfg.search
+        // 請 OpenAI 列出搜尋時看過的所有網頁（不只是引用的），用來核對回答裡的網址
+        var include = true
         while (true) {
             val body = JSONObject().put("model", cfg.model)
                 .put("input", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
             if (system != null) body.put("instructions", system)
             if (search) body.put("tools", JSONArray().put(JSONObject().put("type", "web_search")))
+            if (search && include) body.put("include", JSONArray().put("web_search_call.action.sources"))
             if (quick) body.put("reasoning", JSONObject().put("effort", "low"))
             val (code, resp) = http("POST", "${cfg.base}/responses", authHeaders(cfg), body.toString())
             log("OpenAI 回應：HTTP $code，${resp.length} 字")
             if (code == 400 && quick && resp.contains("reasoning")) { log("這個模型不支援 reasoning，改成一般方式"); quick = false; continue }
+            if (code == 400 && search && include && resp.contains("include")) { log("不支援列出搜尋來源，改成只看引用"); include = false; continue }
             if (code == 400 && search && resp.contains("web_search")) { log("這個模型不能上網查，改成不查"); search = false; continue }
             if (code !in 200..299) throw ApiError(code, errorText(resp))
             val j = JSONObject(resp)
             val out = StringBuilder()
             val src = LinkedHashMap<String, String>()
+            val seen = LinkedHashSet<String>()
             val st = SearchCount()
             val items = j.optJSONArray("output") ?: JSONArray()
             for (k in 0 until items.length()) {
@@ -315,6 +329,9 @@ object AiClient {
                         when (it.optString("status")) {
                             "completed" -> { st.done++; st.results = -1 }
                             "failed" -> st.failed++
+                        }
+                        it.optJSONObject("action")?.optJSONArray("sources")?.let { a ->
+                            for (m in 0 until a.length()) a.optJSONObject(m)?.optString("url")?.takeIf { u -> u.isNotBlank() }?.let { u -> seen += u }
                         }
                     }
                     "message" -> {
@@ -338,8 +355,9 @@ object AiClient {
                 else -> st.status()
             }
             keepWebUrls(src, log)
-            log("搜尋：$status（呼叫 ${st.calls}，完成 ${st.done}，失敗 ${st.failed}，引用 ${src.size}）")
-            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), status)
+            log("搜尋：$status（呼叫 ${st.calls}，完成 ${st.done}，失敗 ${st.failed}，引用 ${src.size}，看過 ${seen.size}）")
+            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("model", cfg.model), status,
+                seen = (seen + src.keys).toList())
         }
     }
 
@@ -376,9 +394,12 @@ object AiClient {
             val src = LinkedHashMap<String, String>()
             val gm = cand.optJSONObject("groundingMetadata")
             val chunks = gm?.optJSONArray("groundingChunks")
+            // 來源網址是 Google 的轉址，看不出真正的網頁：核對時只能比網域（標題、domain 欄位）
+            val seen = LinkedHashSet<String>()
             if (chunks != null) for (k in 0 until chunks.length()) {
                 val w = chunks.getJSONObject(k).optJSONObject("web") ?: continue
                 src.putIfAbsent(w.optString("uri"), w.optString("title"))
+                for (f in listOf("uri", "title", "domain")) w.optString(f).trim().takeIf { it.isNotEmpty() }?.let { seen += it }
             }
             // 只有標題、沒有網址的來源打不開，不算佐證（搜尋狀態照實際紀錄，畫面會提醒沒有可用來源）
             keepWebUrls(src, log)
@@ -393,7 +414,8 @@ object AiClient {
                 else -> Search.UNKNOWN
             }
             log("搜尋：$status（關鍵字 $queries，來源 ${chunks?.length() ?: 0}）")
-            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("modelVersion", model), status)
+            return Answer(out.toString().trim(), src.map { it.value to it.key }, j.optString("modelVersion", model), status,
+                seen = seen.toList())
         }
     }
 
@@ -464,7 +486,7 @@ object AiClient {
             else -> if (src.isNotEmpty()) Search.DONE else Search.UNKNOWN
         }
         log("搜尋：$status（工具 $ran，來源 ${src.size}）")
-        return Answer(out, src.map { it.value to it.key }, j.optString("model", cfg.model), status)
+        return Answer(out, src.map { it.value to it.key }, j.optString("model", cfg.model), status, seen = src.keys.toList())
     }
 
     // ───── 模型清單 ─────
