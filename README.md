@@ -11,8 +11,8 @@ web and found sources. For anything important, open the sources and check them y
 
 - **Download:** no APK is provided on GitHub. Build it yourself from the source code (see [Building](#building)). It runs on
   64-bit phones with Android 7.0 or later.
-- **User guide:** [English](成品/User-Guide.txt) · [繁體中文](成品/使用說明.txt)
-- **Current version:** 1.0.4 (1.0.0 was the first official release). What changed in each version: [changelog](CHANGELOG.md).
+- **User guide:** [English](docs/User-Guide.txt) · [繁體中文](docs/使用說明.txt)
+- **Current version:** 1.0.5 (1.0.0 was the first official release). What changed in each version: [changelog](CHANGELOG.md).
 - **Names:** AI Fact-Check Assistant (AI 輔助查核 in Chinese) since 1.0.2; AI Fact Check in 1.0–1.0.1; Video to Text
   (影片轉文字) in versions 2.x. The package name `tw.v2t.app` has never changed and the version code keeps increasing,
   so a new version installs over an old one and keeps its settings.
@@ -40,12 +40,17 @@ web and found sources. For anything important, open the sources and check them y
 - **How far to trust the answer** (answers inside the app). The app reads the service's own records to show whether the
   AI really searched the web and found sources. Without sources the answer shows a warning, and copying the social media
   reply asks for confirmation first. If images are added or removed after the answer, it is marked as out of date.
+- **Source checks** (answers inside the app). Links the AI wrote are compared with the pages the search actually
+  returned; links that don't match are marked "⚠️ unverified". The AI's source list and the search's sources are merged
+  into one list, labelled by type (fact-check, official, research, news, social media).
 - **Prompt protection** (answers inside the app). The checking rules go in the system field and the content is wrapped
   in random markers, which makes it harder for instructions hidden in a page or post to steer the AI (it can't be
   guaranteed). **External AI apps only accept one pasted block, so the rules and the content can't be kept apart there
   and this protection doesn't apply.**
 - **First-run intro.** New installs get a short four-page intro: language, what the app does, how to use it, and which AI app and speech model to set up. Users must confirm that AI can be wrong. The intro can be skipped and reopened from Settings.
 - **Fact-checkers.** The prompt asks the AI to search fact-checking organizations itself and report, under its verdict, whether they have already checked the story.
+- **Verdicts.** Five, each with a short definition: ✅ true, ⚠️ partly true, 🟠 misleading, ❌ false, ❓ not enough
+  evidence. Each claim comes with its own source links, and the prompt includes today's date.
 - **Custom prompts.** Prompts can be edited, and the answer can end with a ready-made social media reply in a tone you choose.
 
 ## Privacy
@@ -79,8 +84,8 @@ android/               Android app (Kotlin)
   app/libs/            sherpa-onnx (on-device speech recognition, Apache-2.0)
   i18n/                strings for 12 languages; run gen.py to generate res/values-*/strings.xml
   gradlew              Gradle Wrapper
-docs/                  maintenance list, privacy policy, third-party notices (English and Chinese)
-成品/                  user guides (使用說明.txt in Chinese, User-Guide.txt in English); the APK goes here too, but not in git
+docs/                  user guides (User-Guide.txt, 使用說明.txt), maintenance list, privacy policy, third-party notices
+                       (English and Chinese)
 LICENSE                GNU GPL v3
 ```
 

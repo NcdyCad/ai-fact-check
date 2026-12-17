@@ -248,7 +248,7 @@ Where to change it: `android/i18n/*.txt`, search for `guide_groq`, `guide_gemini
 ## 13. Release steps
 
 1. Change the version: `versionCode` (add 1 each time) and `versionName` in `android/app/build.gradle.kts`.
-2. Describe the changes at the top of `成品/使用說明.txt` and `成品/User-Guide.txt` (both Chinese and English).
+2. Describe the changes at the top of `docs/使用說明.txt` and `docs/User-Guide.txt` (both Chinese and English).
    Update `CHANGELOG.md` and `CHANGELOG.zh-TW.md` too.
 3. Check for new versions of these, even if nothing is broken (they handle arbitrary videos, images and pages from the
    internet): youtubedl-android (bundled Python and FFmpeg), ML Kit text recognition, sherpa-onnx, AndroidX. If one has
@@ -257,7 +257,8 @@ Where to change it: `android/i18n/*.txt`, search for `guide_groq`, `guide_gemini
    ```
    gradlew testDebugUnitTest assembleRelease
    ```
-5. Copy `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` to `成品/AI-Fact-Check.apk`.
+5. Copy `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` to `成品/AI-Fact-Check.apk`
+   (`成品/` is a local folder for the APK and release-note drafts; the whole folder is kept out of git).
 6. Check the signature (the SHA-256 in section 11).
 7. Create a GitHub Release (tag `vX.Y.Z`). **Every release needs release notes, Chinese first and then English**, in the
    same format as the 1.0.1 release, matching the CHANGELOG. For security fixes, say what was fixed and what users should
@@ -292,4 +293,4 @@ Where to change it: `android/i18n/*.txt`, search for `guide_groq`, `guide_gemini
     on the ONNX Runtime the app already bundles; or Tesseract, Apache-2.0). That removes the issue. Compare accuracy with
     `FrameEvalTest` before switching.
 - Every document needs a Chinese and an English version: English is `*.md`, Chinese is `*.zh-TW.md`; the user guides are
-  `成品/使用說明.txt` and `成品/User-Guide.txt`.
+  `docs/使用說明.txt` and `docs/User-Guide.txt`.

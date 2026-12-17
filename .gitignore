@@ -20,13 +20,12 @@ android/app/build/
 __pycache__/
 *.pyc
 
-# ── 成品：APK 只留在本機，不進 git，也不上傳 GitHub ──
-成品/*.apk
+# ── 成品：本機放 APK 和更新說明草稿的資料夾，整個不進 git，也不上傳 GitHub ──
+成品/
 *.apk
 *.aab
 
 # ── 草稿和暫存 ──
-成品/release-notes-*.md
 .claude/
 *.log
 *.hprof

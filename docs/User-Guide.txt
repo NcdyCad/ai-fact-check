@@ -1,4 +1,4 @@
-﻿AI Fact-Check Assistant: User Guide (version 1.0.4)
+﻿AI Fact-Check Assistant: User Guide (version 1.0.5)
 ===================================================
 
 中文版：使用說明.txt
@@ -10,9 +10,23 @@
   Send the APK to your phone (a chat app, LocalSend or USB) and tap it to install.
   If you see "Install unknown apps is not allowed", allow it once as shown on screen.
   If an older version is installed ("影片轉文字 / Video to Text" 2.x, AI Fact Check 1.0 or 1.0.1, the
-  2.9.1 / 2.10 test versions, or AI Fact-Check Assistant 1.0.2 or 1.0.3), just install over it. Your settings and downloaded models are kept.
+  2.9.1 / 2.10 test versions, or AI Fact-Check Assistant 1.0.2 to 1.0.4), just install over it. Your settings and downloaded models are kept.
   Note: the app's data is not moved to a new phone. On a new phone, enter your API keys and download the
   speech models again.
+
+[Version 1.0.5] Better fact-checking rules and sources
+  - Five verdicts: ✅ True / ⚠️ Partly true / 🟠 Misleading / ❌ False / ❓ Not enough evidence; the overall
+    verdict follows the core claim
+  - Each claim comes with its own sources; when the wording is easy to misread, the answer adds a short
+    "💡 What makes it misleading" note
+  - The AI knows today's date; repeated stories count as one source, an official statement only proves it was
+    said, and an image can't be called AI-made from its looks alone
+  - Answers inside the app: links the AI wrote are compared with the pages the search actually returned, and
+    links that don't match are marked "⚠️ unverified"; if the social media reply has one, you're warned before copying
+  - Sources are merged into one list and labelled by type (🔎 Fact-check, 🏛️ Official, 🎓 Research, 📰 News,
+    💬 Social media)
+  - If you edited a prompt, your version keeps being used; for the new rules, go to Advanced settings →
+    "✏️ Edit prompts" and tap "Reset"
 
 [Version 1.0.4] Security and privacy improvements; updating is recommended
   - Download engine updates must pass yt-dlp's official signature check, never switch to an older version,
@@ -105,7 +119,9 @@
        📝 Key points: a summary that also marks doubtful claims
        ✏️ Custom: write your own question (remembered); tap "💾 Save to my prompts" to keep it
        📌 My prompts: prompts you saved (sent to the AI as-is, without the shared fact-checking rules)
-     The AI gives a verdict first (✅ true / ⚠️ partly true / ❌ false / ❓ can't verify), then goes claim by claim.
+     The AI gives a verdict first (✅ true / ⚠️ partly true / 🟠 misleading / ❌ false / ❓ not enough evidence),
+     then goes claim by claim, each with its own sources. When the wording is easy to misread, it adds a short
+     "💡 What makes it misleading" note
      Under the verdict, "🔎 Fact-checkers": the AI searches the web itself for reports by fact-checkers
      (AFP, Reuters, Taiwan FactCheck Center, MyGoPen, Cofacts…) on the same story
      How many claims it checks depends on how much information there is: 3–5 for light content,
@@ -123,6 +139,10 @@
      searched, but found nothing usable / web search failed / didn't search the web this time /
      web search off / this service can't search the web). With no web sources behind the answer, an
      orange warning appears and "Copy reply" asks before copying, so you don't post something unproven as fact
+     Links the AI wrote are compared with the pages this search actually returned; links that don't match are
+     marked "⚠️ unverified" (the AI may have misremembered or made them up, so open them to check).
+     "📚 Sources" at the bottom merges the AI's list with the search's sources into one list, labelled
+     🔎 Fact-check, 🏛️ Official, 🎓 Research, 📰 News or 💬 Social media
      If you add or remove images after the answer, it is marked as out of date: ask the AI again to update it
   5. Top right of the result card: ↻ Process again (videos and web pages only), ✕ Clear.
      To remove one of your images or an automatically picked video frame, tap the ✕ on its thumbnail

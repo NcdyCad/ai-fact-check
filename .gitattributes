@@ -2,7 +2,7 @@
 * text=auto
 
 # 使用說明是給 Windows 記事本看的：保持 CRLF
-成品/*.txt text eol=crlf
+docs/*.txt text eol=crlf
 
 # Gradle Wrapper：gradlew 要 LF 才能在 macOS／Linux 執行，.bat 要 CRLF
 android/gradlew text eol=lf

@@ -227,7 +227,7 @@
 ## 13. 發新版的步驟
 
 1. 改版本號：`android/app/build.gradle.kts` 的 `versionCode`（每次加 1）和 `versionName`。
-2. 在 `成品/使用說明.txt` 和 `成品/User-Guide.txt` 最上面寫這版改了什麼（中英兩版都要）。
+2. 在 `docs/使用說明.txt` 和 `docs/User-Guide.txt` 最上面寫這版改了什麼（中英兩版都要）。
    也要更新 `CHANGELOG.md` 和 `CHANGELOG.zh-TW.md`。
 3. 看一下這些有沒有新版（就算現在沒壞也要看，它們會處理網路上任意的影音、圖片和網頁）：
    youtubedl-android（內建 Python、FFmpeg）、ML Kit 文字辨識、sherpa-onnx、AndroidX。有安全性修正就先升級再發版。
@@ -235,7 +235,8 @@
    ```
    gradlew testDebugUnitTest assembleRelease
    ```
-5. 把 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` 複製成 `成品/AI-Fact-Check.apk`。
+5. 把 `android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` 複製成 `成品/AI-Fact-Check.apk`
+   （`成品/` 是本機放 APK 和更新說明草稿的資料夾，整個不進 git）。
 6. 檢查簽章（第 11 節的 SHA-256）。
 7. 建立 GitHub Release（標籤 `vX.Y.Z`）。**每次都要附更新說明，中文在前、英文在後**，格式照 1.0.1 的 Release；
    內容和 CHANGELOG 一致。安全性修正只寫「修了什麼、使用者要注意什麼」，不寫攻擊方法的細節。
@@ -262,4 +263,4 @@
   - 目前決定：先保留 ML Kit（「也查影片畫面」預設關閉）。不擋發版，但之後要處理。
   - 可以的做法：改用開源的文字辨識（例如 PaddleOCR 的 ONNX 模型，Apache-2.0，可以用已經內建的 ONNX Runtime；
     或 Tesseract，Apache-2.0），換掉後就沒有這個問題。換之前要用 `FrameEvalTest` 比較準確度。
-- 說明文件都要有中英兩版：英文是 `*.md`，中文是 `*.zh-TW.md`；使用說明是 `成品/使用說明.txt` 和 `成品/User-Guide.txt`。
+- 說明文件都要有中英兩版：英文是 `*.md`，中文是 `*.zh-TW.md`；使用說明是 `docs/使用說明.txt` 和 `docs/User-Guide.txt`。

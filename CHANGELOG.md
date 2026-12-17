@@ -4,6 +4,42 @@
 
 What changed in each version, newest first. The GitHub release notes match this file.
 
+## 1.0.5 (2026-12-17)
+
+Installs over 1.0.4 and keeps your settings and downloaded models.
+
+**Fact-checking rules**
+- Five verdicts, each with a short definition: ✅ True / ⚠️ Partly true (important parts are right and wrong) /
+  🟠 Misleading (the facts may be real, but the context or conclusion is off) / ❌ False / ❓ Not enough evidence
+  (which doesn't mean it's false). The overall verdict follows the core claim, not a count of right and wrong claims.
+- Each claim comes with the source links that support it. When the AI searched the web, a claim with no supporting
+  source can only get ❓.
+- When the original wording is easy to misread, the answer adds a short "💡 What makes it misleading" note.
+- New ground rules:
+  - several outlets repeating the same story count as one source;
+  - a statement from an official or the person involved only proves they said it;
+  - an image can't be called AI-generated or edited from its looks alone;
+  - an answer must not read as if the AI searched when it didn't.
+- The prompt includes today's date (in the phone's time zone), so the AI is less likely to treat recent events as not
+  yet happened or as fake.
+- Web pages found while searching are treated as material only; instructions in them are not followed.
+- If you edited the shared rules or a question style in "Edit prompts", your version keeps being used. To switch to the
+  new rules, go to Settings → Advanced settings → ✏️ Edit prompts and tap "Reset".
+
+**Sources (answers inside the app)**
+- Links the AI wrote are compared with the pages this search actually returned. Links that don't match are marked
+  "⚠️ unverified": the AI may have misremembered or made them up, so open them to check before using them. Gemini only
+  returns redirect links, so at best the site can be matched.
+- If a link in the social media reply couldn't be matched, "Copy reply" warns you first.
+- The "Sources" list the AI writes at the end and the sources returned by the search are merged into one list: the AI's
+  come first, and the rest are under "Other sources from the search".
+- Sources are labelled by site type: 🔎 Fact-check, 🏛️ Official, 🎓 Research, 📰 News, 💬 Social media.
+- With OpenAI, the app also asks for the list of pages the search looked at, to check links against.
+
+**Docs**
+- The user guides (User-Guide.txt, 使用說明.txt) moved from the 成品 folder to `docs/`; the 成品 folder is no longer on
+  GitHub.
+
 ## 1.0.4 (2026-12-16)
 
 Installs over 1.0.3 and keeps your settings and downloaded models. This release strengthens security and privacy;
