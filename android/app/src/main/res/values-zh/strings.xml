@@ -357,6 +357,9 @@
     <string name="sec_community_note">"【X 社区笔记】"</string>
     <string name="src_x">"𝕏 X 帖子"</string>
     <string name="x_media_note">"（帖子有图片或视频，App 下载不到；可以的话请打开链接查看）"</string>
+    <string name="src_yt_post">"▶️ YouTube 帖子"</string>
+    <string name="sec_poll">"【投票选项】"</string>
+    <string name="lbl_yt_video">"附带视频："</string>
     <string name="pick_add">"＋截图"</string>
     <string name="img_extra">"（另外附上 %1$d 张相关的截图／图片，请一起参考）"</string>
     <string name="img_not_sent">"（注意：这次用的 AI 看不到图片，上面提到的图片都没有附上。请只根据文字判断，不要猜测图片内容。）"</string>
@@ -433,7 +436,7 @@
     <string name="welcome_video_t">"视频转文字"</string>
     <string name="welcome_video_b">"YouTube、Facebook、X、IG 等。有字幕就用字幕，没有就把声音听写成文字。也能挑出视频里的图表、数据画面一起查（选项）。"</string>
     <string name="welcome_img_t">"帖子、截图、文字"</string>
-    <string name="welcome_img_b">"读出帖子和图片里的字，连同图片一起交给 AI。"</string>
+    <string name="welcome_img_b">"读出帖子里的字，连同图片一起交给 AI。"</string>
     <string name="welcome_ai_t">"交给 AI 辅助核查"</string>
     <string name="welcome_ai_b">"用你手机上的 AI App（ChatGPT、Gemini、Claude…），用你自己的账号。"</string>
     <string name="welcome_warn_t">"AI 可能会出错"</string>

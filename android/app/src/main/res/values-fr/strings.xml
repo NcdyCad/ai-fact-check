@@ -342,6 +342,9 @@
     <string name="sec_community_note">"[Note de la communauté X]"</string>
     <string name="src_x">"𝕏 Post X"</string>
     <string name="x_media_note">"(Le post contient des images ou une vidéo que l\'appli n\'a pas pu télécharger ; si possible, ouvre le lien pour les voir.)"</string>
+    <string name="src_yt_post">"▶️ Post YouTube"</string>
+    <string name="sec_poll">"[Options du sondage]"</string>
+    <string name="lbl_yt_video">"Vidéo jointe : "</string>
     <string name="pick_add">"+ Image"</string>
     <string name="img_extra">"(J\'ai aussi joint %1$d capture(s)/image(s) liée(s) ; tenez-en compte.)"</string>
     <string name="img_not_sent">"(Remarque : l\'IA utilisée cette fois ne voit pas les images, donc aucune des images mentionnées ci-dessus n\'est jointe. Juge uniquement d\'après le texte et ne devine pas ce que montrent les images.)"</string>
@@ -417,7 +420,7 @@
     <string name="welcome_video_t">"Des vidéos en texte"</string>
     <string name="welcome_video_b">"YouTube, Facebook, X, Instagram et plus. Utilise les sous-titres s\'il y en a, sinon transcrit l\'audio. Peut aussi repérer les graphiques et les chiffres de la vidéo à vérifier (Options)."</string>
     <string name="welcome_img_t">"Publications, captures, texte"</string>
-    <string name="welcome_img_b">"Lit le texte des publications et des images, puis l\'envoie à l\'IA avec les images."</string>
+    <string name="welcome_img_b">"Lit le texte des publications, puis l\'envoie à l\'IA avec les images."</string>
     <string name="welcome_ai_t">"Vérifier avec l\'IA"</string>
     <string name="welcome_ai_b">"Utilise l\'app d\'IA de votre téléphone (ChatGPT, Gemini, Claude…) avec votre propre compte."</string>
     <string name="welcome_warn_t">"L\'IA peut se tromper"</string>

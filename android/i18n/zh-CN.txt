@@ -366,6 +366,9 @@ sec_quote = 【引用的帖子】
 sec_community_note = 【X 社区笔记】
 src_x = 𝕏 X 帖子
 x_media_note = （帖子有图片或视频，App 下载不到；可以的话请打开链接查看）
+src_yt_post = ▶️ YouTube 帖子
+sec_poll = 【投票选项】
+lbl_yt_video = 附带视频：
 
 # 2.7：背景執行、已轉好、加截圖、AI 挑關鍵說法、申請教學
 pick_add = ＋截图
@@ -450,7 +453,7 @@ welcome_what_sub = 看到可疑的视频、帖子或截图？把内容转成文�
 welcome_video_t = 视频转文字
 welcome_video_b = YouTube、Facebook、X、IG 等。有字幕就用字幕，没有就把声音听写成文字。也能挑出视频里的图表、数据画面一起查（选项）。
 welcome_img_t = 帖子、截图、文字
-welcome_img_b = 读出帖子和图片里的字，连同图片一起交给 AI。
+welcome_img_b = 读出帖子里的字，连同图片一起交给 AI。
 welcome_ai_t = 交给 AI 辅助核查
 welcome_ai_b = 用你手机上的 AI App（ChatGPT、Gemini、Claude…），用你自己的账号。
 welcome_warn_t = AI 可能会出错

@@ -39,7 +39,7 @@ AI 輔助查核（英文名 AI Fact-Check Assistant，原名 AI Fact Check）是
 |---|---|---|
 | 分享或貼上影片連結 | 連結；App 會下載字幕、聲音（打開「也查影片畫面」時也下載影片） | 影片網站（YouTube、Facebook 等），透過 yt-dlp |
 | 影片沒有字幕、而且設定了雲端聽寫 | 影片的聲音 | 你選的聽寫服務（Groq、OpenAI 或你自己的伺服器），用你的 Key |
-| 貼上網頁或 Facebook 貼文連結 | 一般的網頁請求 | 那個網站、Facebook 的嵌入貼文頁 |
+| 貼上網頁、Facebook 或 YouTube 貼文連結 | 一般的網頁請求 | 那個網站、Facebook 的嵌入貼文頁、YouTube 的貼文頁 |
 | 查 X 貼文 | 貼文的連結／編號 | FxTwitter（api.fxtwitter.com，第三方開源服務）；在進階設定關掉時改用 X 官方的 oEmbed |
 | 「開啟 AI App」並按「問 ○○」 | 內容和圖片 | 你選的 AI App，用你在那裡的帳號 |
 | 「直接在這個 App 回答」 | 內容和圖片 | 你選的 AI 服務，用你的 Key，費用由該服務向你收；一律走 HTTPS（見下面「自架服務」） |

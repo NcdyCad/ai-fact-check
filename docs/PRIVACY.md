@@ -41,7 +41,7 @@ Turn it off when you are done. With it off, the release version writes no proces
 |---|---|---|
 | You share or paste a video link | The link; the app downloads subtitles and audio (and the video, with "Also check video frames" on) | The video site (YouTube, Facebook…), through yt-dlp |
 | A video has no subtitles and cloud transcription is set up | The video's audio | The transcription service you chose (Groq, OpenAI or your own server), with your key |
-| You paste a web page or Facebook post link | An ordinary page request | That website, or Facebook's embedded post page |
+| You paste a web page, Facebook post or YouTube post link | An ordinary page request | That website, Facebook's embedded post page, or the YouTube post page |
 | You check an X post | The post's link / ID | FxTwitter (api.fxtwitter.com, a third-party open-source service); X's official oEmbed if you turn FxTwitter off in Advanced settings |
 | "Open the AI app", then "Ask …" | The content and images | The AI app you chose, under your account there |
 | "Right here, using your own API key" | The content and images | The AI service you chose, with your key; it bills you directly. Always over HTTPS (see "Self-hosted services" below) |

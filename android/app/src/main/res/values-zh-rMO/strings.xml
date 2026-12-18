@@ -357,6 +357,9 @@
     <string name="sec_community_note">"【X 社群筆記】"</string>
     <string name="src_x">"𝕏 X 貼文"</string>
     <string name="x_media_note">"（貼文有圖片或影片，App 下載不到；可以的話請打開網址查看）"</string>
+    <string name="src_yt_post">"▶️ YouTube 貼文"</string>
+    <string name="sec_poll">"【投票選項】"</string>
+    <string name="lbl_yt_video">"附帶影片："</string>
     <string name="pick_add">"＋截圖"</string>
     <string name="img_extra">"（另外附上 %1$d 張相關的截圖／圖片，請一起參考）"</string>
     <string name="img_not_sent">"（注意：這次用的 AI 看不到圖片，上面提到的圖片都沒有附上。請只根據文字判斷，不要猜測圖片內容。）"</string>
@@ -433,7 +436,7 @@
     <string name="welcome_video_t">"影片轉文字"</string>
     <string name="welcome_video_b">"YouTube、Facebook、X、IG 等。有字幕就用字幕，沒有就把聲音聽寫成文字。也能挑出影片裡的圖表、數據畫面一起查（選項）。"</string>
     <string name="welcome_img_t">"貼文、截圖、文字"</string>
-    <string name="welcome_img_b">"讀出貼文和圖片裡的字，連同圖片一起交給 AI。"</string>
+    <string name="welcome_img_b">"讀出貼文裡的字，連同圖片一起交給 AI。"</string>
     <string name="welcome_ai_t">"交給 AI 輔助查核"</string>
     <string name="welcome_ai_b">"用你手機上的 AI App（ChatGPT、Gemini、Claude…），用你自己的帳號。"</string>
     <string name="welcome_warn_t">"AI 可能會出錯"</string>

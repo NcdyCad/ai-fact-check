@@ -342,6 +342,9 @@
     <string name="sec_community_note">"[Nota de la comunidad de X]"</string>
     <string name="src_x">"𝕏 Post de X"</string>
     <string name="x_media_note">"(La publicación tiene imágenes o un vídeo que la app no pudo descargar; si puedes, abre el enlace para verlos.)"</string>
+    <string name="src_yt_post">"▶️ Publicación de YouTube"</string>
+    <string name="sec_poll">"[Opciones de la encuesta]"</string>
+    <string name="lbl_yt_video">"Vídeo adjunto: "</string>
     <string name="pick_add">"+ Imagen"</string>
     <string name="img_extra">"(También adjunto %1$d captura(s)/imagen(es) relacionada(s); tenlas en cuenta.)"</string>
     <string name="img_not_sent">"(Nota: la IA usada esta vez no puede ver imágenes, así que no se adjunta ninguna de las imágenes mencionadas arriba. Juzga solo por el texto y no adivines qué muestran las imágenes.)"</string>
@@ -417,7 +420,7 @@
     <string name="welcome_video_t">"Videos a texto"</string>
     <string name="welcome_video_b">"YouTube, Facebook, X, Instagram y más. Usa los subtítulos si los hay; si no, transcribe el audio. También puede elegir gráficos y cifras del video para revisarlos (Opciones)."</string>
     <string name="welcome_img_t">"Publicaciones, capturas, texto"</string>
-    <string name="welcome_img_b">"Lee el texto de publicaciones e imágenes y lo envía a la IA junto con las imágenes."</string>
+    <string name="welcome_img_b">"Lee el texto de las publicaciones y lo envía a la IA junto con las imágenes."</string>
     <string name="welcome_ai_t">"Verificar con IA"</string>
     <string name="welcome_ai_b">"Usa la app de IA de tu teléfono (ChatGPT, Gemini, Claude…) con tu propia cuenta."</string>
     <string name="welcome_warn_t">"La IA puede equivocarse"</string>

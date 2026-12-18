@@ -351,6 +351,9 @@ sec_quote = [Postingan yang dikutip]
 sec_community_note = [Catatan Komunitas X]
 src_x = 𝕏 Postingan X
 x_media_note = (Postingan ini punya gambar atau video yang tidak bisa diunduh aplikasi; jika bisa, buka tautannya untuk melihat.)
+src_yt_post = ▶️ Postingan YouTube
+sec_poll = [Pilihan polling]
+lbl_yt_video = "Video terlampir: "
 
 # 2.7：背景執行、已轉好、加截圖、AI 挑關鍵說法、申請教學
 pick_add = + Gambar
@@ -434,7 +437,7 @@ welcome_what_sub = Lihat video, postingan, atau tangkapan layar yang mencurigaka
 welcome_video_t = Video jadi teks
 welcome_video_b = YouTube, Facebook, X, Instagram, dan lainnya. Pakai subtitel kalau ada; kalau tidak, audionya ditranskripsi. Bisa juga memilih grafik dan angka di video untuk dicek (Opsi).
 welcome_img_t = Postingan, tangkapan layar, teks
-welcome_img_b = Membaca tulisan di postingan dan gambar, lalu mengirimnya ke AI bersama gambarnya.
+welcome_img_b = Membaca tulisan di postingan, lalu mengirimnya ke AI bersama gambarnya.
 welcome_ai_t = Cek fakta dengan AI
 welcome_ai_b = Memakai aplikasi AI di ponselmu (ChatGPT, Gemini, Claude…) dengan akunmu sendiri.
 welcome_warn_t = AI bisa salah

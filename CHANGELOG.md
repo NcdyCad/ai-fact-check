@@ -4,6 +4,26 @@
 
 What changed in each version, newest first. The GitHub release notes match this file.
 
+## Unreleased
+
+**Fixes**
+- Sharing a YouTube community post (youtube.com/post/…) failed with an error: the download engine, yt-dlp, doesn't
+  support posts.
+  - The app now reads the post page itself: the full text, author, posting time, images, poll options and the
+    reposted original.
+  - Posts with several images now give the full original images instead of thumbnails cropped to squares.
+  - A video attached to the post comes with its title and link only; to check the video itself, share that video.
+  - Posts that can't be read (deleted, members only) now pass only the link to the AI instead of showing an error.
+  - Links to other YouTube channel tabs no longer show an error either; the page text is read instead.
+- After replaying the welcome tour from Settings and picking another AI app on the last page, Settings still showed
+  the old app (the new one was in fact saved). Settings now shows the new choice when you come back.
+- The welcome tour said the app reads "the words in posts and pictures", but it doesn't recognise text in post
+  images (the images go to the AI as they are). It now says it reads the words in posts and sends them along with
+  the images.
+
+**Docs**
+- The user guides, README, privacy policy and maintenance notes now cover YouTube community posts.
+
 ## 1.0.5 (2026-12-17)
 
 Installs over 1.0.4 and keeps your settings and downloaded models.

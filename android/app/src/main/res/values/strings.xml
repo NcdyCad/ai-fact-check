@@ -357,6 +357,9 @@
     <string name="sec_community_note">"[X Community Note]"</string>
     <string name="src_x">"𝕏 X post"</string>
     <string name="x_media_note">"(The post has images or a video that the app couldn\'t download; open the link to see them if you can.)"</string>
+    <string name="src_yt_post">"▶️ YouTube post"</string>
+    <string name="sec_poll">"[Poll options]"</string>
+    <string name="lbl_yt_video">"Attached video: "</string>
     <string name="pick_add">"+ Image"</string>
     <string name="img_extra">"(I\'ve also attached %1$d related screenshot(s)/image(s); please take them into account.)"</string>
     <string name="img_not_sent">"(Note: the AI used this time can\'t see images, so none of the images mentioned above are attached. Judge only from the text and don\'t guess what the images show.)"</string>
@@ -433,7 +436,7 @@
     <string name="welcome_video_t">"Videos to text"</string>
     <string name="welcome_video_b">"YouTube, Facebook, X, Instagram and more. Uses subtitles when there are any, otherwise transcribes the audio. It can also pick out charts and figures from the video to check (Options)."</string>
     <string name="welcome_img_t">"Posts, screenshots, text"</string>
-    <string name="welcome_img_b">"Reads the words in posts and pictures and sends them to the AI along with the images."</string>
+    <string name="welcome_img_b">"Reads the words in posts and sends them to the AI along with the images."</string>
     <string name="welcome_ai_t">"Fact-check with AI\'s help"</string>
     <string name="welcome_ai_b">"Uses the AI app on your phone (ChatGPT, Gemini, Claude…) with your own account."</string>
     <string name="welcome_warn_t">"AI can be wrong"</string>

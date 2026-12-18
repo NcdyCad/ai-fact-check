@@ -351,6 +351,9 @@ sec_quote = [Bài được trích dẫn]
 sec_community_note = [Ghi chú cộng đồng X]
 src_x = 𝕏 Bài đăng X
 x_media_note = (Bài có ảnh hoặc video mà ứng dụng không tải được; nếu được, hãy mở link để xem.)
+src_yt_post = ▶️ Bài đăng YouTube
+sec_poll = [Các lựa chọn bình chọn]
+lbl_yt_video = "Video đính kèm: "
 
 # 2.7：背景執行、已轉好、加截圖、AI 挑關鍵說法、申請教學
 pick_add = + Ảnh
@@ -434,7 +437,7 @@ welcome_what_sub = Thấy video, bài đăng hay ảnh chụp màn hình đáng 
 welcome_video_t = Video thành chữ
 welcome_video_b = YouTube, Facebook, X, Instagram và nhiều nơi khác. Có phụ đề thì dùng phụ đề, không thì chép lời từ âm thanh. Cũng có thể chọn ra biểu đồ, số liệu trong video để kiểm tra (Tùy chọn).
 welcome_img_t = Bài đăng, ảnh chụp, văn bản
-welcome_img_b = Đọc chữ trong bài đăng và hình ảnh, rồi gửi cho AI cùng với hình.
+welcome_img_b = Đọc chữ trong bài đăng, rồi gửi cho AI cùng với hình.
 welcome_ai_t = Kiểm chứng bằng AI
 welcome_ai_b = Dùng ứng dụng AI trên điện thoại (ChatGPT, Gemini, Claude…) bằng tài khoản của chính bạn.
 welcome_warn_t = AI có thể sai

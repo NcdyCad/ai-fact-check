@@ -136,6 +136,13 @@ Where to change it: `LocalAsr.kt` → `enum class LocalModel`
 - **Public Facebook posts** (`TextTools.kt` → `fbEmbedUrl`):
   - The full text is read from Facebook's official embedded post page (`https://www.facebook.com/plugins/post.php`).
   - This breaks most easily when Facebook changes its site.
+- **YouTube community posts** (`Posts.kt` → `YtPost`):
+  - yt-dlp doesn't support posts (it treats `/post/<id>` as a channel and fails), so the app reads
+    `https://www.youtube.com/post/<id>` and takes `backstagePostRenderer` (`sharedPostRenderer` for reposts) from the page's `ytInitialData`.
+  - On the desktop page `ytInitialData` is a JSON object; on the mobile page (m.youtube.com, where the app's User-Agent is redirected) it is a JS string escaped with `\xNN`.
+  - Attachments: images `backstageImageRenderer` / `postMultiImageRenderer` (the URL is changed to `=s1080` for the uncropped original),
+    video `videoRenderer` (`compactVideoRenderer` on mobile), polls `pollRenderer` / `quizRenderer`.
+  - If a YouTube redesign breaks this, the app falls back to `og:description` (text only), and then to the link only.
 - When calling these APIs, the User-Agent is `AIFactCheck/<version> (Android)` (`MainActivity.kt` → `getText`).
 
 ## 6. Sharing to AI apps

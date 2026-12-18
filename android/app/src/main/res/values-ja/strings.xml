@@ -357,6 +357,9 @@
     <string name="sec_community_note">"【X のコミュニティノート】"</string>
     <string name="src_x">"𝕏 X の投稿"</string>
     <string name="x_media_note">"（投稿には画像か動画がありますが、アプリでは取得できませんでした。可能ならリンクを開いて確認してください）"</string>
+    <string name="src_yt_post">"▶️ YouTube の投稿"</string>
+    <string name="sec_poll">"【アンケートの選択肢】"</string>
+    <string name="lbl_yt_video">"添付の動画："</string>
     <string name="pick_add">"＋画像"</string>
     <string name="img_extra">"（関連するスクリーンショット／画像を %1$d 枚添付しました。あわせて参考にしてください）"</string>
     <string name="img_not_sent">"（注意：今回の AI は画像を見られないため、上で触れている画像は添付されていません。文字だけで判断し、画像の内容を推測しないでください。）"</string>
@@ -433,7 +436,7 @@
     <string name="welcome_video_t">"動画を文字に"</string>
     <string name="welcome_video_b">"YouTube、Facebook、X、Instagram など。字幕があれば字幕を使い、なければ音声を文字起こしします。動画のグラフや数字の画面もいっしょに確認できます（オプション）。"</string>
     <string name="welcome_img_t">"投稿・スクショ・テキスト"</string>
-    <string name="welcome_img_b">"投稿や画像の文字を読み取り、画像といっしょに AI に渡します。"</string>
+    <string name="welcome_img_b">"投稿の文字を読み取り、画像といっしょに AI に渡します。"</string>
     <string name="welcome_ai_t">"AI でファクトチェック"</string>
     <string name="welcome_ai_b">"スマホの AI アプリ（ChatGPT、Gemini、Claude…）を自分のアカウントで使います。"</string>
     <string name="welcome_warn_t">"AI は間違えることがあります"</string>

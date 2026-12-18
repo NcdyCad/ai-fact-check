@@ -342,6 +342,9 @@
     <string name="sec_community_note">"[Catatan Komunitas X]"</string>
     <string name="src_x">"𝕏 Postingan X"</string>
     <string name="x_media_note">"(Postingan ini punya gambar atau video yang tidak bisa diunduh aplikasi; jika bisa, buka tautannya untuk melihat.)"</string>
+    <string name="src_yt_post">"▶️ Postingan YouTube"</string>
+    <string name="sec_poll">"[Pilihan polling]"</string>
+    <string name="lbl_yt_video">"Video terlampir: "</string>
     <string name="pick_add">"+ Gambar"</string>
     <string name="img_extra">"(Saya juga melampirkan %1$d tangkapan layar/gambar terkait; tolong ikut diperhatikan.)"</string>
     <string name="img_not_sent">"(Catatan: AI yang dipakai kali ini tidak bisa melihat gambar, jadi gambar yang disebut di atas tidak dilampirkan. Nilai hanya dari teks dan jangan menebak isi gambarnya.)"</string>
@@ -417,7 +420,7 @@
     <string name="welcome_video_t">"Video jadi teks"</string>
     <string name="welcome_video_b">"YouTube, Facebook, X, Instagram, dan lainnya. Pakai subtitel kalau ada; kalau tidak, audionya ditranskripsi. Bisa juga memilih grafik dan angka di video untuk dicek (Opsi)."</string>
     <string name="welcome_img_t">"Postingan, tangkapan layar, teks"</string>
-    <string name="welcome_img_b">"Membaca tulisan di postingan dan gambar, lalu mengirimnya ke AI bersama gambarnya."</string>
+    <string name="welcome_img_b">"Membaca tulisan di postingan, lalu mengirimnya ke AI bersama gambarnya."</string>
     <string name="welcome_ai_t">"Cek fakta dengan AI"</string>
     <string name="welcome_ai_b">"Memakai aplikasi AI di ponselmu (ChatGPT, Gemini, Claude…) dengan akunmu sendiri."</string>
     <string name="welcome_warn_t">"AI bisa salah"</string>

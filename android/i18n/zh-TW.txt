@@ -366,6 +366,9 @@ sec_quote = 【引用的貼文】
 sec_community_note = 【X 社群筆記】
 src_x = 𝕏 X 貼文
 x_media_note = （貼文有圖片或影片，App 下載不到；可以的話請打開網址查看）
+src_yt_post = ▶️ YouTube 貼文
+sec_poll = 【投票選項】
+lbl_yt_video = 附帶影片：
 
 # 2.7：背景執行、已轉好、加截圖、AI 挑關鍵說法、申請教學
 pick_add = ＋截圖
@@ -450,7 +453,7 @@ welcome_what_sub = 看到可疑的影片、貼文或截圖？把內容轉成文�
 welcome_video_t = 影片轉文字
 welcome_video_b = YouTube、Facebook、X、IG 等。有字幕就用字幕，沒有就把聲音聽寫成文字。也能挑出影片裡的圖表、數據畫面一起查（選項）。
 welcome_img_t = 貼文、截圖、文字
-welcome_img_b = 讀出貼文和圖片裡的字，連同圖片一起交給 AI。
+welcome_img_b = 讀出貼文裡的字，連同圖片一起交給 AI。
 welcome_ai_t = 交給 AI 輔助查核
 welcome_ai_b = 用你手機上的 AI App（ChatGPT、Gemini、Claude…），用你自己的帳號。
 welcome_warn_t = AI 可能會出錯

@@ -28,6 +28,8 @@ web and found sources. For anything important, open the sources and check them y
 - **X posts.**
   - Full text, images, quoted posts and Community Notes come from FxTwitter, an open-source service.
   - X's official oEmbed can be used instead.
+- **YouTube community posts.**
+  - The text, author, images, poll options and reposted original are read from the post page (yt-dlp doesn't support posts).
 - **Video frames** (optional, off by default).
   - The phone picks frames that look like charts, data boxes or text cards. Each frame is sent to the AI with its timestamp and what the narrator said at that moment.
   - Text on screen is read first with Google ML Kit text recognition (Chinese and English). It runs offline, on the phone, and needs no API key.

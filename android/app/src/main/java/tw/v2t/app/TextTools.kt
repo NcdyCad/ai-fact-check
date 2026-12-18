@@ -154,10 +154,10 @@ object TextTools {
         return videoHosts.any { h == it || h.endsWith(".$it") }
     }
 
-    /** yt-dlp 說「這裡沒有影片」（純文字或純圖片貼文） */
+    /** yt-dlp 說「這裡沒有影片」（純文字或純圖片貼文；YouTube 頻道沒有那個分頁） */
     fun isNoVideo(msg: String) = Regex(
         "No video formats found|no video in this post|No video could be found|There'?s no video|Unsupported URL|" +
-            "Cannot parse data|No media found|does not contain any video|No video found",
+            "Cannot parse data|No media found|does not contain any video|No video found|does not have an? .{1,80} tab",
         RegexOption.IGNORE_CASE).containsMatchIn(msg)
 
     // ───── 字幕語言 ─────

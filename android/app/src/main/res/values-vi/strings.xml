@@ -342,6 +342,9 @@
     <string name="sec_community_note">"[Ghi chú cộng đồng X]"</string>
     <string name="src_x">"𝕏 Bài đăng X"</string>
     <string name="x_media_note">"(Bài có ảnh hoặc video mà ứng dụng không tải được; nếu được, hãy mở link để xem.)"</string>
+    <string name="src_yt_post">"▶️ Bài đăng YouTube"</string>
+    <string name="sec_poll">"[Các lựa chọn bình chọn]"</string>
+    <string name="lbl_yt_video">"Video đính kèm: "</string>
     <string name="pick_add">"+ Ảnh"</string>
     <string name="img_extra">"(Tôi đính kèm thêm %1$d ảnh chụp màn hình/hình ảnh liên quan, hãy xem cùng.)"</string>
     <string name="img_not_sent">"(Lưu ý: AI dùng lần này không xem được hình ảnh nên các hình nhắc đến ở trên đều không được đính kèm. Chỉ đánh giá dựa trên phần chữ, đừng đoán nội dung hình.)"</string>
@@ -417,7 +420,7 @@
     <string name="welcome_video_t">"Video thành chữ"</string>
     <string name="welcome_video_b">"YouTube, Facebook, X, Instagram và nhiều nơi khác. Có phụ đề thì dùng phụ đề, không thì chép lời từ âm thanh. Cũng có thể chọn ra biểu đồ, số liệu trong video để kiểm tra (Tùy chọn)."</string>
     <string name="welcome_img_t">"Bài đăng, ảnh chụp, văn bản"</string>
-    <string name="welcome_img_b">"Đọc chữ trong bài đăng và hình ảnh, rồi gửi cho AI cùng với hình."</string>
+    <string name="welcome_img_b">"Đọc chữ trong bài đăng, rồi gửi cho AI cùng với hình."</string>
     <string name="welcome_ai_t">"Kiểm chứng bằng AI"</string>
     <string name="welcome_ai_b">"Dùng ứng dụng AI trên điện thoại (ChatGPT, Gemini, Claude…) bằng tài khoản của chính bạn."</string>
     <string name="welcome_warn_t">"AI có thể sai"</string>

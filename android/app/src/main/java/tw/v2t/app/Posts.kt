@@ -1,6 +1,8 @@
 package tw.v2t.app
 
+import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.net.URLEncoder
 
 /**
@@ -65,5 +67,131 @@ object XPost {
         if (text.isEmpty() && !media) return null
         return Post(text, j.optString("author_name"), handle, 0, TextTools.decodeEntities(date), emptyList(), false, media,
             "", "", "", false)
+    }
+}
+
+/**
+ * YouTube 社群貼文（youtube.com/post/…）。yt-dlp 不支援貼文（會把它當成頻道而失敗），所以直接讀貼文頁：
+ * 頁面裡的 ytInitialData 有全文、作者、圖片、附帶的影片和投票選項，公開貼文不用登入。
+ */
+object YtPost {
+    data class Post(
+        val text: String, val author: String, val date: String, val images: List<String>,
+        val videoId: String, val videoTitle: String, val poll: List<String>, val shared: Post? = null
+    )
+
+    private val postRe = Regex("(?i)^https?://(?:www\\.|m\\.)?youtube\\.com/post/([\\w-]{10,})")
+    /** 舊格式：頻道的社群分頁加 lb=貼文編號 */
+    private val lbRe = Regex("(?i)^https?://(?:www\\.|m\\.)?youtube\\.com/(?:channel/|c/|user/|@)[^/?#]+/(?:community|posts)/?\\?(?:[^#]*&)?lb=([\\w-]{10,})")
+
+    /** 貼文編號；不是 YouTube 貼文網址就回 null */
+    fun id(u: String): String? = (postRe.find(u.trim()) ?: lbRe.find(u.trim()))?.groupValues?.get(1)
+
+    /** 乾淨的貼文網址（分享時加的 si= 追蹤參數不帶） */
+    fun pageUrl(id: String) = "https://www.youtube.com/post/$id"
+
+    /** 頁面裡的 ytInitialData：電腦版是 JSON 物件，手機版（m.youtube.com）是用 \xNN 跳脫的 JS 字串 */
+    fun initialData(html: String): JSONObject? {
+        val m = Regex("ytInitialData\\s*=\\s*(?=[{'\"])").find(html) ?: return null
+        val i = m.range.last + 1
+        return runCatching {
+            if (html[i] == '{') JSONTokener(html.substring(i)).nextValue() as? JSONObject
+            else JSONObject(jsString(html, i) ?: return null)
+        }.getOrNull()
+    }
+
+    /** 從 html[start]（引號）讀一個 JS 字串並解開跳脫字元 */
+    private fun jsString(html: String, start: Int): String? {
+        val q = html[start]
+        val sb = StringBuilder()
+        var i = start + 1
+        while (i < html.length) {
+            val c = html[i]
+            if (c == q) return sb.toString()
+            if (c != '\\') { sb.append(c); i++; continue }
+            if (i + 1 >= html.length) return null
+            when (val e = html[i + 1]) {
+                'x' -> { sb.append(html.substring(i + 2, i + 4).toIntOrNull(16)?.toChar() ?: return null); i += 4 }
+                'u' -> { sb.append(html.substring(i + 2, i + 6).toIntOrNull(16)?.toChar() ?: return null); i += 6 }
+                'n' -> { sb.append('\n'); i += 2 }
+                'r' -> { sb.append('\r'); i += 2 }
+                't' -> { sb.append('\t'); i += 2 }
+                else -> { sb.append(e); i += 2 }   // \\ \' \" \/
+            }
+        }
+        return null
+    }
+
+    /** 文字欄位：simpleText 或 runs 接起來 */
+    private fun txt(o: JSONObject?): String {
+        if (o == null) return ""
+        o.optString("simpleText").let { if (it.isNotEmpty()) return it }
+        val runs = o.optJSONArray("runs") ?: return ""
+        return (0 until runs.length()).joinToString("") { runs.optJSONObject(it)?.optString("text").orEmpty() }
+    }
+
+    /**
+     * yt3.ggpht.com 的貼文圖片：網址最後的 =s512-c-… 是縮圖大小和裁切（多張圖的貼文會裁成正方形），
+     * 換成 =s1080 拿完整、不裁切的圖（最長邊 1080）
+     */
+    fun fullImage(u: String): String {
+        if (!Regex("(?i)^https://yt3\\.(?:ggpht|googleusercontent)\\.com/[^?#]+=[^/?#]*$").matches(u)) return u
+        // 參數裡也可能有「=」（fcrop64=1,…），從最後一段路徑的第一個「=」切
+        return u.substring(0, u.indexOf('=', u.lastIndexOf('/'))) + "=s1080"
+    }
+
+    private fun bestImage(img: JSONObject?): String? {
+        val th = img?.optJSONObject("image")?.optJSONArray("thumbnails") ?: return null
+        var best: JSONObject? = null
+        for (i in 0 until th.length()) {
+            val t = th.optJSONObject(i) ?: continue
+            if (best == null || t.optInt("width") >= best.optInt("width")) best = t
+        }
+        return best?.optString("url")?.ifEmpty { null }?.let { if (it.startsWith("//")) "https:$it" else it }?.let(::fullImage)
+    }
+
+    private fun parsePost(r: JSONObject): Post {
+        val att = r.optJSONObject("backstageAttachment")
+        val images = mutableListOf<String>()
+        bestImage(att?.optJSONObject("backstageImageRenderer"))?.let(images::add)
+        att?.optJSONObject("postMultiImageRenderer")?.optJSONArray("images")?.let { arr ->
+            for (i in 0 until arr.length()) bestImage(arr.optJSONObject(i)?.optJSONObject("backstageImageRenderer"))?.let(images::add)
+        }
+        // 附帶的影片：電腦版是 videoRenderer，手機版是 compactVideoRenderer
+        val v = att?.optJSONObject("videoRenderer") ?: att?.optJSONObject("compactVideoRenderer")
+        val choices = (att?.optJSONObject("pollRenderer") ?: att?.optJSONObject("quizRenderer"))?.optJSONArray("choices")
+        val poll = choices?.let { arr -> (0 until arr.length()).map { txt(arr.optJSONObject(it)?.optJSONObject("text")).trim() } }
+            .orEmpty().filter { it.isNotEmpty() }
+        return Post(txt(r.optJSONObject("contentText")).trim(), txt(r.optJSONObject("authorText")).trim(),
+            txt(r.optJSONObject("publishedTimeText")).trim(), images.distinct(),
+            v?.optString("videoId").orEmpty(), txt(v?.optJSONObject("title")).trim(), poll)
+    }
+
+    /** 找第一則貼文（深度優先：轉貼的 sharedPostRenderer 在它包著的原貼文之前） */
+    private fun find(o: Any?): JSONObject? {
+        when (o) {
+            is JSONObject -> {
+                if (o.has("sharedPostRenderer") || o.has("backstagePostRenderer")) return o
+                for (k in o.keys()) find(o.opt(k))?.let { return it }
+            }
+            is JSONArray -> for (i in 0 until o.length()) find(o.opt(i))?.let { return it }
+        }
+        return null
+    }
+
+    /** 從貼文頁讀出貼文；讀不到（已刪除、要登入、頁面改版）回 null */
+    fun parse(html: String): Post? {
+        val holder = initialData(html)?.let(::find)
+        val p = holder?.optJSONObject("backstagePostRenderer")?.let(::parsePost)
+            ?: holder?.optJSONObject("sharedPostRenderer")?.let { s ->
+                val orig = s.optJSONObject("originalPost")?.optJSONObject("backstagePostRenderer")?.let(::parsePost)
+                Post(txt(s.optJSONObject("content")).trim(), txt(s.optJSONObject("displayName")).trim(),
+                    txt(s.optJSONObject("publishedTimeText")).trim(), emptyList(), "", "", emptyList(), orig)
+            }
+        if (p != null && (p.text.isNotEmpty() || p.images.isNotEmpty() || p.videoId.isNotEmpty() || p.poll.isNotEmpty() || p.shared != null)) return p
+        // 頁面改版、讀不到資料：至少用分享預覽的摘要（og:description 是貼文的文字）
+        val desc = TextTools.meta(html, "og:description")
+        return if (desc.isNotEmpty() && Regex("(?i)og:url[^>]+youtube\\.com/post/").containsMatchIn(html))
+            Post(desc, "", "", emptyList(), "", "", emptyList()) else null
     }
 }

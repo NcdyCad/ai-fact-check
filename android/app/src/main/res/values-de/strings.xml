@@ -342,6 +342,9 @@
     <string name="sec_community_note">"[X Community Note]"</string>
     <string name="src_x">"𝕏 X-Beitrag"</string>
     <string name="x_media_note">"(Der Beitrag enthält Bilder oder ein Video, die die App nicht laden konnte; öffne bitte den Link, falls möglich.)"</string>
+    <string name="src_yt_post">"▶️ YouTube-Beitrag"</string>
+    <string name="sec_poll">"[Umfrageoptionen]"</string>
+    <string name="lbl_yt_video">"Angehängtes Video: "</string>
     <string name="pick_add">"+ Bild"</string>
     <string name="img_extra">"(Zusätzlich hänge ich %1$d passende(s) Screenshot(s)/Bild(er) an; bitte berücksichtige sie.)"</string>
     <string name="img_not_sent">"(Hinweis: Die diesmal verwendete KI kann keine Bilder sehen, daher ist keines der oben erwähnten Bilder angehängt. Urteile nur anhand des Textes und rate nicht, was die Bilder zeigen.)"</string>
@@ -417,7 +420,7 @@
     <string name="welcome_video_t">"Videos zu Text"</string>
     <string name="welcome_video_b">"YouTube, Facebook, X, Instagram und mehr. Nutzt vorhandene Untertitel, sonst wird der Ton transkribiert. Kann auch Diagramme und Zahlen aus dem Video zum Prüfen heraussuchen (Optionen)."</string>
     <string name="welcome_img_t">"Posts, Screenshots, Text"</string>
-    <string name="welcome_img_b">"Liest den Text in Posts und Bildern und schickt ihn zusammen mit den Bildern an die KI."</string>
+    <string name="welcome_img_b">"Liest den Text von Posts und schickt ihn zusammen mit den Bildern an die KI."</string>
     <string name="welcome_ai_t">"Mit KI prüfen"</string>
     <string name="welcome_ai_b">"Nutzt die KI-App auf deinem Handy (ChatGPT, Gemini, Claude…) mit deinem eigenen Konto."</string>
     <string name="welcome_warn_t">"KI kann sich irren"</string>

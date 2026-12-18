@@ -1448,6 +1448,8 @@ class MainActivity : AppCompatActivity() {
         lanOk = Net.privateTarget(link)
         if (lanOk) d("網址在區域網路裡：轉址和圖片可以連區網位址")
         if (XPost.id(link) != null) xPost(link, extra)?.let { return it }
+        // YouTube 貼文：yt-dlp 不支援，不用交給它試
+        if (YtPost.id(link) != null) return ytPost(link, extra) ?: linkOnly(link, extra)
         if (video) {
             return try { workVideo(link, extra) } catch (e: Exception) {
                 if (cancelled || e is UserMsg || !TextTools.isNoVideo(e.message ?: "")) throw e
@@ -1714,6 +1716,58 @@ class MainActivity : AppCompatActivity() {
         }
         return Result("web", title.ifEmpty { "X" }, listOf("X", date).filter { it.isNotEmpty() }.joinToString(sep),
             s(R.string.src_x), body, full, p.note, imgs)
+    }
+
+    /**
+     * YouTube 社群貼文：讀貼文頁裡的資料（全文、圖片、附帶影片、投票選項）。
+     * 附帶的影片只寫標題和網址（要聽寫影片內容，請直接分享那支影片）。讀不到回 null。
+     */
+    private fun ytPost(link: String, extra: String): Result? {
+        val id = YtPost.id(link) ?: return null
+        val url = YtPost.pageUrl(id)
+        log(s(R.string.reading_post))
+        val pg = try { fetch(url) } catch (e: Exception) {
+            d("讀 YouTube 貼文失敗：${e.message}")
+            webFail = s(if (e is PrivateRedirect) R.string.why_private else R.string.why_network)
+            return null
+        }
+        if (cancelled) throw Cancelled()
+        d("YouTube 貼文頁：HTTP ${pg.code}，${pg.html.length} 字，最後網址 ${pg.url.take(120)}")
+        if (TextTools.isBotWall(pg.code, pg.html)) { webFail = s(R.string.why_bot); return null }
+        if (pg.code !in 200..299) { webFail = "HTTP ${pg.code}"; return null }
+        val p = YtPost.parse(pg.html) ?: run { d("YouTube 貼文讀不到內容（可能已刪除、只限會員或需要登入）"); webFail = s(R.string.why_login); return null }
+        val sh = p.shared
+        d("YouTube 貼文：內文 ${p.text.length} 字，圖片 ${p.images.size}，影片 ${p.videoId.isNotEmpty()}，投票 ${p.poll.size}，轉貼 ${sh != null}")
+        val imgs = downloadImages(p.images + sh?.images.orEmpty())
+        val body = buildString {
+            append(p.text.ifEmpty { if (sh == null) s(R.string.post_no_text) else "" })
+            fun attach(q: YtPost.Post) {
+                if (q.poll.isNotEmpty()) append("\n\n").append(s(R.string.sec_poll)).append('\n')
+                    .append(q.poll.joinToString("\n") { "・$it" })
+                if (q.videoId.isNotEmpty()) append("\n\n").append(s(R.string.lbl_yt_video))
+                    .append(q.videoTitle.ifEmpty { "YouTube" }).append(" (https://www.youtube.com/watch?v=${q.videoId})")
+            }
+            attach(p)
+            if (sh != null) {
+                append("\n\n").append(s(R.string.sec_quote)).append(if (sh.author.isNotEmpty()) " ${sh.author}" else "").append('\n')
+                    .append(sh.text.ifEmpty { s(R.string.post_no_text) })
+                attach(sh)
+            }
+        }.trim()
+        val first = p.text.ifEmpty { sh?.text.orEmpty() }.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
+        val title = (if (p.author.isNotEmpty()) p.author + colon() else "") + (if (first.length > 50) first.take(48) + "…" else first)
+        val full = buildString {
+            append(s(R.string.lbl_site)).append("YouTube\n")
+            if (p.author.isNotEmpty()) append(s(R.string.lbl_author)).append(p.author).append('\n')
+            if (p.date.isNotEmpty()) append(s(R.string.lbl_date)).append(p.date).append('\n')
+            append(s(R.string.lbl_url)).append(url).append('\n')
+            if (imgs.isNotEmpty()) append(s(R.string.web_images_note, imgs.size)).append('\n')
+            else if (p.images.isNotEmpty() || sh?.images.orEmpty().isNotEmpty()) append(s(R.string.x_media_note)).append('\n')
+            if (extra.isNotEmpty()) append("\n").append(s(R.string.sec_extra)).append('\n').append(extra).append('\n')
+            append("\n").append(s(R.string.sec_post)).append('\n').append(body)
+        }
+        return Result("web", title.ifEmpty { "YouTube" }, listOf("YouTube", p.date).filter { it.isNotEmpty() }.joinToString(sep),
+            s(R.string.src_yt_post), body, full, "", imgs)
     }
 
     // ───── 影片 ─────

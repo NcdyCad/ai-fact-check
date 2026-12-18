@@ -91,6 +91,8 @@
 [What you can check]
   - Videos: YouTube, Facebook, Instagram, TikTok, X, Bilibili… In the video, tap "Share" → "AI Fact-Check Assistant"
   - X (Twitter) posts: share or paste the link. The full text, images, quoted posts and Community Notes are read
+  - YouTube community posts: share or paste the link. The full text, images and poll options are read.
+    A video attached to the post comes with its title and link only; to check the video itself, share that video
   - Links to news, articles, forums and public Facebook posts (including share/p links): the text, author,
     date and images are extracted automatically
   - Screenshots: saw a suspicious post, picture or chat message? Take a screenshot, tap "Share" →

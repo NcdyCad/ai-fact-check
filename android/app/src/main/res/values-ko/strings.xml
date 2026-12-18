@@ -357,6 +357,9 @@
     <string name="sec_community_note">"[X 커뮤니티 노트]"</string>
     <string name="src_x">"𝕏 X 게시물"</string>
     <string name="x_media_note">"(게시물에 이미지나 영상이 있지만 앱에서 받지 못했어요. 가능하면 링크를 열어 확인해 주세요.)"</string>
+    <string name="src_yt_post">"▶️ YouTube 게시물"</string>
+    <string name="sec_poll">"[투표 항목]"</string>
+    <string name="lbl_yt_video">"첨부 영상: "</string>
     <string name="pick_add">"+ 이미지"</string>
     <string name="img_extra">"(관련 스크린샷/이미지 %1$d장을 함께 첨부했어요. 같이 참고해 주세요.)"</string>
     <string name="img_not_sent">"(참고: 이번에 쓰는 AI는 이미지를 볼 수 없어서 위에서 언급한 이미지는 첨부되지 않았어요. 글자만 보고 판단하고 이미지 내용은 추측하지 마세요.)"</string>
@@ -433,7 +436,7 @@
     <string name="welcome_video_t">"영상을 글로"</string>
     <string name="welcome_video_b">"YouTube, Facebook, X, Instagram 등. 자막이 있으면 자막을, 없으면 음성을 받아 적어요. 영상 속 그래프와 수치 화면도 함께 확인할 수 있어요(옵션)."</string>
     <string name="welcome_img_t">"게시물, 스크린샷, 텍스트"</string>
-    <string name="welcome_img_b">"게시물과 이미지 속 글자를 읽어 이미지와 함께 AI에게 보내요."</string>
+    <string name="welcome_img_b">"게시물의 글자를 읽어 이미지와 함께 AI에게 보내요."</string>
     <string name="welcome_ai_t">"AI로 팩트체크"</string>
     <string name="welcome_ai_b">"휴대폰의 AI 앱(ChatGPT, Gemini, Claude…)을 내 계정으로 사용해요."</string>
     <string name="welcome_warn_t">"AI는 틀릴 수 있어요"</string>

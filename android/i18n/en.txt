@@ -375,6 +375,9 @@ sec_quote = [Quoted post]
 sec_community_note = [X Community Note]
 src_x = 𝕏 X post
 x_media_note = (The post has images or a video that the app couldn't download; open the link to see them if you can.)
+src_yt_post = ▶️ YouTube post
+sec_poll = [Poll options]
+lbl_yt_video = "Attached video: "
 
 # 2.7：背景執行、已轉好、加截圖、AI 挑關鍵說法、申請教學
 pick_add = + Image
@@ -459,7 +462,7 @@ welcome_what_sub = Seen a suspicious video, post or screenshot? Turn it into tex
 welcome_video_t = Videos to text
 welcome_video_b = YouTube, Facebook, X, Instagram and more. Uses subtitles when there are any, otherwise transcribes the audio. It can also pick out charts and figures from the video to check (Options).
 welcome_img_t = Posts, screenshots, text
-welcome_img_b = Reads the words in posts and pictures and sends them to the AI along with the images.
+welcome_img_b = Reads the words in posts and sends them to the AI along with the images.
 welcome_ai_t = Fact-check with AI's help
 welcome_ai_b = Uses the AI app on your phone (ChatGPT, Gemini, Claude…) with your own account.
 welcome_warn_t = AI can be wrong

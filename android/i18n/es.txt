@@ -351,6 +351,9 @@ sec_quote = [Publicación citada]
 sec_community_note = [Nota de la comunidad de X]
 src_x = 𝕏 Post de X
 x_media_note = (La publicación tiene imágenes o un vídeo que la app no pudo descargar; si puedes, abre el enlace para verlos.)
+src_yt_post = ▶️ Publicación de YouTube
+sec_poll = [Opciones de la encuesta]
+lbl_yt_video = "Vídeo adjunto: "
 
 # 2.7：背景執行、已轉好、加截圖、AI 挑關鍵說法、申請教學
 pick_add = + Imagen
@@ -434,7 +437,7 @@ welcome_what_sub = ¿Viste un video, una publicación o una captura sospechosa? 
 welcome_video_t = Videos a texto
 welcome_video_b = YouTube, Facebook, X, Instagram y más. Usa los subtítulos si los hay; si no, transcribe el audio. También puede elegir gráficos y cifras del video para revisarlos (Opciones).
 welcome_img_t = Publicaciones, capturas, texto
-welcome_img_b = Lee el texto de publicaciones e imágenes y lo envía a la IA junto con las imágenes.
+welcome_img_b = Lee el texto de las publicaciones y lo envía a la IA junto con las imágenes.
 welcome_ai_t = Verificar con IA
 welcome_ai_b = Usa la app de IA de tu teléfono (ChatGPT, Gemini, Claude…) con tu propia cuenta.
 welcome_warn_t = La IA puede equivocarse

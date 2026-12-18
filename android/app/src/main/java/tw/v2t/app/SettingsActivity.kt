@@ -253,6 +253,8 @@ class SettingsFragment : BasePrefs() {
         refreshLocal()
         // 語言可能在別處改了（新手介紹、系統的「應用程式語言」）：畫面重建時清單會還原成舊的選項，要重讀
         findPreference<ListPreference>("appLang")?.value = Prompt.appLangTag()
+        // AI App 可能在新手介紹最後一頁換了：清單記得的是打開設定時的舊值，要重讀
+        sp.getString("ai", null)?.let { v -> findPreference<ListPreference>("ai")?.takeIf { it.value != v }?.value = v }
     }
 
     override fun onPause() {

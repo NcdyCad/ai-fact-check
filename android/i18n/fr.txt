@@ -351,6 +351,9 @@ sec_quote = [Post cité]
 sec_community_note = [Note de la communauté X]
 src_x = 𝕏 Post X
 x_media_note = (Le post contient des images ou une vidéo que l'appli n'a pas pu télécharger ; si possible, ouvre le lien pour les voir.)
+src_yt_post = ▶️ Post YouTube
+sec_poll = [Options du sondage]
+lbl_yt_video = "Vidéo jointe : "
 
 # 2.7：背景執行、已轉好、加截圖、AI 挑關鍵說法、申請教學
 pick_add = + Image
@@ -434,7 +437,7 @@ welcome_what_sub = Une vidéo, une publication ou une capture vous semble douteu
 welcome_video_t = Des vidéos en texte
 welcome_video_b = YouTube, Facebook, X, Instagram et plus. Utilise les sous-titres s'il y en a, sinon transcrit l'audio. Peut aussi repérer les graphiques et les chiffres de la vidéo à vérifier (Options).
 welcome_img_t = Publications, captures, texte
-welcome_img_b = Lit le texte des publications et des images, puis l'envoie à l'IA avec les images.
+welcome_img_b = Lit le texte des publications, puis l'envoie à l'IA avec les images.
 welcome_ai_t = Vérifier avec l'IA
 welcome_ai_b = Utilise l'app d'IA de votre téléphone (ChatGPT, Gemini, Claude…) avec votre propre compte.
 welcome_warn_t = L'IA peut se tromper

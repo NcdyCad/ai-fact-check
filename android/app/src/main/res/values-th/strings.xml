@@ -342,6 +342,9 @@
     <string name="sec_community_note">"[Community Note ของ X]"</string>
     <string name="src_x">"𝕏 โพสต์ X"</string>
     <string name="x_media_note">"(โพสต์มีรูปหรือวิดีโอที่แอปดาวน์โหลดไม่ได้ ถ้าเป็นไปได้กรุณาเปิดลิงก์เพื่อดู)"</string>
+    <string name="src_yt_post">"▶️ โพสต์ YouTube"</string>
+    <string name="sec_poll">"[ตัวเลือกโพล]"</string>
+    <string name="lbl_yt_video">"วิดีโอที่แนบ: "</string>
     <string name="pick_add">"+ รูป"</string>
     <string name="img_extra">"(แนบภาพหน้าจอ/รูปที่เกี่ยวข้องมาด้วย %1$d รูป ช่วยพิจารณาด้วย)"</string>
     <string name="img_not_sent">"(หมายเหตุ: AI ที่ใช้ครั้งนี้มองไม่เห็นรูปภาพ รูปที่กล่าวถึงข้างบนจึงไม่ได้แนบมา ให้ตัดสินจากข้อความเท่านั้น อย่าเดาเนื้อหาในรูป)"</string>
@@ -417,7 +420,7 @@
     <string name="welcome_video_t">"แปลงวิดีโอเป็นข้อความ"</string>
     <string name="welcome_video_b">"YouTube, Facebook, X, Instagram และอื่น ๆ ถ้ามีคำบรรยายจะใช้คำบรรยาย ถ้าไม่มีจะถอดเสียงเป็นข้อความ และยังเลือกภาพกราฟหรือตัวเลขในวิดีโอมาตรวจด้วยได้ (ตัวเลือก)"</string>
     <string name="welcome_img_t">"โพสต์ ภาพหน้าจอ ข้อความ"</string>
-    <string name="welcome_img_b">"อ่านตัวอักษรในโพสต์และรูปภาพ แล้วส่งให้ AI พร้อมกับรูป"</string>
+    <string name="welcome_img_b">"อ่านตัวอักษรในโพสต์ แล้วส่งให้ AI พร้อมกับรูป"</string>
     <string name="welcome_ai_t">"ตรวจสอบด้วย AI"</string>
     <string name="welcome_ai_b">"ใช้แอป AI ในมือถือของคุณ (ChatGPT, Gemini, Claude…) ด้วยบัญชีของคุณเอง"</string>
     <string name="welcome_warn_t">"AI อาจผิดพลาดได้"</string>

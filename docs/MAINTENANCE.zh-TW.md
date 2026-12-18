@@ -118,6 +118,13 @@
 - **FB 公開貼文**（`TextTools.kt` → `fbEmbedUrl`）：
   - 用 FB 官方的「嵌入貼文」頁（`https://www.facebook.com/plugins/post.php`）讀全文。
   - FB 改版時最容易壞。
+- **YouTube 社群貼文**（`Posts.kt` → `YtPost`）：
+  - yt-dlp 不支援貼文（會把 `/post/<id>` 當成頻道而失敗），所以直接讀 `https://www.youtube.com/post/<id>`，
+    從頁面裡的 `ytInitialData` 取出 `backstagePostRenderer`（轉貼是 `sharedPostRenderer`）。
+  - 電腦版頁面的 `ytInitialData` 是 JSON 物件；手機版（m.youtube.com，App 的 User-Agent 會被轉到這裡）是用 `\xNN` 跳脫的 JS 字串。
+  - 附件：圖片 `backstageImageRenderer`／`postMultiImageRenderer`（網址改成 `=s1080` 拿不裁切的原圖）、
+    影片 `videoRenderer`（手機版是 `compactVideoRenderer`）、投票 `pollRenderer`／`quizRenderer`。
+  - YouTube 改版讀不到資料時，退回用 `og:description`（只有文字）；連這個都沒有就只給網址。
 - 呼叫這些 API 時，User-Agent 是 `AIFactCheck/<版本> (Android)`（`MainActivity.kt` → `getText`）。
 
 ## 6. 分享給 AI App

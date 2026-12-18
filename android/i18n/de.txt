@@ -351,6 +351,9 @@ sec_quote = [Zitierter Beitrag]
 sec_community_note = [X Community Note]
 src_x = 𝕏 X-Beitrag
 x_media_note = (Der Beitrag enthält Bilder oder ein Video, die die App nicht laden konnte; öffne bitte den Link, falls möglich.)
+src_yt_post = ▶️ YouTube-Beitrag
+sec_poll = [Umfrageoptionen]
+lbl_yt_video = "Angehängtes Video: "
 
 # 2.7：背景執行、已轉好、加截圖、AI 挑關鍵說法、申請教學
 pick_add = + Bild
@@ -434,7 +437,7 @@ welcome_what_sub = Ein verdächtiges Video, ein Post oder Screenshot? Mach Text 
 welcome_video_t = Videos zu Text
 welcome_video_b = YouTube, Facebook, X, Instagram und mehr. Nutzt vorhandene Untertitel, sonst wird der Ton transkribiert. Kann auch Diagramme und Zahlen aus dem Video zum Prüfen heraussuchen (Optionen).
 welcome_img_t = Posts, Screenshots, Text
-welcome_img_b = Liest den Text in Posts und Bildern und schickt ihn zusammen mit den Bildern an die KI.
+welcome_img_b = Liest den Text von Posts und schickt ihn zusammen mit den Bildern an die KI.
 welcome_ai_t = Mit KI prüfen
 welcome_ai_b = Nutzt die KI-App auf deinem Handy (ChatGPT, Gemini, Claude…) mit deinem eigenen Konto.
 welcome_warn_t = KI kann sich irren
