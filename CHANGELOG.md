@@ -4,7 +4,9 @@
 
 What changed in each version, newest first. The GitHub release notes match this file.
 
-## Unreleased
+## 1.0.6 (2026-12-18)
+
+Installs over 1.0.5 and keeps your settings and downloaded models.
 
 **Fixes**
 - Sharing a YouTube community post (youtube.com/post/…) failed with an error: the download engine, yt-dlp, doesn't

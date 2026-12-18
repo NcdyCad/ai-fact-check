@@ -1,4 +1,4 @@
-﻿AI Fact-Check Assistant: User Guide (version 1.0.5)
+﻿AI Fact-Check Assistant: User Guide (version 1.0.6)
 ===================================================
 
 中文版：使用說明.txt
@@ -10,9 +10,20 @@
   Send the APK to your phone (a chat app, LocalSend or USB) and tap it to install.
   If you see "Install unknown apps is not allowed", allow it once as shown on screen.
   If an older version is installed ("影片轉文字 / Video to Text" 2.x, AI Fact Check 1.0 or 1.0.1, the
-  2.9.1 / 2.10 test versions, or AI Fact-Check Assistant 1.0.2 to 1.0.4), just install over it. Your settings and downloaded models are kept.
+  2.9.1 / 2.10 test versions, or AI Fact-Check Assistant 1.0.2 to 1.0.5), just install over it. Your settings and downloaded models are kept.
   Note: the app's data is not moved to a new phone. On a new phone, enter your API keys and download the
   speech models again.
+
+[Version 1.0.6]
+  - YouTube community posts can now be checked: share or paste the link, and the full text, author, images,
+    poll options and reposted original are read (1.0.5 showed an error). Posts with several images give the
+    full original images instead of thumbnails cropped to squares
+  - A video attached to a post comes with its title and link only; to check the video itself, share that
+    video. Posts that can't be read (deleted, members only) pass only the link to the AI
+  - After replaying the welcome tour from Settings and picking another AI app on the last page, Settings
+    now shows the new choice
+  - The welcome tour's wording is corrected: the app reads the words in posts and sends the images to the
+    AI as they are (it doesn't recognise text in images)
 
 [Version 1.0.5] Better fact-checking rules and sources
   - Five verdicts: ✅ True / ⚠️ Partly true / 🟠 Misleading / ❌ False / ❓ Not enough evidence; the overall
