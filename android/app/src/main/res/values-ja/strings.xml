@@ -62,9 +62,6 @@
     <string name="ai_not_installed">"%1$s（未インストール）"</string>
     <string name="wait_busy">"今の処理が終わるまでお待ちください"</string>
     <string name="copied">"コピーしました"</string>
-    <string name="card_title">"📋 以下の指示に従って答えてください（アプリが自動で付けた質問カード）"</string>
-    <string name="card_more">"（全文はクリップボードにコピー済みです）"</string>
-    <string name="toast_card">"質問カードを付けました。AI アプリでそのまま送信してください"</string>
     <string name="toast_paste_if_empty">"入力欄が空なら、長押しして貼り付けてください（コピー済み）"</string>
     <string name="toast_no_share">"%1$s は共有を受け付けません。アプリを開いてコピーしたので、貼り付けてください"</string>
     <string name="not_installed_title">"%1$s がインストールされていません"</string>
@@ -111,9 +108,12 @@
     <string name="ans_search_skipped">"今回はウェブ検索なし"</string>
     <string name="ans_search_off">"ウェブ検索オフ"</string>
     <string name="ans_search_unsupported">"このサービスはウェブ検索できません"</string>
+    <string name="ans_search_noquota">"無料枠にウェブ検索は含まれません"</string>
     <string name="ans_search_unknown">"ウェブ検索の有無を確認できません"</string>
     <string name="ans_no_sources">"⚠️ この回答にはウェブ上の出典がないため、古い情報や誤りを含む可能性があります。頼ったり共有したりする前にご自身で確認してください。"</string>
     <string name="ans_stale">"⚠️ この回答の後に内容が変わりました（画像の追加・削除）。回答には反映されていないので、もう一度 AI に聞いてください。"</string>
+    <string name="ans_cut">"⚠️ この回答は途中で切れているため、一部が欠けている可能性があります。もう一度質問するか、別のモデルに変えてください。"</string>
+    <string name="ans_noquota_tip">"Gemini の無料枠には通常ウェブ検索が含まれないため、この回答は AI がもともと知っている内容だけに基づいています。最近の情報を確認するには、AI アプリでの回答（無料）に切り替えるか、Google AI Studio で請求先を設定してください。"</string>
     <string name="answer_empty">"（AI から内容が返ってきませんでした）"</string>
     <string name="sources">"📚 出典"</string>
     <string name="src_factcheck">"🔎 ファクトチェック"</string>
@@ -138,6 +138,7 @@
     <string name="api_bad_key">"%1$s の API キーが間違っているか、無効か、権限がありません。設定を確認してください。"</string>
     <string name="api_no_model">"モデル「%1$s」が見つかりません。設定で別のモデルを選んでください（「一覧から選ぶ」が便利です）。"</string>
     <string name="api_quota">"残高不足、チャージが必要、またはリクエストが多すぎます。しばらくしてから試すか、サービスのサイトでアカウントを確認してください。"</string>
+    <string name="api_no_answer">"AI から回答がありませんでした（考えている途中で上限に達した可能性があります）。もう一度質問するか、別のモデルに変えてください。"</string>
     <string name="api_busy">"AI サービスが混雑しているか、エラーが起きています。しばらくしてから試してください。"</string>
     <string name="api_error">"AI サービスがエラーを返しました（%1$d）。"</string>
     <string name="reading_page">"ページを読み込み中…"</string>
@@ -193,6 +194,8 @@
     <string name="model_sv_short">"SenseVoice"</string>
     <string name="model_omni_short">"多言語モデル"</string>
     <string name="err_login">"この内容はログインしないと見られない（非公開・会員限定・友達限定）ため、アプリでは読み取れません。\n代わりに画面のスクショを撮って共有してください。"</string>
+    <string name="err_bot">"サイトがお使いのネットワークをボットと判断し、読み取りを一時的に止めています。動画に問題があるわけではありません。\nしばらく待つか、ネットワークを変える（Wi-Fi からモバイル通信など）か、詳細設定でダウンロード機能を更新してください。"</string>
+    <string name="err_live">"この動画はライブ配信中か、まだ始まっていないため、文字にできる内容がそろっていません。終了後に試すか、大事な場面のスクショを共有してください。"</string>
     <string name="err_network">"ネットに接続できません。接続を確認してもう一度お試しください。"</string>
     <string name="err_generic">"エラーが起きました。もう一度お試しください。"</string>
     <string name="err_no_subs">"この動画には字幕がないため、文字起こしが必要です。設定で次のどちらかを行ってください：\n・クラウド文字起こしを設定する（Groq は無料枠あり）\n・端末用の文字起こしモデルをダウンロードする"</string>
@@ -222,8 +225,6 @@
     <string name="pref_lang">"🌐 AI の回答言語"</string>
     <string name="lang_auto">"アプリと同じ（%1$s）"</string>
     <string name="lang_same">"内容と同じ"</string>
-    <string name="pref_card">"📋 画像共有時に質問カードを付ける"</string>
-    <string name="pref_card_sum">"既定はオフ：代わりに AI アプリで全文を貼り付けるよう案内します。オンにすると質問を画像にして一緒に送ります（画像の枚数を使い、長い内容は途中で切れます）。"</string>
     <string name="pref_engine">"🎙 文字起こしの方法"</string>
     <string name="engine_auto">"自動（おすすめ）：クラウドが設定済みならクラウド、だめなら端末"</string>
     <string name="engine_cloud">"クラウドのみ"</string>
@@ -309,6 +310,7 @@
     <string name="api_note_title">"ℹ️ 説明"</string>
     <string name="api_note">"キーはこの端末にだけ保存されます。確認する内容（画像を含む）は選んだサービスに直接送られ、料金はそのサービスのあなたのアカウントに請求されます。"</string>
     <string name="api_note_claude">"Claude：選んだモデルが回答を断った場合、別の Claude モデルで自動的に再試行します（サーバー側フォールバック）。"</string>
+    <string name="api_note_gemini">"Gemini：無料枠には通常ウェブ検索が含まれません。その場合、アプリはまず検索できる小さなモデルを試し、それでもだめなら検索なしで回答して、そのことを表示します。"</string>
     <string name="asr_note">"動画に字幕がないとき、音声を文字にするために使います。Groq には無料枠があります（whisper-large-v3、約 100 言語）。OpenAI や、OpenAI 互換の /audio/transcriptions サーバーも使えます。キーはこの端末にだけ保存されます。"</string>
     <string name="optional">"任意"</string>
     <string name="default_">"デフォルト"</string>
@@ -380,8 +382,8 @@
     <string name="open_page">"ページを開く"</string>
     <string name="guide_title">"%1$s の API キーを取得する"</string>
     <string name="guide_groq">"Groq には無料枠があり、クレジットカードは不要です。約 3 分：\n\n1. 下の「ページを開く」を押します（console.groq.com/keys）。\n2. Google アカウントでログインするのが一番早いです（メールでも可。先に確認メールのリンクを押してください）。\n3. ログインすると「API Keys」ページが開きます。開かない場合は画面上部の「API Keys」を押します。\n4. 「Create API Key」を押し、名前を入力（何でも OK。例：phone）して「Submit」。\n5. gsk_ で始まる長い文字列が表示されるので、横のコピーアイコンを押します。⚠️ 表示されるのはこの一回だけです。コピーし忘れたら、削除して新しく作り直せば大丈夫です。\n6. このアプリに戻り、「API キー」→ 貼り付け → 保存。\n\nヒント：同じ Groq キーを「クラウド文字起こし」と「AI の回答」の両方に使えます。"</string>
-    <string name="guide_gemini">"Gemini には無料枠があり、クレジットカードは不要です。約 3 分：\n\n1. 下の「ページを開く」を押します（aistudio.google.com/apikey）。\n2. Google アカウントでログインします。初回は利用規約への同意を求められます。\n3. 新しいアカウントではキーがすでに作られていることがあります。あれば手順 5 へ。なければ「Create API key」（API キーを作成）を押します。\n4. プロジェクトを選ぶよう求められたら、既定のものを選ぶか新しく作り（名前は何でも OK）、作成します。\n5. 一覧のキーを押して、AIza で始まる文字列をコピーします（あとでこのページに戻って再コピーもできます）。\n6. このアプリに戻り、「API キー」→ 貼り付け → 保存。そのあと「接続テスト」で確認します。\n\n注意：請求先を設定していない無料枠では、送った内容が Google のサービス改善に使われることがあります。個人的な情報は送らないでください。"</string>
-    <string name="guide_generic">"1. 下の「ページを開く」を押し、%1$s に登録またはログインします。\n2. 「API Keys」ページを探します（たいてい左のメニューかアカウント設定の中にあります）。\n3. 「Create new key」または「Create API key」を押し、名前を入力します（何でも OK）。\n4. 表示された長い文字列をコピーします。⚠️ たいてい一度しか表示されないので、閉じる前に必ずコピーしてください。忘れたら削除して作り直せば大丈夫です。\n5. このようなサービスの多くは、「Billing」（請求）ページでクレジットカードを登録してチャージしないとキーが使えません。最低額のチャージで十分で、使った分だけ引かれます。\n6. このアプリに戻り、「API キー」→ 貼り付け → 保存。\n\n無料で使いたい場合は、AI の回答に Gemini、文字起こしに Groq を選んでください。"</string>
+    <string name="guide_gemini">"Gemini には無料枠があり、クレジットカードは不要です。約 3 分：\n\n1. 下の「ページを開く」を押します（aistudio.google.com/apikey）。\n2. Google アカウントでログインします。初回は利用規約への同意を求められます。\n3. 新しいアカウントではキーがすでに作られていることがあります。あれば手順 5 へ。なければ「Create API key」（API キーを作成）を押します。\n4. プロジェクトを選ぶよう求められたら、既定のものを選ぶか新しく作り（名前は何でも OK）、作成します。\n5. 一覧のキーを押して、AIza で始まる文字列をコピーします（あとでこのページに戻って再コピーもできます）。\n6. このアプリに戻り、「API キー」→ 貼り付け → 保存。そのあと「接続テスト」で確認します。\n\n注意：請求先を設定していない無料枠では、送った内容が Google のサービス改善に使われることがあります。個人的な情報は送らないでください。Gemini の無料枠では通常ウェブ検索ができません。無料で最近の情報を確認するには、AI アプリでの回答を使ってください。"</string>
+    <string name="guide_generic">"1. 下の「ページを開く」を押し、%1$s に登録またはログインします。\n2. 「API Keys」ページを探します（たいてい左のメニューかアカウント設定の中にあります）。\n3. 「Create new key」または「Create API key」を押し、名前を入力します（何でも OK）。\n4. 表示された長い文字列をコピーします。⚠️ たいてい一度しか表示されないので、閉じる前に必ずコピーしてください。忘れたら削除して作り直せば大丈夫です。\n5. このようなサービスの多くは、「Billing」（請求）ページでクレジットカードを登録してチャージしないとキーが使えません。最低額のチャージで十分で、使った分だけ引かれます。\n6. このアプリに戻り、「API キー」→ 貼り付け → 保存。\n\n無料で使いたい場合は、AI の回答に Gemini、文字起こしに Groq を選んでください。Gemini の無料枠では通常ウェブ検索ができません。無料で最近の情報を確認するには、AI アプリでの回答を使ってください。"</string>
     <string name="opts_chip">"オプション"</string>
     <string name="opts_title">"オプション"</string>
     <string name="opt_budget_sum">"AI がウェブ検索をしないので節約になりますが、最近のニュースや数字は間違えることがあります"</string>
@@ -401,7 +403,7 @@
     <string name="name_hint">"名前"</string>
     <string name="redo">"もう一度処理"</string>
     <string name="img_delete">"この画像を削除"</string>
-    <string name="api_too_long">"内容が長すぎて、%1$s が一度に処理できる量を超えています（無料プランは上限が小さめです）。Gemini（無料で長い内容も扱えます）を使うか、「AI アプリで回答」に切り替えてください。"</string>
+    <string name="api_too_long">"内容が長すぎて、%1$s が一度に処理できる量を超えています（無料プランは上限が小さめです）。Gemini（長い内容も扱えます）を使うか、「AI アプリで回答」に切り替えてください。"</string>
     <string name="opt_frames">"🖼️ 動画の画面もチェック"</string>
     <string name="opt_frames_sum">"グラフ・数字・テロップらしい画面を自動で選んで AI に渡します。動画も別にダウンロードするので通信量が増えます（Wi-Fi 推奨）"</string>
     <string name="frames_downloading">"動画の画面をダウンロード中…"</string>

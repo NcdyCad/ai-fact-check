@@ -4,6 +4,51 @@
 
 What changed in each version, newest first. The GitHub release notes match this file.
 
+## 1.0.7 (2026-12-25)
+
+Installs over 1.0.6 and keeps your settings and downloaded models.
+
+**AI services**
+- New default models. OpenAI retired `gpt-5` (2026-12-11) and DeepSeek retired `deepseek-chat` (2026-07-24), so older
+  versions failed with the default settings. A saved setting that names a retired model now switches to the new default.
+- Grok and DeepSeek can now search the web, and DeepSeek's default model can see images.
+- Gemini's free quota usually doesn't include web search. When that happens, the app first tries a smaller model that
+  can search, then answers without searching and says so clearly.
+- Answers that were cut off are marked, a missing answer is explained instead of showing a blank one, and a busy
+  service is retried once.
+- "Let me look that up…" remarks before a search no longer end up in the answer. Perplexity's [1]-style numbers are now
+  links to the sources.
+
+**Accuracy**
+- Stricter source checks: some different links used to count as the same page, which hid the "⚠️ unverified" mark.
+- YouTube community posts are matched by post ID, so the post that is read is always the one you shared.
+- Long screenshots are sent to the AI in several parts, so the text stays readable. Photos are turned the right way up.
+- Web pages include their publication date, which makes old news easier to spot.
+- X posts: video posts now include the quoted post and Community Notes, and images in quoted posts go to the AI too.
+
+**Reading pages**
+- PTT and some sites behind Cloudflare were read correctly but then treated as blocked.
+- Pages wrapped in a form or written without paragraph tags (many government sites) came back empty.
+- YouTube community posts that repost someone else's post couldn't be read.
+- Links that start with `www.`, or common sites pasted without `https://`, are recognised.
+- For YouTube channel and playlist links the page text is read instead of trying to download every video.
+- When YouTube takes your network for a bot, or a video is still live, the app explains why and what to do.
+
+**Download engine**
+- Updates often failed because GitHub limits lookups per network per hour, which mobile networks easily exceed. The app
+  now falls back to another official list; the signature and checksum checks are unchanged.
+- If the engine had never been updated, Settings showed its version as "loading" forever.
+
+**Other fixes**
+- Coming back from Recent apps no longer runs the last shared item again and replaces the current result.
+- If the screen was rebuilt just as something was shared (for example after changing the app language), the link was
+  filled in but never read.
+- Sharing a link again reads it again if its content couldn't be read last time.
+- Links with parentheses, italics and line breaks in tables display correctly in answers.
+
+**Removed**
+- "Instruction card with images" (off by default, rarely used, and it took up one of the images).
+
 ## 1.0.6 (2026-12-18)
 
 Installs over 1.0.5 and keeps your settings and downloaded models.

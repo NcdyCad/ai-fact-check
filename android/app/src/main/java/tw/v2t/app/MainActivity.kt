@@ -7,9 +7,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -17,8 +15,6 @@ import android.os.Handler
 import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.StaticLayout
-import android.text.TextPaint
 import android.text.method.LinkMovementMethod
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
@@ -42,6 +38,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
+import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -82,9 +79,11 @@ class MainActivity : AppCompatActivity() {
         const val WEB_IMAGE_MAX = 15_000_000L
         /** 分享給 AI App 的文字上限（再長 Android 會傳不過去；AI App 通常也收不下） */
         const val MAX_SHARE = 100_000
-        /** 提問卡每張最多幾行（1080 寬、約 3000 像素高，AI App 縮圖後還看得清楚） */
-        const val CARD_LINES = 46
+        /** yt-dlp：不管網址是不是清單，都只處理一支影片 */
+        private val ONE = arrayOf("--no-playlist", "--playlist-items=1")
         const val UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        /** 有些內容只有電腦版網頁才有（例如 YouTube 的轉貼貼文） */
+        const val UA_PC = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     }
 
     /**
@@ -152,15 +151,27 @@ class MainActivity : AppCompatActivity() {
             // 已經有結果、輸入框也沒改成別的內容：截圖加到目前的內容，不要把轉好的文字清掉
             val r = result
             val attach = r != null && (r.kind == "image" || t.isEmpty() || t == doneInput)
-            loadImages(uris, if (TextTools.findUrl(t) == null) t else "", attach)
+            loadImages(uris, if (linkIn(t) == null) t else "", attach)
         }
     }
+
+    /** 輸入的文字裡要處理的網址（沒有就 null） */
+    private fun linkIn(t: String) = TextTools.findLink(t)?.second
 
     private fun ai() = Ai.of(prefs.getString("ai", null))
     private fun useApi() = Cfg.useApi(prefs)
     private fun budget() = prefs.getBoolean("budget", false)
     /** 實際送給 AI 的整段文字：提問 + 內容 + 結尾提醒 */
-    private fun askText(r: Result) = Prompt.wrap(this, prefs, r.full + framesText(r))
+    private fun askText(r: Result): String {
+        val content = r.full + framesText(r)
+        val all = Prompt.wrap(this, prefs, content)
+        if (all.length <= MAX_SHARE) return all
+        // 幾小時的影片逐字稿可能超過 Android 在 App 之間傳資料的上限（約 1MB），會直接閃退：太長就截斷。
+        // 只截要查的內容：提問、素材的結束標記和最後的提醒都要留著（以前從最後面截，這些會不見）
+        d("提問太長（${all.length} 字），內容截短")
+        val room = (MAX_SHARE - (all.length - content.length) - 100).coerceAtLeast(1000)
+        return Prompt.wrap(this, prefs, content.take(room) + "\n…\n" + s(R.string.text_cut))
+    }
     /** 也查影片畫面（主畫面「選項」）：要多下載影片，預設關閉 */
     private fun framesOn() = prefs.getBoolean("frames", false)
 
@@ -178,7 +189,7 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * 自動挑出的影片畫面：第幾張圖、影片第幾秒、當時的旁白、畫面上讀到的字，加上看圖表要檢查什麼。
-     * 超過 AI App 張數上限、送不出去的畫面不列（第幾張要和實際送出的一致；提問卡排在最後，不影響編號）。
+     * 超過 AI App 張數上限、送不出去的畫面不列（第幾張要和實際送出的一致）。
      */
     private fun framesText(r: Result): String {
         val sent = toSend(r).take(imageCap())
@@ -217,9 +228,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
-        // 2.9：提問卡改成預設關（會佔圖片張數、長內容會被截掉），改成提醒自己貼上完整文字。
-        // 開過進階設定的人已經存了舊的預設值 true，升級時改一次；之後自己再打開就照自己的
-        if (!prefs.getBoolean("mig29", false)) prefs.edit().putBoolean("card", false).putBoolean("mig29", true).apply()
+        // 1.0.7：拿掉提問卡（會佔圖片張數、長內容會被截掉；早就改成提醒自己貼上完整文字），舊設定一起清掉
+        if (prefs.contains("card") || prefs.contains("mig29")) prefs.edit().remove("card").remove("mig29").apply()
         // 1.0：拿掉「查看上次的除錯紀錄」，舊版存在手機裡的紀錄（有輸入的網址）一起清掉
         if (prefs.contains("dbg")) prefs.edit().remove("dbg").apply()
         // 拿掉事實查核資料庫（改由 AI 自己搜尋查核機構）：存在手機裡的 Google API Key 和開關一起清掉
@@ -296,9 +306,8 @@ class MainActivity : AppCompatActivity() {
             // 社群回覆是要直接貼出去的，提醒不附在回覆裡，改成複製前問
             // 回覆裡的網址沒在搜尋結果裡核對到（AI 可能記錯）：貼出去之前也要提醒
             val ck = Sources.Checker(a.search, a.seen)
-            val badLink = a.backed && Regex("https?://[^\\s<>()\\[\\]（）「」『』，。、；！？]+").findAll(r)
-                .any { ck.check(it.value.trimEnd('.', ',', ';', ':', '!', '?'))?.warn == true }
-            val warn = listOfNotNull(if (a.stale) s(R.string.ans_stale) else null, if (a.backed) null else s(R.string.reply_unbacked),
+            val badLink = a.backed && Links.urls(r).any { ck.check(it)?.warn == true }
+            val warn = listOfNotNull(if (a.cut) s(R.string.ans_cut) else null, if (a.stale) s(R.string.ans_stale) else null, if (a.backed) null else s(R.string.reply_unbacked),
                 if (badLink) s(R.string.reply_link_unchecked) else null)
             if (warn.isEmpty()) copy() else MaterialAlertDialogBuilder(this).setMessage(warn.joinToString("\n\n"))
                 .setPositiveButton(R.string.copy_anyway) { _, _ -> copy() }
@@ -319,17 +328,30 @@ class MainActivity : AppCompatActivity() {
         val welcome = WelcomeActivity.needed(this)
         if (welcome && savedInstanceState == null && intent?.action == Intent.ACTION_MAIN)
             startActivity(Intent(this, WelcomeActivity::class.java))
-        handleIntent(intent)
+        // 從「最近使用的 App」回來、或畫面重建：系統會把上次的分享再給一次，不要又重跑一遍、蓋掉現在的結果
+        val again = savedInstanceState != null || ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (!again) handleIntent(intent)
         // 處理到一半畫面被系統重建（例如切換深色模式）：重新開始，不要默默停掉
         when (savedInstanceState?.getString("rerun")) {
-            "start" -> if (!url.text.isNullOrBlank() && !busy) url.post { start() }
+            // 輸入框的文字在 onCreate 之後才還原，所以要等一下再看
+            "share" -> url.post { if (!url.text.isNullOrBlank()) takeText(url.text.toString()) }
+            "start" -> url.post { if (!url.text.isNullOrBlank() && !busy) start() }
             "ask" -> if (result != null && !busy) url.post { askApi() }
+        }
+        // 圖片讀到一半（或還在問要不要加進去）時重建的，也接著做
+        savedInstanceState?.let { b -> BundleCompat.getParcelableArrayList(b, "imgs", Uri::class.java) }?.let { u ->
+            val note = savedInstanceState.getString("imgNote").orEmpty()
+            url.post { when (savedInstanceState.getInt("imgHow")) { 1 -> loadImages(u, note, true); 2 -> loadImages(u, note, false); else -> shareImages(u, note) } }
         }
     }
 
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
-        out.putString("rerun", if (!busy) null else if (asking) "ask" else "start")
+        out.putString("rerun", if (sharePending) "share" else if (!busy) null else if (asking) "ask" else "start")
+        imagesPending?.let { (u, note, attach) ->
+            out.putParcelableArrayList("imgs", ArrayList(u)); out.putString("imgNote", note)
+            out.putInt("imgHow", when (attach) { true -> 1; false -> 2; null -> 0 })
+        }
     }
 
     override fun onDestroy() {
@@ -408,25 +430,44 @@ class MainActivity : AppCompatActivity() {
                 val isImage = i.type?.startsWith("image/") == true && uris.isNotEmpty()
                 i.action = null
                 if (isImage) shareImages(uris, text.orEmpty())
-                else if (!text.isNullOrEmpty()) { url.setText(text); if (!busy) url.post { start(fresh = true) } }
+                else if (!text.isNullOrEmpty()) takeText(text)
             }
             WorkService.ACTION_CANCEL -> { i.action = null; if (busy) start() }
             Intent.ACTION_PROCESS_TEXT -> {
                 val t = i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.trim()
                 i.action = null
-                if (!t.isNullOrEmpty()) { url.setText(t); if (!busy) url.post { start(fresh = true) } }
+                if (!t.isNullOrEmpty()) takeText(t)
             }
         }
     }
+
+    /** 分享進來的文字或網址：馬上開始；正在處理別的就先放在輸入框，說一聲（以前沒有任何反應） */
+    private fun takeText(t: String) {
+        url.setText(t)
+        if (busy) { toast(s(R.string.wait_busy)); return }
+        sharePending = true
+        url.post { sharePending = false; start(fresh = true) }
+    }
+
+    /**
+     * 分享進來了、還沒開始處理。App 語言和系統記的不同時，畫面一打開就會被重建，
+     * 這時要交給新畫面接著做，不然只剩網址在輸入框、什麼都沒發生
+     */
+    private var sharePending = false
+
+    /** 同上，還沒讀完的圖片：網址、附的文字、要不要加到目前的內容（null = 還在問） */
+    private var imagesPending: Triple<List<Uri>, String, Boolean?>? = null
 
     /** 從別的 App 分享圖片進來：已經有轉好的內容時，問要加進去還是重新開始 */
     private fun shareImages(uris: List<Uri>, note: String) {
         val r = result
         if (r == null || busy || r.kind == "image") { loadImages(uris, note, attach = false); return }
+        imagesPending = Triple(uris, note, null)
         MaterialAlertDialogBuilder(this).setTitle(R.string.add_images_title)
             .setMessage(s(R.string.add_images_msg, r.title))
             .setPositiveButton(R.string.add_images_yes) { _, _ -> loadImages(uris, note, attach = true) }
             .setNegativeButton(R.string.add_images_new) { _, _ -> loadImages(uris, note, attach = false) }
+            .setOnCancelListener { imagesPending = null }
             .show()
     }
 
@@ -534,7 +575,8 @@ class MainActivity : AppCompatActivity() {
     private fun sameAsDone(): Boolean {
         val r = result ?: return false
         val t = url.text.toString().trim()
-        return if (r.kind == "image") TextTools.findUrl(t) == null else t.isEmpty() || t == doneInput
+        // 截圖連同一段含網址的文字分享進來：那段文字是截圖的說明，沒改就還是同一筆
+        return t == doneInput || if (r.kind == "image") linkIn(t) == null else t.isEmpty()
     }
 
     /** 大按鈕：處理中 → 取消；轉好了 → 問 AI；其他 → 開始 */
@@ -595,6 +637,7 @@ class MainActivity : AppCompatActivity() {
         Search.SKIPPED -> R.string.ans_search_skipped
         Search.OFF -> R.string.ans_search_off
         Search.UNSUPPORTED -> R.string.ans_search_unsupported
+        Search.NO_QUOTA -> R.string.ans_search_noquota
         Search.UNKNOWN -> R.string.ans_search_unknown
     }
 
@@ -644,8 +687,12 @@ class MainActivity : AppCompatActivity() {
             if (m.listed.isNotEmpty() && m.more.isNotEmpty()) sb.append("\n\n").append(s(R.string.src_more))
             m.more.forEach { add(it) }
         }
-        return sb.toString() + (if (a.backed) "" else "\n\n" + s(R.string.ans_no_sources)) + if (a.stale) "\n\n" + s(R.string.ans_stale) else ""
+        return sb.toString() + notes(a).joinToString("") { "\n\n$it" }
     }
+
+    /** 回答要注意的地方：沒寫完、內容變了、沒有來源佐證 */
+    private fun notes(a: Answer) = listOfNotNull(if (a.cut) s(R.string.ans_cut) else null, if (a.stale) s(R.string.ans_stale) else null,
+        if (a.backed) null else s(R.string.ans_no_sources))
 
     private fun showAnswer(a: Answer?, provider: String = "") {
         answer = a
@@ -656,7 +703,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.ansMeta).text = a.model + sep + s(searchLabel(a.search))
         // 沒有網路來源佐證：提醒內容可能過時或不正確
         findViewById<TextView>(R.id.ansWarn).apply {
-            val w = listOfNotNull(if (a.stale) s(R.string.ans_stale) else null, if (a.backed) null else s(R.string.ans_no_sources))
+            // 免費額度不能搜尋：告訴使用者怎麼樣才查得到（只在畫面上，不附在分享出去的文字裡）
+            val w = notes(a) + listOfNotNull(if (a.search == Search.NO_QUOTA) s(R.string.ans_noquota_tip) else null)
             text = w.joinToString("\n\n")
             visibility = if (w.isEmpty()) View.GONE else View.VISIBLE
         }
@@ -764,9 +812,11 @@ class MainActivity : AppCompatActivity() {
     private fun thumb(p: String, h: Int): Bitmap? = runCatching {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(p, o)
+        val rot = Images.rotation(File(p))
+        val tall = if (rot % 180 == 0) o.outHeight else o.outWidth
         var sc = 1
-        while (o.outHeight / (sc * 2) >= h) sc *= 2
-        BitmapFactory.decodeFile(p, BitmapFactory.Options().apply { inSampleSize = sc })
+        while (tall / (sc * 2) >= h) sc *= 2
+        BitmapFactory.decodeFile(p, BitmapFactory.Options().apply { inSampleSize = sc })?.let { Images.upright(it, rot) }
     }.getOrNull()
 
     private fun uriOf(p: String): Uri = FileProvider.getUriForFile(this, "$packageName.files", File(p))
@@ -777,21 +827,21 @@ class MainActivity : AppCompatActivity() {
             val o = JSONObject(j)
             val imgs = o.optJSONArray("i")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
                 .filter { File(it).exists() }
-            val kind = o.optString("k", "video")
+            val kind = o.str("k", "video")
             if (kind == "image" && imgs.isEmpty()) return   // 截圖被系統清掉了
             val frames = o.optJSONArray("fr")?.let { a -> (0 until a.length()).map { a.getJSONArray(it) } }.orEmpty()
                 .map { FrameGrab.Frame(it.getString(0), it.getInt(1), it.optString(2), it.optString(3)) }.filter { it.path in imgs }
             showResult(Result(kind, o.getString("t"), o.getString("m"), o.getString("s"), o.getString("b"),
-                o.getString("f"), o.optString("d"), imgs, o.optBoolean("n"), o.optInt("x"), frames))
-            doneInput = o.optString("u")
-            url.setText(o.optString("u"))
+                o.getString("f"), o.str("d"), imgs, o.optBoolean("n"), o.optInt("x"), frames))
+            doneInput = o.str("u")
+            url.setText(o.str("u"))
         }
         runCatching {
             val a = JSONObject(prefs.getString("lastAns", null) ?: return)
             val src = a.optJSONArray("s")?.let { x -> (0 until x.length()).map { x.getJSONArray(it).let { p -> p.getString(0) to p.getString(1) } } }.orEmpty()
             // 舊版只存了 true/false（不一定準），一律當成「無法確認」
             val seen = a.optJSONArray("sv")?.let { x -> (0 until x.length()).map { x.getString(it) } }
-            showAnswer(Answer(a.getString("t"), src, a.optString("m"), Search.of(a.optString("ss")), a.optBoolean("st"), seen), a.optString("p"))
+            showAnswer(Answer(a.getString("t"), src, a.str("m"), Search.of(a.str("ss")), a.optBoolean("st"), seen, a.optBoolean("ct")), a.str("p"))
         }
     }
 
@@ -813,7 +863,7 @@ class MainActivity : AppCompatActivity() {
     private fun saveAnswer(a: Answer, provider: String) {
         val src = JSONArray(); a.sources.forEach { src.put(JSONArray().put(it.first).put(it.second)) }
         val o = JSONObject().put("t", a.text).put("s", src).put("m", a.model)
-            .put("ss", a.search.name).put("st", a.stale).put("p", provider)
+            .put("ss", a.search.name).put("st", a.stale).put("ct", a.cut).put("p", provider)
         a.seen?.let { o.put("sv", JSONArray(it)) }
         prefs.edit().putString("lastAns", o.toString()).apply()
     }
@@ -1022,70 +1072,17 @@ class MainActivity : AppCompatActivity() {
         return nr
     }
 
-    /**
-     * 把提問印成圖片（提問卡）。有些 AI App（例如 Gemini）收到截圖時會丟掉文字，
-     * 附上提問卡後，使用者在 AI App 裡直接按送出，AI 也看得到要做什麼。
-     * 文字很長時分成幾張（每張最多 [CARD_LINES] 行、最多 [maxPages] 張），不會變成一張超長、讀不清楚的圖；
-     * 放不下的部分在最後一張註明「完整內容已複製到剪貼簿」。
-     */
-    private fun promptCards(text0: String, maxPages: Int): List<File> = runCatching {
-        val dir = File(cacheDir, "shots").apply { mkdirs() }
-        dir.listFiles()?.filter { it.name.startsWith("card_") }?.forEach { it.delete() }
-        val text = if (text0.length > 8000) text0.take(8000) + "…" else text0
-        val w = 1080; val pad = 64; val inner = w - pad * 2
-        val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1F2937.toInt(); textSize = 40f }
-        val head = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF4338CA.toInt(); textSize = 46f; isFakeBoldText = true }
-        val foot = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF6366F1.toInt(); textSize = 36f }
-        val l2 = StaticLayout.Builder.obtain(text, 0, text.length, body, inner).setLineSpacing(12f, 1f).build()
-        val need = (l2.lineCount + CARD_LINES - 1) / CARD_LINES
-        val pages = need.coerceIn(1, maxPages)
-        val cut = need > pages || text.length < text0.length
-        val stamp = System.currentTimeMillis()
-        (0 until pages).map { p ->
-            val title = s(R.string.card_title) + if (pages > 1) "  (${p + 1}/$pages)" else ""
-            val l1 = StaticLayout.Builder.obtain(title, 0, title.length, head, inner).build()
-            val first = p * CARD_LINES
-            val last = minOf(l2.lineCount, first + CARD_LINES) - 1
-            val top = l2.getLineTop(first); val textH = l2.getLineBottom(last) - top
-            val more = if (cut && p == pages - 1) s(R.string.card_more) else ""
-            val l3 = if (more.isEmpty()) null else StaticLayout.Builder.obtain(more, 0, more.length, foot, inner).build()
-            val h = pad + l1.height + 32 + textH + (l3?.let { 28 + it.height } ?: 0) + pad
-            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            try {
-                val cv = Canvas(bmp)
-                cv.drawColor(0xFFF8FAFC.toInt())
-                cv.drawRect(0f, 0f, 14f, h.toFloat(), Paint().apply { color = 0xFF6366F1.toInt() })
-                cv.translate(pad.toFloat(), pad.toFloat()); l1.draw(cv)
-                cv.translate(0f, l1.height + 32f)
-                cv.save(); cv.clipRect(0, 0, inner, textH); cv.translate(0f, -top.toFloat()); l2.draw(cv); cv.restore()
-                if (l3 != null) { cv.translate(0f, textH + 28f); l3.draw(cv) }
-                File(dir, "card_${stamp}_${p + 1}.png").also { f -> f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-            } finally { bmp.recycle() }
-        }
-    }.getOrElse { d("提問卡失敗：$it"); emptyList() }
-
     /** 直接開選好的 AI App（圖片也一起帶過去）；同時複製一份文字到剪貼簿備用 */
     private fun share() {
         val r = current() ?: return
-        val full = askText(r)
-        // 幾小時的影片逐字稿可能超過 Android 在 App 之間傳資料的上限（約 1MB），會直接閃退：太長就截斷
-        val text = if (full.length > MAX_SHARE) full.take(MAX_SHARE) + "\n…\n" + s(R.string.text_cut) else full
+        val text = askText(r)
         if (runCatching { Core.copy(this, "AI", text) }.isFailure) d("剪貼簿放不下（${text.length} 字）")
         val a = ai()
         // 每家 AI App 一則訊息能收的圖片張數不同：超過會整個失敗或被擋，只送前面幾張（自己加的截圖排在影片畫面前面）
         val all = toSend(r)
-        val files = all.take(imageCap()).toMutableList()
+        val files = all.take(imageCap())
         val dropped = all.size - files.size
         if (dropped > 0) d("${a.name} 一次最多 ${a.maxImages} 張，少送 $dropped 張")
-        var card = false
-        // 提問卡（進階設定，預設關）：只用剩下的張數，不擠掉圖片
-        val room = minOf(3, a.maxImages - files.size)
-        if (files.isNotEmpty() && room > 0 && prefs.getBoolean("card", false)) {
-            val cards = promptCards(text, room)
-            d("提問卡：${cards.size} 張（提問 ${text.length} 字）")
-            // 排在最後：提問裡的「第幾張圖」才會對得上
-            if (cards.isNotEmpty()) { files.addAll(cards.map { it.absolutePath }); card = true }
-        }
         val uris = files.map { uriOf(it) }
         val send = when {
             uris.isEmpty() -> Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -1097,14 +1094,13 @@ class MainActivity : AppCompatActivity() {
             send.clipData = ClipData.newRawUri("image", uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        if (text.length < full.length) d("提問太長（${full.length} 字），分享時截到 ${text.length} 字")
         if (a.pkg == null) { startActivity(chooser(send)); return }
-        // 會丟掉文字的 App（Gemini）：先提醒到那邊要自己貼上（剪貼簿裡是完整內容，比提問卡完整）
-        if (uris.isNotEmpty() && a.dropsText && !card && !prefs.getBoolean("pasteTip_${a.name}", false)) {
-            pasteTip(a, dropped) { openAi(a, send, uris.isNotEmpty(), card, dropped) }
+        // 會丟掉文字的 App（Gemini）：先提醒到那邊要自己貼上（剪貼簿裡是完整內容）
+        if (uris.isNotEmpty() && a.dropsText && !prefs.getBoolean("pasteTip_${a.name}", false)) {
+            pasteTip(a, dropped) { openAi(a, send, uris.isNotEmpty(), dropped) }
             return
         }
-        openAi(a, send, uris.isNotEmpty(), card, dropped)
+        openAi(a, send, uris.isNotEmpty(), dropped)
     }
 
     /** 「這個 App 會把文字丟掉，請自己貼上」的提醒；勾「不再提醒」之後只會跳短短的提示 */
@@ -1129,16 +1125,12 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(R.string.cancel, null).show()
     }
 
-    private fun openAi(a: Ai, send: Intent, hasImages: Boolean, card: Boolean, dropped: Int) {
+    private fun openAi(a: Ai, send: Intent, hasImages: Boolean, dropped: Int) {
         val pkg = a.pkg ?: return
         try {
             startActivity(Intent(send).setPackage(pkg))
             if (hasImages) {
-                val tip = when {
-                    card -> s(R.string.toast_card)
-                    a.dropsText -> s(R.string.toast_paste_now, a.label)
-                    else -> s(R.string.toast_paste_if_empty)
-                }
+                val tip = if (a.dropsText) s(R.string.toast_paste_now, a.label) else s(R.string.toast_paste_if_empty)
                 longToast(if (dropped > 0) s(R.string.images_capped, a.label, a.maxImages) + "\n" + tip else tip)
             }
         } catch (_: ActivityNotFoundException) {
@@ -1186,8 +1178,8 @@ class MainActivity : AppCompatActivity() {
                 .setNegativeButton(R.string.cancel, null).show()
             return
         }
-        // 這個 AI 的 API 看不到圖片（Groq、DeepSeek）：圖片會被丟掉，AI 只看到「附上 N 張截圖」可能會亂猜
-        val canSee = cfg.llm.vision || cfg.llm == Llm.CUSTOM
+        // 這個 AI 的 API 看不到圖片（Groq、DeepSeek 的 pro 模型）：圖片會被丟掉，AI 只看到「附上 N 張截圖」可能會亂猜
+        val canSee = AiClient.canSee(cfg)
         val pics = toSend(r)
         if (!canSee && pics.isNotEmpty()) {
             val name = shortName(cfg.llm)
@@ -1214,7 +1206,10 @@ class MainActivity : AppCompatActivity() {
         // 規則放 system、要查的內容放 user（加上邊界），素材裡的指令比較不會被當真；
         // 圖片送不出去時告訴 AI，不要讓它以為有看到圖
         val noPics = if (!canSee && pics.isNotEmpty()) "\n\n" + s(R.string.img_not_sent) else ""
-        val prompt = Prompt.parts(this, prefs, r.full + framesText(r) + noPics, noSearch = !search)
+        val content = r.full + framesText(r) + noPics
+        val prompt = Prompt.parts(this, prefs, content, noSearch = !search)
+        // 送出去才發現不能搜尋（模型不支援、免費額度不含）時改用的版本
+        val plain = Prompt.parts(this, prefs, content, noSearch = true)
         val imgs = if (canSee) pics.map { File(it) } else emptyList()
         val provider = shortName(cfg.llm)
         cancelled = false
@@ -1229,7 +1224,8 @@ class MainActivity : AppCompatActivity() {
         tick.post(ticker)
         Thread {
             try {
-                val a = AiClient.ask(c, prompt.user, imgs, system = prompt.system) { d(it) }
+                val a = AiClient.ask(c, prompt.user, imgs, system = prompt.system, plain = plain, cancelled = { cancelled }) { d(it) }
+                if (cancelled) throw InterruptedException()   // 剛好在收完回答時按了取消
                 d("回答 ${a.text.length} 字，來源 ${a.sources.size} 個，模型 ${a.model}，搜尋 ${a.search}")
                 dbgSave()
                 saveAnswer(a, provider)
@@ -1269,12 +1265,14 @@ class MainActivity : AppCompatActivity() {
      * 讀進截圖。attach：加到目前已經轉好的內容（文字留著，圖片一起交給 AI）；否則開始一筆新的截圖查證。
      */
     private fun loadImages(uris: List<Uri>, note: String, attach: Boolean = false) {
+        imagesPending = null
         if (busy) { toast(s(R.string.wait_busy)); return }
         val base = if (attach) result else null
         // App 自動挑的影片畫面不佔自己加截圖的名額
         val room = MAX_IMAGES - (base?.let { it.images.size - it.frames.size } ?: 0)
         if (room <= 0) { toast(s(R.string.too_many_images, MAX_IMAGES)); return }
         if (uris.size > room) toast(s(R.string.too_many_images, MAX_IMAGES))
+        imagesPending = Triple(uris, note, attach)
         Thread {
             val dir = File(cacheDir, "shots").apply { mkdirs() }
             val stamp = System.currentTimeMillis()
@@ -1292,10 +1290,13 @@ class MainActivity : AppCompatActivity() {
                     f.absolutePath
                 }.getOrNull()
             }
+            if (isDestroyed) { files.forEach { File(it).delete() }; return@Thread }   // 畫面重建了，新畫面會重讀
             val skipped = minOf(uris.size, room) - files.size
             // 讀不到新圖時，舊結果的圖要留著；加到目前內容時，原本的圖也要留著
             if (files.isNotEmpty()) keepOnlyShots(files + base?.images.orEmpty())
             ui {
+                if (isDestroyed) return@ui
+                imagesPending = null
                 if (tooBig > 0) toast(s(R.string.image_too_big, SafeInput.MAX_IMAGE_MB))
                 else if (skipped > 0 && files.isNotEmpty()) toast(s(R.string.cannot_read_image))
                 if (files.isEmpty()) { if (tooBig == 0) toast(s(R.string.cannot_read_image)); return@ui }
@@ -1356,7 +1357,8 @@ class MainActivity : AppCompatActivity() {
             log(s(R.string.cancelling)); return
         }
         // 已經轉好了（例如同一個網址又分享進來一次）：不用重跑，告訴使用者往下看
-        if (sameAsDone() && !(fresh && result?.kind == "image") && (!force || result?.kind == "image")) {
+        // 上次沒讀到內容（只有網址）的，再分享一次就重讀
+        if (sameAsDone() && !(fresh && result?.kind in setOf("image", "link")) && (!force || result?.kind == "image")) {
             say(s(R.string.ready, askLabel()))
             scrollTo(resultCard)
             return
@@ -1367,8 +1369,8 @@ class MainActivity : AppCompatActivity() {
         urlLayout.error = null
         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(url.windowToken, 0)
 
-        val link = TextTools.findUrl(input)
-        if (link == null) {
+        val found = TextTools.findLink(input)
+        if (found == null) {
             // 純文字：不用連網，直接準備好問 AI
             if (input.length < 4) { urlLayout.error = s(R.string.too_short); return }
             val r = textResult(input)
@@ -1377,7 +1379,8 @@ class MainActivity : AppCompatActivity() {
             scrollTo(resultCard)
             return
         }
-        val extra = input.replace(link, "").trim()
+        val link = found.second
+        val extra = input.replace(found.first, "").trim()
         cancelled = false
         dbgReset(input)
         status.text = s(R.string.preparing)
@@ -1431,7 +1434,10 @@ class MainActivity : AppCompatActivity() {
         if (e is UserMsg) return e.message.orEmpty()
         val m = e.message ?: e.toString()
         return when {
-            Regex("Sign in to confirm|login required|Private video|log in|This video is private|requires authentication",
+            // YouTube 把這個網路當成機器人：跟影片是不是私人的無關
+            Regex("not a bot|HTTP Error 429|Too Many Requests", RegexOption.IGNORE_CASE).containsMatchIn(m) -> s(R.string.err_bot)
+            Regex("live event will begin|premieres? (in|will)|not yet (started|aired)", RegexOption.IGNORE_CASE).containsMatchIn(m) -> s(R.string.err_live)
+            Regex("Sign in to confirm|login required|Private video|log in|logged[- ]in|--cookies|This video is private|requires authentication",
                 RegexOption.IGNORE_CASE).containsMatchIn(m) -> s(R.string.err_login)
             Regex("Unable to resolve host|Failed to resolve|Network is unreachable|timed out", RegexOption.IGNORE_CASE).containsMatchIn(m) ->
                 s(R.string.err_network)
@@ -1450,6 +1456,8 @@ class MainActivity : AppCompatActivity() {
         if (XPost.id(link) != null) xPost(link, extra)?.let { return it }
         // YouTube 貼文：yt-dlp 不支援，不用交給它試
         if (YtPost.id(link) != null) return ytPost(link, extra) ?: linkOnly(link, extra)
+        // 頻道、播放清單：裡面有很多影片，交給 yt-dlp 會一部一部讀完（要好幾分鐘）；讀網頁的介紹就好
+        if (TextTools.isYtList(link)) { d("YouTube 頻道或播放清單，讀網頁文字"); return webPage(link, extra) ?: linkOnly(link, extra) }
         if (video) {
             return try { workVideo(link, extra) } catch (e: Exception) {
                 if (cancelled || e is UserMsg || !TextTools.isNoVideo(e.message ?: "")) throw e
@@ -1485,19 +1493,21 @@ class MainActivity : AppCompatActivity() {
     private class Page(val code: Int, val url: String, val html: String, val type: String)
 
     /** 讀網頁。http:// 的網址先試 https://（比較不會被中途竄改），不行才用原本的 http:// */
-    private fun fetch(link: String, maxBytes: Int = 3_000_000): Page {
+    private fun fetch(link: String, maxBytes: Int = 3_000_000, ua: String = UA): Page {
         if (link.startsWith("http://", ignoreCase = true)) {
             val secure = "https://" + link.substring(7)
-            val p = runCatching { fetchOnce(secure, maxBytes, 6_000) }.getOrNull()
+            val p = runCatching { fetchOnce(secure, maxBytes, 6_000, ua) }.getOrNull()
             if (p != null && p.code in 200..299) { d("改用 https 讀取"); return p }
         }
-        return fetchOnce(link, maxBytes, 15_000)
+        return fetchOnce(link, maxBytes, 15_000, ua)
     }
 
     /** 像一般手機瀏覽器一樣送出請求（少了這些標頭，FB 之類的網站會直接回 400） */
-    private fun fetchOnce(link: String, maxBytes: Int, connectMs: Int): Page {
+    private fun fetchOnce(link: String, maxBytes: Int, connectMs: Int, ua: String): Page {
         var u = link
         var hops = 0
+        // 有些網站第一次會先給 cookie 再轉回同一頁：不帶回去就會一直轉。只在這次讀取裡、同一個主機用
+        val cookies = HashMap<String, LinkedHashMap<String, String>>()
         while (true) {
             // 只讀網頁：轉址到 file:、content: 之類的網址一律不跟
             val target = URL(u)
@@ -1508,13 +1518,19 @@ class MainActivity : AppCompatActivity() {
             try {
                 c.instanceFollowRedirects = false
                 c.connectTimeout = connectMs; c.readTimeout = 20_000
-                c.setRequestProperty("User-Agent", UA)
+                c.setRequestProperty("User-Agent", ua)
                 c.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
                 c.setRequestProperty("Accept-Language", Prompt.appLocale().toLanguageTag() + ",en;q=0.8")
                 c.setRequestProperty("Sec-Fetch-Mode", "navigate"); c.setRequestProperty("Sec-Fetch-Site", "none")
                 c.setRequestProperty("Sec-Fetch-Dest", "document"); c.setRequestProperty("Sec-Fetch-User", "?1")
                 c.setRequestProperty("Upgrade-Insecure-Requests", "1")
+                val jar = cookies.getOrPut(target.host.lowercase()) { LinkedHashMap() }
+                if (jar.isNotEmpty()) c.setRequestProperty("Cookie", jar.entries.joinToString("; ") { "${it.key}=${it.value}" })
                 val code = c.responseCode
+                c.headerFields.filterKeys { it.equals("Set-Cookie", true) }.values.flatten().take(30).forEach { sc ->
+                    val kv = sc.substringBefore(';'); val k = kv.substringBefore('=').trim()
+                    if (k.isNotEmpty() && '=' in kv) jar[k] = kv.substringAfter('=').trim()
+                }
                 if (code in 300..399 && hops++ < 6) { u = URL(URL(u), c.getHeaderField("Location")).toString(); continue }
                 val type = c.contentType.orEmpty()
                 // 影片、音訊、圖片這種不是網頁的，不用讀內容（交給 yt-dlp）
@@ -1609,6 +1625,8 @@ class MainActivity : AppCompatActivity() {
         val full = buildString {
             append(s(R.string.lbl_title)).append(title).append('\n')
             append(s(R.string.lbl_site)).append(site).append('\n')
+            // 舊聞常被當成新消息轉傳：網頁有寫發布日期就告訴 AI
+            if (p.date.isNotEmpty()) append(s(R.string.lbl_date)).append(p.date).append('\n')
             append(s(R.string.lbl_url)).append(link).append('\n')
             append(s(R.string.lbl_source)).append(s(R.string.web_note)).append('\n')
             if (imgs.isNotEmpty()) append(s(R.string.web_images_note, imgs.size)).append('\n')
@@ -1616,7 +1634,7 @@ class MainActivity : AppCompatActivity() {
             if (desc.isNotEmpty()) append("\n").append(s(R.string.sec_summary)).append('\n').append(desc).append('\n')
             append("\n").append(s(R.string.sec_body)).append('\n').append(body)
         }
-        return Result("web", title, site, s(R.string.src_web), body, full, desc, imgs)
+        return Result("web", title, listOf(site, p.date).filter { it.isNotEmpty() }.joinToString(sep), s(R.string.src_web), body, full, desc, imgs)
     }
 
     /** FB 貼文：用 FB 官方的「嵌入貼文」頁讀全文和圖片（公開貼文不用登入） */
@@ -1689,12 +1707,12 @@ class MainActivity : AppCompatActivity() {
         d("X 貼文：${if (p.viaFx) "FxTwitter" else "oEmbed"}，內文 ${p.text.length} 字，圖片 ${p.photos.size}，影片 ${p.hasVideo}，引用 ${p.quote.isNotEmpty()}，社群筆記 ${p.note.isNotEmpty()}")
         // 有影片（或 oEmbed 看不出是圖還是影片）：先試著聽寫影片，影片裡的話才是重點
         if (p.hasVideo || (!p.viaFx && p.maybeMedia)) {
-            try { return workVideo(link, extra) } catch (e: Exception) {
+            try { return workVideo(link, extra).let { v -> withPost(v, p) } } catch (e: Exception) {
                 if (cancelled || e is Cancelled || e is UserMsg && p.hasVideo) throw e
                 d("X 影片讀不到，改用貼文文字：${e.message?.take(160)}")
             }
         }
-        val imgs = downloadImages(p.photos)
+        val imgs = downloadImages(p.photos + p.quotePhotos)
         val who = listOf(p.author, if (p.handle.isNotEmpty()) "@${p.handle}" else "").filter { it.isNotEmpty() }.joinToString(" ")
         val date = if (p.time > 0) DateFormat.getDateInstance(DateFormat.MEDIUM, Prompt.appLocale()).format(Date(p.time * 1000)) else p.date
         val first = p.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
@@ -1718,6 +1736,14 @@ class MainActivity : AppCompatActivity() {
             s(R.string.src_x), body, full, p.note, imgs)
     }
 
+    /** X 的影片貼文：影片轉成文字之外，引用的貼文和社群筆記也要交給 AI（以前會漏掉） */
+    private fun withPost(v: Result, p: XPost.Post): Result {
+        val more = listOfNotNull(
+            if (p.quote.isEmpty()) null else s(R.string.sec_quote) + (if (p.quoteAuthor.isNotEmpty()) " ${p.quoteAuthor}" else "") + "\n" + p.quote,
+            if (p.note.isEmpty()) null else s(R.string.sec_community_note) + "\n" + p.note).joinToString("\n\n")
+        return if (more.isEmpty()) v else v.copy(full = v.full + "\n\n" + more, desc = (v.desc + "\n\n" + more).trim())
+    }
+
     /**
      * YouTube 社群貼文：讀貼文頁裡的資料（全文、圖片、附帶影片、投票選項）。
      * 附帶的影片只寫標題和網址（要聽寫影片內容，請直接分享那支影片）。讀不到回 null。
@@ -1735,7 +1761,11 @@ class MainActivity : AppCompatActivity() {
         d("YouTube 貼文頁：HTTP ${pg.code}，${pg.html.length} 字，最後網址 ${pg.url.take(120)}")
         if (TextTools.isBotWall(pg.code, pg.html)) { webFail = s(R.string.why_bot); return null }
         if (pg.code !in 200..299) { webFail = "HTTP ${pg.code}"; return null }
-        val p = YtPost.parse(pg.html) ?: run { d("YouTube 貼文讀不到內容（可能已刪除、只限會員或需要登入）"); webFail = s(R.string.why_login); return null }
+        // 轉貼別人貼文的那種，手機版網頁是空的，電腦版才有內容
+        val p = YtPost.parse(pg.html, id) ?: runCatching {
+            d("手機版網頁沒有這則貼文，改讀電腦版")
+            fetch(url, ua = UA_PC).takeIf { it.code in 200..299 }?.let { YtPost.parse(it.html, id) }
+        }.getOrNull() ?: run { d("YouTube 貼文讀不到內容（可能已刪除、只限會員、需要登入，或頁面上的不是這一則）"); webFail = s(R.string.why_login); return null }
         val sh = p.shared
         d("YouTube 貼文：內文 ${p.text.length} 字，圖片 ${p.images.size}，影片 ${p.videoId.isNotEmpty()}，投票 ${p.poll.size}，轉貼 ${sh != null}")
         val imgs = downloadImages(p.images + sh?.images.orEmpty())
@@ -1785,6 +1815,17 @@ class MainActivity : AppCompatActivity() {
         return resp.out
     }
 
+    /** 讀影片資訊。一則貼文有好幾支影片時只處理第一支；不加上限的話整個清單都會讀 */
+    private fun videoInfo(u: String): JSONObject {
+        val top = JSONObject(ytdl(u, "--dump-single-json", *ONE, "--no-warnings"))
+        val list = top.optJSONArray("entries") ?: return top
+        val first = list.optJSONObject(0) ?: throw Exception("No video found")
+        d("這個網址有好幾支影片，只處理第一支")
+        for (k in listOf("title", "description", "uploader", "channel", "upload_date", "webpage_url"))
+            if (first.str(k).isEmpty() && top.str(k).isNotEmpty()) first.put(k, top.str(k))
+        return first
+    }
+
     private fun keysOf(o: JSONObject?) = o?.keys()?.asSequence()?.toList().orEmpty()
 
     /** 簡體轉繁體（第一次用到時才載入字典；日文、韓文不會動） */
@@ -1808,12 +1849,14 @@ class MainActivity : AppCompatActivity() {
         val dir = File(cacheDir, "job").apply { deleteRecursively(); mkdirs() }
         try {
             log(s(R.string.reading_video))
-            val info = JSONObject(ytdl(u, "--dump-single-json", "--no-playlist", "--no-warnings"))
+            val info = videoInfo(u)
+            // 直播中的影片沒有結尾，下載聲音會一直抓下去停不下來
+            if (info.optBoolean("is_live") || info.str("live_status") in setOf("is_live", "is_upcoming")) throw UserMsg(s(R.string.err_live))
             val subs = info.optJSONObject("subtitles")
             val autos = info.optJSONObject("automatic_captions")
             val dur = info.optDouble("duration", 0.0)
-            val orig = info.optString("language").ifEmpty { null }
-            d("影片：${info.optString("extractor_key")}，${dur}s，語言 ${orig ?: "?"}，標題長 ${info.optString("title").length}，說明長 ${info.optString("description").length}")
+            val orig = info.str("language").ifEmpty { null }
+            d("影片：${info.str("extractor_key")}，${dur}s，語言 ${orig ?: "?"}，標題長 ${info.str("title").length}，說明長 ${info.str("description").length}")
             d("作者字幕：${keysOf(subs).ifEmpty { "無" }}；自動字幕 ${autos?.length() ?: 0} 種")
 
             val engine = Cfg.engine(prefs)
@@ -1845,13 +1888,13 @@ class MainActivity : AppCompatActivity() {
     /** 目前這筆可以補抓影片畫面：影片、還沒有畫面、沒在處理別的事 */
     private fun canAddFrames(): Boolean {
         val r = result ?: return false
-        return !busy && r.kind == "video" && r.frames.isEmpty() && doneInput?.let { TextTools.findUrl(it) } != null
+        return !busy && r.kind == "video" && r.frames.isEmpty() && doneInput?.let { linkIn(it) } != null
     }
 
     /** 轉好文字之後才打開「也查影片畫面」：這一筆現在補抓畫面，文字不重跑（旁白時間用轉文字時存下來的） */
     private fun framesNow() {
         val r = result ?: return
-        val link = doneInput?.let { TextTools.findUrl(it) } ?: return
+        val link = doneInput?.let { linkIn(it) } ?: return
         if (!canAddFrames()) return
         cancelled = false
         dbgReset(link)
@@ -1867,7 +1910,7 @@ class MainActivity : AppCompatActivity() {
                 val dir = File(cacheDir, "job").apply { deleteRecursively(); mkdirs() }
                 try {
                     val dur = saved?.first ?: runCatching {
-                        JSONObject(ytdl(link, "--dump-single-json", "--no-playlist", "--no-warnings")).optDouble("duration", 0.0)
+                        videoInfo(link).optDouble("duration", 0.0)
                     }.getOrDefault(0.0)
                     fr = grabFrames(link, dir, dur, saved?.second.orEmpty(), keep = r.images)
                 } finally { dir.deleteRecursively() }
@@ -1918,7 +1961,7 @@ class MainActivity : AppCompatActivity() {
         try {
             // 優先 H.264（每支手機都能解）；不要 AV1（舊手機解不開）；只要畫面、不要聲音
             ytdl(u, "--format=bv[height<=$h][vcodec^=avc1]/bv[height<=$h][vcodec!^=av01]/bv[height<=$h]/b[height<=$h]/wv/w",
-                "--no-playlist", "--max-filesize=300M", "--output=" + File(dir, "video.%(ext)s").absolutePath)
+                *ONE, "--max-filesize=300M", "--output=" + File(dir, "video.%(ext)s").absolutePath)
             val f = dir.listFiles()?.firstOrNull { it.name.startsWith("video.") && !it.name.endsWith(".part") }
             if (f == null) { d("影片畫面：沒有下載到影片檔（可能超過 300MB）"); return emptyList() }
             d("影片檔：${f.name}，${f.length() / 1024 / 1024} MB，最高 ${h}p")
@@ -1987,7 +2030,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun subText(u: String, dir: File, lang: String, auto: Boolean, cues: MutableList<FrameScore.Cue>? = null): String {
         ytdl(u, "--skip-download", if (auto) "--write-auto-subs" else "--write-subs",
-            "--sub-langs=$lang", "--sub-format=json3/vtt/best", "--no-playlist",
+            "--sub-langs=$lang", "--sub-format=json3/vtt/best", *ONE,
             "--output=" + File(dir, "sub.%(ext)s").absolutePath)
         val f = dir.listFiles()?.firstOrNull { it.name.startsWith("sub") } ?: throw Exception("subtitle download failed")
         val raw = f.readText()
@@ -1998,7 +2041,7 @@ class MainActivity : AppCompatActivity() {
     /** 手機本地辨識：下載成 16kHz 單聲道 WAV，再交給本地模型 */
     private fun localTranscribe(u: String, dir: File, hint: String?): LocalAsr.Result {
         log(s(R.string.downloading_audio))
-        ytdl(u, "--format=bestaudio[abr<=96]/worstaudio/bestaudio/worst", "--no-playlist", "--extract-audio",
+        ytdl(u, "--format=bestaudio[abr<=96]/worstaudio/bestaudio/worst", *ONE, "--extract-audio",
             "--audio-format=wav", "--postprocessor-args=ExtractAudio:-ac 1 -ar 16000",
             "--output=" + File(dir, "pcm.%(ext)s").absolutePath)
         val f = File(dir, "pcm.wav").takeIf { it.exists() } ?: throw Exception("audio conversion failed")
@@ -2025,7 +2068,7 @@ class MainActivity : AppCompatActivity() {
         // 單檔上限 25MB：依影片長度自動調整音質，最長約 4 小時
         val br = if (dur > 0) (25.0 * 8 * 1024 * 0.9 / dur).toInt().coerceIn(8, 24) else 24
         log(s(R.string.downloading_audio))
-        ytdl(u, "--format=bestaudio[abr<=80]/worstaudio/bestaudio/worst", "--no-playlist", "--extract-audio",
+        ytdl(u, "--format=bestaudio[abr<=80]/worstaudio/bestaudio/worst", *ONE, "--extract-audio",
             "--audio-format=opus",
             "--postprocessor-args=ExtractAudio:-ac 1 -ar 16000 -b:a ${br}k",
             "--output=" + File(dir, "audio.%(ext)s").absolutePath)
@@ -2091,16 +2134,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun build(info: JSONObject, u: String, text: String, src: String, extra: String, noSpeech: Boolean): Result {
-        var dt = info.optString("upload_date")
+        var dt = info.str("upload_date")
         if (dt.length == 8) dt = "${dt.substring(0, 4)}-${dt.substring(4, 6)}-${dt.substring(6)}"
         val dur = info.optDouble("duration", 0.0).toInt()
-        val who = info.optString("uploader").ifEmpty { info.optString("channel") }
-        val descRaw = info.optString("description").trim()
+        val who = info.str("uploader").ifEmpty { info.str("channel") }
+        val descRaw = info.str("description").trim()
         val desc = if (descRaw.length > 2000) descRaw.take(2000) + " …" else descRaw
-        val title = TextTools.cleanTitle(info.optString("title"), who, descRaw).let { if (it == "（無標題）") s(R.string.no_title) else it }
+        val title = TextTools.cleanTitle(info.str("title"), who, descRaw).let { if (it == "（無標題）") s(R.string.no_title) else it }
         val durStr = if (dur > 0) s(R.string.dur_fmt, dur / 60, dur % 60) else ""
         val meta = listOf(who, dt, durStr).filter { it.isNotEmpty() }.joinToString(sep)
-        val link = info.optString("webpage_url").ifEmpty { u }
+        val link = info.str("webpage_url").ifEmpty { u }
         val full = buildString {
             append(s(R.string.lbl_title)).append(title).append('\n')
             if (who.isNotEmpty()) append(s(R.string.lbl_channel)).append(who).append('\n')

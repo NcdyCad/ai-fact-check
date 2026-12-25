@@ -54,9 +54,6 @@
     <string name="ai_not_installed">"%1$s (nicht installiert)"</string>
     <string name="wait_busy">"Bitte warte, bis die aktuelle Aufgabe fertig ist"</string>
     <string name="copied">"Kopiert"</string>
-    <string name="card_title">"📋 Bitte folge diesen Anweisungen (von der App hinzugefügt)"</string>
-    <string name="card_more">"(Der vollständige Text wurde in die Zwischenablage kopiert.)"</string>
-    <string name="toast_card">"Anweisungskarte angehängt: in der KI-App einfach auf Senden tippen"</string>
     <string name="toast_paste_if_empty">"Ist das Eingabefeld leer, lange tippen und einfügen (bereits kopiert)"</string>
     <string name="toast_no_share">"%1$s nimmt nichts Geteiltes an. App geöffnet und Text kopiert: einfach einfügen."</string>
     <string name="not_installed_title">"%1$s ist nicht installiert"</string>
@@ -103,9 +100,12 @@
     <string name="ans_search_skipped">"diesmal nicht im Web gesucht"</string>
     <string name="ans_search_off">"Websuche aus"</string>
     <string name="ans_search_unsupported">"dieser Dienst kann nicht im Web suchen"</string>
+    <string name="ans_search_noquota">"Websuche nicht im kostenlosen Kontingent"</string>
     <string name="ans_search_unknown">"Websuche nicht bestätigt"</string>
     <string name="ans_no_sources">"⚠️ Keine Webquellen stützen diese Antwort, sie kann veraltet oder falsch sein. Bitte vor dem Verwenden oder Teilen selbst prüfen."</string>
     <string name="ans_stale">"⚠️ Der Inhalt hat sich nach dieser Antwort geändert (Bilder hinzugefügt oder entfernt) und ist darin nicht berücksichtigt. Bitte die KI erneut fragen."</string>
+    <string name="ans_cut">"⚠️ Diese Antwort wurde vor dem Ende abgeschnitten, es kann also etwas fehlen. Frag noch einmal oder wechsle das Modell."</string>
+    <string name="ans_noquota_tip">"Das kostenlose Kontingent von Gemini enthält meist keine Websuche. Diese Antwort beruht daher nur auf dem, was die KI schon weiß. Für aktuelle Nachrichten lass in der KI-App antworten (kostenlos) oder richte in Google AI Studio die Abrechnung ein."</string>
     <string name="answer_empty">"(Die KI hat keinen Text geliefert)"</string>
     <string name="sources">"📚 Quellen"</string>
     <string name="src_factcheck">"🔎 Faktencheck"</string>
@@ -130,6 +130,7 @@
     <string name="api_bad_key">"Der API-Schlüssel für %1$s ist falsch, abgelaufen oder ohne Berechtigung. Bitte in den Einstellungen prüfen."</string>
     <string name="api_no_model">"Modell „%1$s“ nicht gefunden. Wähle in den Einstellungen ein anderes („Aus Liste wählen“ hilft)."</string>
     <string name="api_quota">"Kein Guthaben, Zahlung nötig oder zu viele Anfragen. Versuche es später oder prüfe dein Konto auf der Website des Anbieters."</string>
+    <string name="api_no_answer">"Die KI hat keine Antwort geliefert (vielleicht war ihr Limit beim Nachdenken aufgebraucht). Frag noch einmal oder wechsle das Modell."</string>
     <string name="api_busy">"Der KI-Dienst ist ausgelastet oder hat Probleme. Bitte später erneut versuchen."</string>
     <string name="api_error">"Der KI-Dienst hat einen Fehler gemeldet (%1$d)."</string>
     <string name="reading_page">"Seite wird gelesen…"</string>
@@ -185,6 +186,8 @@
     <string name="model_sv_short">"SenseVoice"</string>
     <string name="model_omni_short">"mehrsprachiges Modell"</string>
     <string name="err_login">"Für diesen Inhalt ist eine Anmeldung nötig (privat, nur Mitglieder oder Freunde), daher kann die App ihn nicht lesen.\nVersuche es mit einem Screenshot: Bildschirm aufnehmen und hierher teilen."</string>
+    <string name="err_bot">"Die Website blockiert den Zugriff vorübergehend, weil sie dein Netzwerk für einen Bot hält. Mit dem Video ist alles in Ordnung.\nVersuch es später, wechsle das Netzwerk (z. B. von WLAN zu mobilen Daten) oder aktualisiere das Download-Modul in den erweiterten Einstellungen."</string>
+    <string name="err_live">"Dieses Video ist live oder hat noch nicht begonnen, es gibt also noch keinen vollständigen Inhalt zum Transkribieren. Versuch es nach dem Ende noch einmal oder teile Screenshots der wichtigen Stellen."</string>
     <string name="err_network">"Keine Verbindung. Prüfe deine Internetverbindung und versuche es erneut."</string>
     <string name="err_generic">"Etwas ist schiefgelaufen. Bitte versuche es noch einmal."</string>
     <string name="err_no_subs">"Dieses Video hat keine Untertitel und muss transkribiert werden. In den Einstellungen:\n• Cloud-Transkription einrichten (Groq hat ein Gratiskontingent) oder\n• ein Modell aufs Handy laden"</string>
@@ -214,8 +217,6 @@
     <string name="pref_lang">"🌐 Antwortsprache der KI"</string>
     <string name="lang_auto">"Wie die App (%1$s)"</string>
     <string name="lang_same">"Wie der Inhalt"</string>
-    <string name="pref_card">"📋 Anweisungskarte bei Bildern"</string>
-    <string name="pref_card_sum">"Standardmäßig aus: Stattdessen wirst du erinnert, den vollständigen Text in der KI-App einzufügen. Eingeschaltet wird die Frage zusätzlich als Bild gesendet (belegt Bildplätze, lange Inhalte werden abgeschnitten)."</string>
     <string name="pref_engine">"🎙 Transkription"</string>
     <string name="engine_auto">"Automatisch (empfohlen): Cloud, wenn eingerichtet, sonst auf dem Handy"</string>
     <string name="engine_cloud">"Nur Cloud"</string>
@@ -301,6 +302,7 @@
     <string name="api_note_title">"ℹ️ Info"</string>
     <string name="api_note">"Dein Schlüssel bleibt auf diesem Handy. Der geprüfte Inhalt (auch Bilder) geht direkt an den gewählten Dienst, der die Nutzung deinem Konto berechnet."</string>
     <string name="api_note_claude">"Claude: Lehnt das gewählte Modell eine Anfrage ab, wird sie automatisch mit einem anderen Claude-Modell wiederholt (serverseitiger Fallback)."</string>
+    <string name="api_note_gemini">"Gemini: Das kostenlose Kontingent enthält meist keine Websuche. Dann probiert die App zuerst ein kleineres Modell, das suchen kann, und antwortet sonst ohne Suche und weist dich darauf hin."</string>
     <string name="asr_note">"Wandelt Sprache in Text um, wenn ein Video keine Untertitel hat. Groq hat ein Gratiskontingent (whisper-large-v3, ca. 100 Sprachen). Auch OpenAI und jeder OpenAI-kompatible /audio/transcriptions-Server funktionieren. Dein Schlüssel bleibt auf diesem Handy."</string>
     <string name="optional">"optional"</string>
     <string name="default_">"Standard"</string>
@@ -365,8 +367,8 @@
     <string name="open_page">"Seite öffnen"</string>
     <string name="guide_title">"%1$s-API-Schlüssel erstellen"</string>
     <string name="guide_groq">"Groq hat ein kostenloses Kontingent und braucht keine Kreditkarte. Etwa 3 Minuten:\n\n1. Tippe unten auf „Seite öffnen“ (console.groq.com/keys).\n2. Am schnellsten geht die Anmeldung mit Google (E-Mail geht auch; klicke zuerst auf den Link in der Bestätigungsmail).\n3. Du landest auf der Seite „API Keys“; falls nicht, tippe oben auf „API Keys“.\n4. Tippe auf „Create API Key“, gib einen beliebigen Namen ein (z. B. phone) und tippe auf „Submit“.\n5. Ein langer Text, der mit gsk_ beginnt, erscheint. Tippe daneben auf das Kopiersymbol. ⚠️ Er wird nur dieses eine Mal angezeigt; wenn du ihn schließt, ohne zu kopieren, lösche ihn einfach und erstelle einen neuen.\n6. Komm zurück in diese App, tippe auf „API-Schlüssel“, füge ihn ein und tippe auf „Speichern“.\n\nTipp: Derselbe Groq-Schlüssel funktioniert für die Cloud-Transkription und für KI-Antworten."</string>
-    <string name="guide_gemini">"Gemini hat ein kostenloses Kontingent und braucht keine Kreditkarte. Etwa 3 Minuten:\n\n1. Tippe unten auf „Seite öffnen“ (aistudio.google.com/apikey).\n2. Melde dich mit deinem Google-Konto an. Beim ersten Mal musst du den Nutzungsbedingungen zustimmen.\n3. Neue Konten haben manchmal schon einen Schlüssel – wenn du einen siehst, mach mit Schritt 5 weiter. Sonst tippe auf „API-Schlüssel erstellen“ (Create API key).\n4. Wenn du ein Projekt wählen sollst, nimm das Standardprojekt oder erstelle ein neues (beliebiger Name) und erstelle dann den Schlüssel.\n5. Tippe in der Liste auf den Schlüssel und kopiere den langen Text, der mit AIza beginnt (du kannst ihn später erneut kopieren).\n6. Komm zurück in diese App, tippe auf „API-Schlüssel“, füge ihn ein, tippe auf „Speichern“ und dann auf „Verbindung testen“.\n\nHinweis: In der kostenlosen Stufe (ohne Abrechnung) kann Google deine Eingaben zur Verbesserung seiner Produkte nutzen. Sende also keine privaten Informationen."</string>
-    <string name="guide_generic">"1. Tippe unten auf „Seite öffnen“ und registriere dich bei %1$s oder melde dich an.\n2. Suche die Seite „API Keys“ (meist im linken Menü oder in den Kontoeinstellungen).\n3. Tippe auf „Create new key“ (oder „Create API key“) und gib einen beliebigen Namen ein.\n4. Kopiere den langen Text, der erscheint. ⚠️ Er wird meist nur einmal angezeigt, kopiere ihn also vor dem Schließen; falls du es verpasst, lösche ihn und erstelle einen neuen.\n5. Die meisten dieser Dienste funktionieren erst, nachdem du auf der Seite „Billing“ eine Karte und etwas Guthaben hinzugefügt hast. Die Mindestaufladung reicht; du zahlst, was du nutzt.\n6. Komm zurück in diese App, tippe auf „API-Schlüssel“, füge ihn ein und tippe auf „Speichern“.\n\nLieber kostenlos? Wähle Gemini für KI-Antworten und Groq für die Transkription."</string>
+    <string name="guide_gemini">"Gemini hat ein kostenloses Kontingent und braucht keine Kreditkarte. Etwa 3 Minuten:\n\n1. Tippe unten auf „Seite öffnen“ (aistudio.google.com/apikey).\n2. Melde dich mit deinem Google-Konto an. Beim ersten Mal musst du den Nutzungsbedingungen zustimmen.\n3. Neue Konten haben manchmal schon einen Schlüssel – wenn du einen siehst, mach mit Schritt 5 weiter. Sonst tippe auf „API-Schlüssel erstellen“ (Create API key).\n4. Wenn du ein Projekt wählen sollst, nimm das Standardprojekt oder erstelle ein neues (beliebiger Name) und erstelle dann den Schlüssel.\n5. Tippe in der Liste auf den Schlüssel und kopiere den langen Text, der mit AIza beginnt (du kannst ihn später erneut kopieren).\n6. Komm zurück in diese App, tippe auf „API-Schlüssel“, füge ihn ein, tippe auf „Speichern“ und dann auf „Verbindung testen“.\n\nHinweis: In der kostenlosen Stufe (ohne Abrechnung) kann Google deine Eingaben zur Verbesserung seiner Produkte nutzen. Sende also keine privaten Informationen. Das kostenlose Gemini-Kontingent kann meist nicht im Web suchen; für aktuelle Nachrichten ist die Antwort in der KI-App die kostenlose Lösung."</string>
+    <string name="guide_generic">"1. Tippe unten auf „Seite öffnen“ und registriere dich bei %1$s oder melde dich an.\n2. Suche die Seite „API Keys“ (meist im linken Menü oder in den Kontoeinstellungen).\n3. Tippe auf „Create new key“ (oder „Create API key“) und gib einen beliebigen Namen ein.\n4. Kopiere den langen Text, der erscheint. ⚠️ Er wird meist nur einmal angezeigt, kopiere ihn also vor dem Schließen; falls du es verpasst, lösche ihn und erstelle einen neuen.\n5. Die meisten dieser Dienste funktionieren erst, nachdem du auf der Seite „Billing“ eine Karte und etwas Guthaben hinzugefügt hast. Die Mindestaufladung reicht; du zahlst, was du nutzt.\n6. Komm zurück in diese App, tippe auf „API-Schlüssel“, füge ihn ein und tippe auf „Speichern“.\n\nLieber kostenlos? Wähle Gemini für KI-Antworten und Groq für die Transkription. Das kostenlose Gemini-Kontingent kann meist nicht im Web suchen; für aktuelle Nachrichten ist die Antwort in der KI-App die kostenlose Lösung."</string>
     <string name="opts_chip">"Optionen"</string>
     <string name="opts_title">"Optionen"</string>
     <string name="opt_budget_sum">"Die KI sucht nicht im Web: spart Kontingent, kann aber bei aktuellen Nachrichten oder Zahlen falschliegen"</string>
@@ -386,7 +388,7 @@
     <string name="name_hint">"Name"</string>
     <string name="redo">"Erneut verarbeiten"</string>
     <string name="img_delete">"Dieses Bild entfernen"</string>
-    <string name="api_too_long">"Der Inhalt ist zu lang für %1$s auf einmal (kostenlose Tarife haben kleinere Grenzen). Versuch es mit Gemini (kostenlos, verarbeitet auch sehr lange Inhalte) oder lass in der KI-App antworten."</string>
+    <string name="api_too_long">"Der Inhalt ist zu lang für %1$s auf einmal (kostenlose Tarife haben kleinere Grenzen). Versuch es mit Gemini (verarbeitet auch sehr lange Inhalte) oder lass in der KI-App antworten."</string>
     <string name="opt_frames">"🖼️ Auch Videobilder prüfen"</string>
     <string name="opt_frames_sum">"Wählt Bilder aus, die wie Diagramme, Zahlen oder Texttafeln aussehen, und gibt sie der KI. Lädt auch das Video herunter und braucht mehr Daten: WLAN empfohlen"</string>
     <string name="frames_downloading">"Videobilder werden heruntergeladen…"</string>

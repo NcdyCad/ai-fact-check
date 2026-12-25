@@ -15,19 +15,25 @@ Where to change it: `android/app/src/main/java/tw/v2t/app/AiClient.kt` → `enum
 
 | Service | API URL | Default model | Where to get a key |
 |---|---|---|---|
-| Claude (Anthropic) | https://api.anthropic.com/v1 | `claude-opus-5-5` | https://console.anthropic.com/settings/keys |
-| ChatGPT (OpenAI) | https://api.openai.com/v1 | `gpt-5` | https://platform.openai.com/api-keys |
-| Gemini (Google) | https://generativelanguage.googleapis.com/v1beta | `gemini-2.5-flash` | https://aistudio.google.com/apikey |
+| Claude (Anthropic) | https://api.anthropic.com/v1 | `claude-opus-5-6` | https://console.anthropic.com/settings/keys |
+| ChatGPT (OpenAI) | https://api.openai.com/v1 | `gpt-6.2-sol` | https://platform.openai.com/api-keys |
+| Gemini (Google) | https://generativelanguage.googleapis.com/v1beta | `gemini-3.8-flash` | https://aistudio.google.com/apikey |
 | Groq | https://api.groq.com/openai/v1 | `openai/gpt-oss-120b` | https://console.groq.com/keys |
 | Perplexity | https://api.perplexity.ai | `sonar-pro` | https://www.perplexity.ai/account/api/keys |
 | OpenRouter | https://openrouter.ai/api/v1 | `openrouter/auto` | https://openrouter.ai/keys |
-| Grok (xAI) | https://api.x.ai/v1 | `grok-4` | https://console.x.ai |
-| DeepSeek | https://api.deepseek.com/v1 | `deepseek-chat` | https://platform.deepseek.com/api_keys |
+| Grok (xAI) | https://api.x.ai/v1 | `grok-4.7` | https://console.x.ai |
+| DeepSeek | https://api.deepseek.com | `deepseek-flash` | https://platform.deepseek.com/api_keys |
 
 - **When a model is retired** (users see "model not found"):
   1. Change the default model to a new one.
-  2. Add the old model name to `Llm.RETIRED`. Users whose settings still hold the old name are moved to the new default automatically.
+  2. Add the old model name to `Llm.RETIRED` (one rule per service, matched only against that service's models). Users whose settings still hold the old name are moved to the new default automatically.
 - Example: Groq retired `groq/compound` on 2026-09-21; the default is now `openai/gpt-oss-120b`.
+- The list was checked against every provider's notices on 2026-12-22. Coming up: OpenAI retires `gpt-5.1` on 2027-04-01 (not listed yet).
+- Grok and DeepSeek use the Responses API like OpenAI (chat/completions can't search the web). Their search tools have
+  different names; see `responsesTools`.
+- **Gemini's free quota**: from Gemini 3 on, the free plan can't use Google Search. When `gemini()` is refused, it tries
+  `gemini-2.5-flash-lite` with search, then the chosen model without search (stored as `Search.NO_QUOTA`). Change this
+  when 2.5-flash-lite is retired.
 - Whether each service can search the web (`search`) and read images (`vision`) is set in the same place. Update it when a provider changes.
 - How Claude refusals are handled when answering through the API: `AiClient.kt`, search for `REFUSED`.
 - **Whether the AI really searched the web** (since 1.0.2): this no longer depends only on whether search was turned on.
@@ -104,6 +110,8 @@ Where to change it: `LocalAsr.kt` → `enum class LocalModel`
     installs an update only if every step passes:
     1. Read the last few releases from `api.github.com/repos/yt-dlp/yt-dlp/releases?per_page=5`, skip drafts and
        pre-releases, and accept only URLs starting with `https://github.com/yt-dlp/yt-dlp/releases/download/`.
+       The API allows only 60 requests per hour per network address; if it fails, the app reads
+       `github.com/yt-dlp/yt-dlp/releases.atom` instead (`parseFeed`). All later checks are the same.
     2. Download `SHA2-256SUMS` and `SHA2-256SUMS.sig` and verify the GPG signature with yt-dlp's official public key,
        which is built into the app (`Pgp.kt`, using Android's built-in RSA, no extra library).
     3. Download `yt-dlp`; its SHA-256 must match the signed `SHA2-256SUMS`.
@@ -209,6 +217,15 @@ Where to change it: `android/i18n/*.txt`, search for `guide_groq`, `guide_gemini
 
 - Tapping a thumbnail in the result opens it full screen inside the app with `ImageActivity.kt` (not handed to another app): pinch to zoom,
   drag, double-tap to zoom in / reset, swipe to change images when there are several, tap once to hide the buttons.
+- For answers through the API, very long screenshots are sent in up to 6 parts (`slices` in `Images.kt`), and photos are
+  turned upright using their EXIF data.
+
+## 8.3 Reading web pages
+
+- Text extraction is `parsePage` in `TextTools.kt`; bot-check pages are detected by `isBotWall`. Cloudflare adds a
+  `challenge-platform/scripts/jsd` script to normal pages. That is not a bot check, so don't add it to the rules.
+- For YouTube posts that repost another post, the mobile page is empty, so the desktop page is read (`UA_PC`). Always match
+  posts by ID (`YtPost.parse(html, id)`).
 
 ## 9. Chinese conversion
 

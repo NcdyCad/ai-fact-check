@@ -110,10 +110,12 @@ class ImageActivity : AppCompatActivity() {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(p, o)
         val dm = resources.displayMetrics
-        val limit = minOf(4096, 2 * max(dm.widthPixels, dm.heightPixels))
+        // 長截圖放寬一點，不然縮到字看不清楚
+        val long = o.outHeight > o.outWidth * 5 / 2
+        val limit = if (long) 8192 else minOf(4096, 2 * max(dm.widthPixels, dm.heightPixels))
         var sc = 1
-        while (max(o.outWidth, o.outHeight) / sc > limit) sc *= 2
-        BitmapFactory.decodeFile(p, BitmapFactory.Options().apply { inSampleSize = sc })
+        while (max(o.outWidth, o.outHeight) / sc > limit || o.outWidth.toLong() * o.outHeight / (sc * sc) > 20_000_000) sc *= 2
+        BitmapFactory.decodeFile(p, BitmapFactory.Options().apply { inSampleSize = sc })?.let { Images.upright(it, Images.rotation(java.io.File(p))) }
     }.getOrNull()
 }
 

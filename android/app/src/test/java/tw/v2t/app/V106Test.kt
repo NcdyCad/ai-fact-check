@@ -9,6 +9,7 @@ import org.junit.Test
 
 /** 1.0.6：YouTube 社群貼文、新手介紹的說明文字 */
 class V106Test {
+    private val ID = "UgkxABC"
 
     // ───── YouTube 貼文網址 ─────
 
@@ -65,7 +66,7 @@ class V106Test {
     }
 
     @Test fun ytPostFromDesktopPage() {
-        val p = YtPost.parse(desktopPage(postJson))!!
+        val p = YtPost.parse(desktopPage(postJson), ID)!!
         assertEquals("颱風明天登陸 https://yt.be/abc\n#颱風", p.text)
         assertEquals("新聞台", p.author)
         assertEquals("3 天前", p.date)
@@ -75,43 +76,43 @@ class V106Test {
     }
 
     @Test fun ytPostFromMobilePage() {
-        val p = YtPost.parse(mobilePage(postJson))!!
+        val p = YtPost.parse(mobilePage(postJson), ID)!!
         assertEquals("颱風明天登陸 https://yt.be/abc\n#颱風", p.text)
         assertEquals("新聞台", p.author)
         assertEquals(2, p.images.size)
     }
 
     @Test fun ytPostVideoAndPoll() {
-        val json = """{"a":[{"post":{"backstagePostRenderer":{"authorText":{"simpleText":"NASA"},
+        val json = """{"a":[{"post":{"backstagePostRenderer":{"postId":"UgkxABC","authorText":{"simpleText":"NASA"},
             "contentText":{"runs":[{"text":"Watch live"}]},
             "backstageAttachment":{"videoRenderer":{"videoId":"sdqmf-ZuWJ4","title":{"runs":[{"text":"First Images"}]}}}}}},
             {"post":{"backstagePostRenderer":{"contentText":{"runs":[{"text":"other"}]}}}}]}"""
-        val p = YtPost.parse(desktopPage(json))!!
+        val p = YtPost.parse(desktopPage(json), ID)!!
         assertEquals("Watch live", p.text)
         assertEquals("sdqmf-ZuWJ4", p.videoId)
         assertEquals("First Images", p.videoTitle)
 
         // 手機版的附帶影片
-        val compact = """{"post":{"backstagePostRenderer":{"contentText":{"runs":[{"text":"Watch"}]},
+        val compact = """{"post":{"backstagePostRenderer":{"postId":"UgkxABC","contentText":{"runs":[{"text":"Watch"}]},
             "backstageAttachment":{"compactVideoRenderer":{"videoId":"sdqmf-ZuWJ4","title":{"runs":[{"text":"First Images"}]}}}}}}"""
-        YtPost.parse(mobilePage(compact))!!.let {
+        YtPost.parse(mobilePage(compact), ID)!!.let {
             assertEquals("sdqmf-ZuWJ4", it.videoId)
             assertEquals("First Images", it.videoTitle)
         }
 
-        val poll = """{"post":{"backstagePostRenderer":{"contentText":{"runs":[{"text":"Do you have a UPS?"}]},
+        val poll = """{"post":{"backstagePostRenderer":{"postId":"UgkxABC","contentText":{"runs":[{"text":"Do you have a UPS?"}]},
             "backstageAttachment":{"pollRenderer":{"choices":[{"text":{"runs":[{"text":"Yes"}]}},{"text":{"runs":[{"text":"No"}]}}],
             "totalVotes":{"simpleText":"8萬 票"}}}}}}"""
-        assertEquals(listOf("Yes", "No"), YtPost.parse(desktopPage(poll))!!.poll)
+        assertEquals(listOf("Yes", "No"), YtPost.parse(desktopPage(poll), ID)!!.poll)
     }
 
     @Test fun ytSharedPost() {
-        val json = """{"post":{"sharedPostRenderer":{"content":{"runs":[{"text":"大家看看這個"}]},
+        val json = """{"post":{"sharedPostRenderer":{"postId":"UgkxABC","content":{"runs":[{"text":"大家看看這個"}]},
             "displayName":{"runs":[{"text":"轉貼的人"}]},
             "originalPost":{"backstagePostRenderer":{"authorText":{"runs":[{"text":"原作者"}]},
               "contentText":{"runs":[{"text":"原本的貼文"}]},
               "backstageAttachment":{"backstageImageRenderer":{"image":{"thumbnails":[{"url":"https://yt3.ggpht.com/ccc=s400-nd-v1","width":400}]}}}}}}}}"""
-        val p = YtPost.parse(desktopPage(json))!!
+        val p = YtPost.parse(desktopPage(json), ID)!!
         assertEquals("大家看看這個", p.text)
         assertEquals("轉貼的人", p.author)
         val o = p.shared!!
@@ -124,14 +125,14 @@ class V106Test {
         // 讀不到 ytInitialData：用分享預覽的摘要
         val og = """<html><head><meta property="og:url" content="https://www.youtube.com/post/UgkxABC">
             <meta property="og:description" content="只有摘要 &gt;&gt;&gt;"></head></html>"""
-        assertEquals("只有摘要 >>>", YtPost.parse(og)!!.text)
+        assertEquals("只有摘要 >>>", YtPost.parse(og, ID)!!.text)
         // 404 頁、別的頁面：null
-        assertNull(YtPost.parse("<html><head><title>404 Not Found</title></head></html>"))
+        assertNull(YtPost.parse("<html><head><title>404 Not Found</title></head></html>", ID))
         assertNull(YtPost.parse("""<html><head><meta property="og:url" content="https://www.youtube.com/@YouTube">
-            <meta property="og:description" content="頻道介紹"></head></html>"""))
+            <meta property="og:description" content="頻道介紹"></head></html>""", ID))
         // 壞掉的 JSON 不會當掉
-        assertNull(YtPost.parse("<script>var ytInitialData = {\"a\":[1,2;</script>"))
-        assertNull(YtPost.parse("<script>var ytInitialData = '\\x7b\\x22a</script>"))
+        assertNull(YtPost.parse("<script>var ytInitialData = {\"a\":[1,2;</script>", ID))
+        assertNull(YtPost.parse("<script>var ytInitialData = '\\x7b\\x22a</script>", ID))
     }
 
     @Test fun ytMissingTabIsNoVideo() {

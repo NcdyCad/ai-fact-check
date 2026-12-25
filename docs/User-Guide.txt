@@ -1,4 +1,4 @@
-﻿AI Fact-Check Assistant: User Guide (version 1.0.6)
+﻿AI Fact-Check Assistant: User Guide (version 1.0.7)
 ===================================================
 
 中文版：使用說明.txt
@@ -10,9 +10,23 @@
   Send the APK to your phone (a chat app, LocalSend or USB) and tap it to install.
   If you see "Install unknown apps is not allowed", allow it once as shown on screen.
   If an older version is installed ("影片轉文字 / Video to Text" 2.x, AI Fact Check 1.0 or 1.0.1, the
-  2.9.1 / 2.10 test versions, or AI Fact-Check Assistant 1.0.2 to 1.0.5), just install over it. Your settings and downloaded models are kept.
+  2.9.1 / 2.10 test versions, or AI Fact-Check Assistant 1.0.2 to 1.0.6), just install over it. Your settings and downloaded models are kept.
   Note: the app's data is not moved to a new phone. On a new phone, enter your API keys and download the
   speech models again.
+
+[Version 1.0.7] Updating is recommended
+  - New default models (gpt-5 from OpenAI and deepseek-chat from DeepSeek are retired, so older versions
+    failed). Old settings are switched automatically
+  - Grok and DeepSeek can also search the web when answering inside the app; DeepSeek's default model can see
+    images
+  - Gemini's free quota usually doesn't include web search. When that happens the answer says so and relies
+    only on what the AI already knows
+  - Stricter source checks; YouTube community posts are matched by ID, so it's always the post you shared
+  - Long screenshots are sent in several parts so the text stays readable; web pages include their
+    publication date
+  - PTT, sites behind Cloudflare and many government sites can now be read
+  - Download engine updates fail less often; when YouTube takes your network for a bot, the app says what to do
+  - Removed "Instruction card with images"
 
 [Version 1.0.6]
   - YouTube community posts can now be checked: share or paste the link, and the full text, author, images,
@@ -208,6 +222,8 @@
       travel unencrypted on your network)
       Type a model name or tap "Choose from list", then tap "Test connection"
       Groq uses openai/gpt-oss-120b by default (can search the web)
+      Gemini's free quota usually doesn't include web search; to check recent news for free, answer in the
+      AI app instead
       If a Claude model declines a request, it is automatically retried on another Claude model
       (server-side fallback)
   - On-device models (tap to download, Wi-Fi recommended; you can pause and resume later;
@@ -227,8 +243,6 @@
   - Edit prompts: every way of asking, the shared rules, the Save-usage note and the social media reply text
       Saved separately for each app language; clear the text or tap "Reset" to go back to the default
       Below them, "My prompts" and "My reply tones": add, edit or delete
-  - Instruction card with images: off by default (instead you are reminded to paste the full text in the AI app;
-      when on, the card takes up one of the images and very long content is cut)
   - Read X posts via FxTwitter: on by default; when off, only X's official embed is used (text only, no images)
   - Max video frames to pick: 2 / 4 / 6 / 8
   - Transcription (only for videos without subtitles):
@@ -259,6 +273,10 @@
     "Update the download engine" (the app also updates it automatically every 3 days)
   - "Link only": the site blocks bots or needs a login, so the app can't read it. The AI can sometimes open
     it; if not, use a screenshot
+  - "Mistook your network for a bot": YouTube is blocking the network; the video is fine. Try again later,
+    switch networks, or update the download engine
+  - "Web search not included in the free quota": Google's limit on Gemini's free plan. Answer in the AI app
+    instead, or set up billing in Google AI Studio
   - "Groq free quota used up for now": wait a while and try again, or download an on-device model
     (Auto mode switches by itself)
   - "Not enough storage": downloading a model needs its size plus about 100 MB free

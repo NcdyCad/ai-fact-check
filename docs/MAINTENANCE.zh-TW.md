@@ -15,19 +15,23 @@
 
 | 服務 | API 網址 | 預設模型 | 申請 Key 的網址 |
 |---|---|---|---|
-| Claude (Anthropic) | https://api.anthropic.com/v1 | `claude-opus-5-5` | https://console.anthropic.com/settings/keys |
-| ChatGPT (OpenAI) | https://api.openai.com/v1 | `gpt-5` | https://platform.openai.com/api-keys |
-| Gemini (Google) | https://generativelanguage.googleapis.com/v1beta | `gemini-2.5-flash` | https://aistudio.google.com/apikey |
+| Claude (Anthropic) | https://api.anthropic.com/v1 | `claude-opus-5-6` | https://console.anthropic.com/settings/keys |
+| ChatGPT (OpenAI) | https://api.openai.com/v1 | `gpt-6.2-sol` | https://platform.openai.com/api-keys |
+| Gemini (Google) | https://generativelanguage.googleapis.com/v1beta | `gemini-3.8-flash` | https://aistudio.google.com/apikey |
 | Groq | https://api.groq.com/openai/v1 | `openai/gpt-oss-120b` | https://console.groq.com/keys |
 | Perplexity | https://api.perplexity.ai | `sonar-pro` | https://www.perplexity.ai/account/api/keys |
 | OpenRouter | https://openrouter.ai/api/v1 | `openrouter/auto` | https://openrouter.ai/keys |
-| Grok (xAI) | https://api.x.ai/v1 | `grok-4` | https://console.x.ai |
-| DeepSeek | https://api.deepseek.com/v1 | `deepseek-chat` | https://platform.deepseek.com/api_keys |
+| Grok (xAI) | https://api.x.ai/v1 | `grok-4.7` | https://console.x.ai |
+| DeepSeek | https://api.deepseek.com | `deepseek-flash` | https://platform.deepseek.com/api_keys |
 
 - **模型被停用時**（使用者看到「找不到模型」）：
   1. 把預設模型改成新的。
-  2. 把舊模型名稱加進 `Llm.RETIRED`。設定裡存的是舊名稱的使用者，會自動改用新的預設模型。
+  2. 把舊模型名稱加進 `Llm.RETIRED`（每個服務一條規則，只比對那個服務的模型）。設定裡存的是舊名稱的使用者，會自動改用新的預設模型。
 - 例子：Groq 的 `groq/compound` 在 2026/9/21 停用，已改成 `openai/gpt-oss-120b`。
+- 2026-12-22 依各家公告整理過一次。接下來要留意：OpenAI `gpt-5.1` 2027/4/1 停用（還沒列入）。
+- Grok、DeepSeek 和 OpenAI 一樣走 Responses API（chat/completions 不能上網查）；搜尋工具名稱不同，見 `responsesTools`。
+- **Gemini 免費額度**：Gemini 3 以後的模型，免費方案不能用 Google 搜尋。`gemini()` 被拒絕時會依序改用
+  `gemini-2.5-flash-lite`＋搜尋、原本的模型不搜尋（記成 `Search.NO_QUOTA`）。2.5-flash-lite 停用時，這一段要跟著改。
 - 每個服務能不能上網查（`search`）、能不能看圖（`vision`）也寫在同一個地方。服務商改了要跟著改。
 - 用 API 回答時的 Claude 拒答處理在 `AiClient.kt`，搜尋 `REFUSED`。
 - **有沒有真的上網查**（1.0.2 起）：不再只看「有沒有開搜尋」，而是看服務回傳的工具執行紀錄，
@@ -89,7 +93,8 @@
 - App 每 3 天會自動更新一次 yt-dlp。在哪裡改：`YtdlpUpdate.kt`（`Core.kt` 呼叫它）。
   - 不用函式庫內建的 `updateYoutubeDL`（它什麼都不檢查），改成自己做（1.0.4 起），每一關都過了才換上：
     1. 從 `api.github.com/repos/yt-dlp/yt-dlp/releases?per_page=5` 讀最近幾版，跳過草稿和預覽版，只接受
-       `https://github.com/yt-dlp/yt-dlp/releases/download/` 開頭的網址。
+       `https://github.com/yt-dlp/yt-dlp/releases/download/` 開頭的網址。API 每個網路位址每小時只能問 60 次，
+       失敗時改讀 `github.com/yt-dlp/yt-dlp/releases.atom`（`parseFeed`），後面的檢查完全一樣。
     2. 下載 `SHA2-256SUMS` 和 `SHA2-256SUMS.sig`，用寫在 App 裡的 yt-dlp 官方公鑰驗證 GPG 簽章（`Pgp.kt`，
        用 Android 內建的 RSA，不另外加函式庫）。
     3. 下載 `yt-dlp`，SHA-256 要和簽過的 `SHA2-256SUMS` 一致。
@@ -190,6 +195,13 @@
 
 - 點結果裡的縮圖，用 `ImageActivity.kt` 在 App 裡全螢幕看（不交給別的 App）：兩指縮放、拖曳、點兩下放大／還原，
   不只一張時左右滑換張，點一下藏起上面的按鈕。
+- 用 API 回答時，很長的截圖會切成最多 6 段再送（`Images.kt` 的 `slices`），照片依 EXIF 轉正。
+
+## 8.3 讀網頁
+
+- 內文擷取在 `TextTools.kt` 的 `parsePage`；「擋機器人」頁面的判斷在 `isBotWall`。Cloudflare 會在正常網頁裡放
+  `challenge-platform/scripts/jsd` 偵測程式，那不是驗證頁，不要加進規則。
+- YouTube 轉貼的貼文，手機版網頁是空的，會改讀電腦版（`UA_PC`）。貼文一定要用編號比對（`YtPost.parse(html, id)`）。
 
 ## 9. 繁簡轉換
 

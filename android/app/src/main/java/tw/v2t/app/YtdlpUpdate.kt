@@ -24,6 +24,11 @@ import java.util.TimeZone
 object YtdlpUpdate {
     /** 最近幾版（不只最新版：最新版還太新時，改裝發布夠久的上一版） */
     const val API = "https://api.github.com/repos/yt-dlp/yt-dlp/releases?per_page=5"
+    /**
+     * 同一份版本清單的網頁版。API 每個網路位址每小時只能問 60 次，行動網路很多人共用一個位址，
+     * 常常一開始就被拒絕（HTTP 403），更新就一直失敗；這個沒有這種限制。
+     */
+    const val FEED = "https://github.com/yt-dlp/yt-dlp/releases.atom"
     /** 檔案只能從這裡下載（官方 release），不接受其他網址 */
     const val DL_PREFIX = "https://github.com/yt-dlp/yt-dlp/releases/download/"
     private const val BIN = "yt-dlp"
@@ -115,10 +120,21 @@ object YtdlpUpdate {
     /** 從最近幾版挑出要裝的：比 have 新、不是草稿或預覽版、網址正確、發布滿 [MIN_AGE_DAYS] 天的最新一版 */
     fun pick(json: String, now: Long, have: String?): Pick {
         val a = JSONArray(json)
-        val rels = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+        return pick((0 until a.length()).mapNotNull { a.optJSONObject(it) }
             .filter { !it.optBoolean("draft") && !it.optBoolean("prerelease") }
-            .mapNotNull { runCatching { parseRelease(it) }.getOrNull() }
-            .filter { it.published > 0 && newer(it.tag, have) }
+            .mapNotNull { runCatching { parseRelease(it) }.getOrNull() }, now, have)
+    }
+
+    /** 從 [FEED] 讀出各版本。檔案網址由版本號組成，一樣要通過簽章和雜湊才會裝 */
+    fun parseFeed(xml: String): List<Release> = Regex("(?s)<entry>.*?</entry>").findAll(xml).mapNotNull { m ->
+        val tag = Regex("href=\"https://github\\.com/yt-dlp/yt-dlp/releases/tag/([0-9.]+)\"").find(m.value)?.groupValues?.get(1)
+        val at = Regex("<updated>([^<]+)</updated>").find(m.value)?.groupValues?.get(1).orEmpty()
+        if (version(tag) == null) null
+        else Release(tag!!, "yt-dlp $tag", "$DL_PREFIX$tag/$BIN", "$DL_PREFIX$tag/$SUMS", "$DL_PREFIX$tag/$SIG", time(at))
+    }.toList()
+
+    fun pick(list: List<Release>, now: Long, have: String?): Pick {
+        val rels = list.filter { it.published > 0 && newer(it.tag, have) }
             .sortedWith { x, y -> if (newer(x.tag, y.tag)) -1 else if (newer(y.tag, x.tag)) 1 else 0 }
         val ok = rels.firstOrNull { now - it.published >= MIN_AGE_DAYS * 24 * 3600_000L }
         val newest = rels.firstOrNull()
@@ -144,7 +160,9 @@ object YtdlpUpdate {
         val cfg = Core.prefs(app)
         val have = listOfNotNull(prefs.getString("dlpVersion", null), cfg.getString(MAX_SEEN, null))
             .fold(null as String?) { m, v -> if (newer(v, m)) v else m }
-        val p = pick(String(get(API, 2_000_000), Charsets.UTF_8), System.currentTimeMillis(), have)
+        val now = System.currentTimeMillis()
+        val p = try { pick(String(get(API, 2_000_000), Charsets.UTF_8), now, have) }
+            catch (_: Exception) { pick(parseFeed(String(get(FEED, 4_000_000), Charsets.UTF_8)), now, have) }
         val rel = p.release ?: return Result(if (p.waiting != null) Outcome.WAITING else Outcome.UP_TO_DATE, p.waiting)
 
         val want = verifiedHash(get(rel.sums, 64_000), get(rel.sig, 16_000))

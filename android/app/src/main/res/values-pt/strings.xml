@@ -54,9 +54,6 @@
     <string name="ai_not_installed">"%1$s (não instalado)"</string>
     <string name="wait_busy">"Aguarde a tarefa atual terminar"</string>
     <string name="copied">"Copiado"</string>
-    <string name="card_title">"📋 Siga estas instruções (adicionadas pelo app)"</string>
-    <string name="card_more">"(O texto completo foi copiado para a área de transferência.)"</string>
-    <string name="toast_card">"Cartão de instruções anexado: é só tocar em enviar no app de IA"</string>
     <string name="toast_paste_if_empty">"Se a caixa de mensagem estiver vazia, toque e segure para colar (já copiado)"</string>
     <string name="toast_no_share">"%1$s não aceita compartilhamento. Abri o app e copiei o texto: é só colar."</string>
     <string name="not_installed_title">"%1$s não está instalado"</string>
@@ -103,9 +100,12 @@
     <string name="ans_search_skipped">"desta vez não pesquisou na web"</string>
     <string name="ans_search_off">"pesquisa na web desligada"</string>
     <string name="ans_search_unsupported">"este serviço não pesquisa na web"</string>
+    <string name="ans_search_noquota">"a cota gratuita não inclui pesquisa na web"</string>
     <string name="ans_search_unknown">"não deu para confirmar se pesquisou na web"</string>
     <string name="ans_no_sources">"⚠️ Nenhuma fonte da web apoia esta resposta, então ela pode estar desatualizada ou errada. Confira você mesmo antes de confiar nela ou compartilhá-la."</string>
     <string name="ans_stale">"⚠️ O conteúdo mudou depois desta resposta (imagens adicionadas ou removidas) e ela não reflete isso. Pergunte de novo à IA."</string>
+    <string name="ans_cut">"⚠️ Esta resposta foi cortada antes do fim e pode faltar uma parte. Pergunte de novo ou troque de modelo."</string>
+    <string name="ans_noquota_tip">"A cota gratuita do Gemini normalmente não inclui pesquisa na web, então esta resposta se baseia só no que a IA já sabe. Para checar notícias recentes, passe a responder no app de IA (grátis) ou configure o faturamento no Google AI Studio."</string>
     <string name="answer_empty">"(A IA não retornou texto)"</string>
     <string name="sources">"📚 Fontes"</string>
     <string name="src_factcheck">"🔎 Checagem"</string>
@@ -130,6 +130,7 @@
     <string name="api_bad_key">"A chave de API do %1$s está errada, expirou ou não tem permissão. Verifique em Configurações."</string>
     <string name="api_no_model">"O modelo \"%1$s\" não foi encontrado. Escolha outro em Configurações (\"Escolher da lista\" ajuda)."</string>
     <string name="api_quota">"Sem créditos, pagamento necessário ou solicitações demais. Tente mais tarde ou verifique sua conta no site do provedor."</string>
+    <string name="api_no_answer">"A IA não devolveu resposta (pode ter gastado o limite enquanto pensava). Pergunte de novo ou troque de modelo."</string>
     <string name="api_busy">"O serviço de IA está ocupado ou com problemas. Tente mais tarde."</string>
     <string name="api_error">"O serviço de IA retornou um erro (%1$d)."</string>
     <string name="reading_page">"Lendo a página…"</string>
@@ -185,6 +186,8 @@
     <string name="model_sv_short">"SenseVoice"</string>
     <string name="model_omni_short">"modelo multilíngue"</string>
     <string name="err_login">"Este conteúdo exige login (privado, só membros ou amigos), então o app não consegue lê-lo.\nTente uma captura: tire um print da tela e compartilhe aqui."</string>
+    <string name="err_bot">"O site bloqueou esta leitura por enquanto porque confundiu sua rede com um robô. O vídeo não tem problema.\nTente mais tarde, troque de rede (por exemplo, de Wi-Fi para dados móveis) ou atualize o mecanismo de download nas configurações avançadas."</string>
+    <string name="err_live">"Este vídeo está ao vivo ou ainda não começou, então não há conteúdo completo para transcrever. Tente depois que terminar ou compartilhe aqui capturas das partes importantes."</string>
     <string name="err_network">"Sem conexão. Verifique sua internet e tente de novo."</string>
     <string name="err_generic">"Algo deu errado. Tente de novo."</string>
     <string name="err_no_subs">"Este vídeo não tem legendas, então precisa de transcrição. Em Configurações:\n• configure a transcrição na nuvem (o Groq tem cota gratuita), ou\n• baixe um modelo para o celular"</string>
@@ -214,8 +217,6 @@
     <string name="pref_lang">"🌐 Idioma da resposta da IA"</string>
     <string name="lang_auto">"Igual ao app (%1$s)"</string>
     <string name="lang_same">"Igual ao conteúdo"</string>
-    <string name="pref_card">"📋 Cartão de instruções com imagens"</string>
-    <string name="pref_card_sum">"Desligado por padrão: em vez disso, você é lembrado de colar o texto completo no app de IA. Se ligar, a pergunta também vai como imagem (ocupa vagas de imagem e conteúdo longo é cortado)."</string>
     <string name="pref_engine">"🎙 Transcrição"</string>
     <string name="engine_auto">"Automático (recomendado): nuvem se configurada; senão, no celular"</string>
     <string name="engine_cloud">"Só na nuvem"</string>
@@ -301,6 +302,7 @@
     <string name="api_note_title">"ℹ️ Sobre"</string>
     <string name="api_note">"Sua chave fica neste celular. O conteúdo verificado (incluindo imagens) é enviado diretamente ao serviço escolhido, que cobra o uso na sua conta."</string>
     <string name="api_note_claude">"Claude: se o modelo escolhido recusar uma solicitação, ela é repetida automaticamente em outro modelo Claude (fallback no servidor)."</string>
+    <string name="api_note_gemini">"Gemini: a cota gratuita normalmente não inclui pesquisa na web. Nesse caso, o app tenta primeiro um modelo menor que consegue pesquisar; se não der, responde sem pesquisar e avisa você."</string>
     <string name="asr_note">"Transforma fala em texto quando o vídeo não tem legendas. O Groq tem cota gratuita (whisper-large-v3, ~100 idiomas). OpenAI e qualquer servidor /audio/transcriptions compatível com OpenAI também funcionam. Sua chave fica neste celular."</string>
     <string name="optional">"opcional"</string>
     <string name="default_">"padrão"</string>
@@ -365,8 +367,8 @@
     <string name="open_page">"Abrir a página"</string>
     <string name="guide_title">"Obter uma chave de API do %1$s"</string>
     <string name="guide_groq">"O Groq tem uma cota gratuita e não precisa de cartão de crédito. Cerca de 3 minutos:\n\n1. Toque em “Abrir a página” abaixo (console.groq.com/keys).\n2. Entrar com o Google é o mais rápido (e-mail também funciona; antes, clique no link do e-mail de verificação).\n3. Você vai cair na página “API Keys”; se não, toque em “API Keys” no topo.\n4. Toque em “Create API Key”, digite qualquer nome (ex.: phone) e toque em “Submit”.\n5. Aparece um texto longo começando com gsk_. Toque no ícone de copiar ao lado. ⚠️ Ele só aparece desta vez; se fechar sem copiar, é só excluir e criar outro.\n6. Volte a este app, toque em “Chave de API”, cole e toque em “Salvar”.\n\nDica: a mesma chave do Groq serve para a transcrição na nuvem e para as respostas da IA."</string>
-    <string name="guide_gemini">"O Gemini tem uma cota gratuita e não precisa de cartão de crédito. Cerca de 3 minutos:\n\n1. Toque em “Abrir a página” abaixo (aistudio.google.com/apikey).\n2. Entre com sua conta do Google. Na primeira vez, será preciso aceitar os termos.\n3. Contas novas podem já ter uma chave — se aparecer uma, pule para o passo 5. Senão, toque em “Criar chave de API” (Create API key).\n4. Se pedir para escolher um projeto, escolha o padrão ou crie um novo (qualquer nome) e crie a chave.\n5. Toque na chave da lista e copie o texto longo que começa com AIza (dá para voltar e copiar de novo depois).\n6. Volte a este app, toque em “Chave de API”, cole, toque em “Salvar” e depois em “Testar conexão”.\n\nObs.: no nível gratuito (sem faturamento), o Google pode usar o que você envia para melhorar os produtos dele, então não envie informações privadas."</string>
-    <string name="guide_generic">"1. Toque em “Abrir a página” abaixo e cadastre-se ou entre no %1$s.\n2. Procure a página “API Keys” (geralmente no menu à esquerda ou nas configurações da conta).\n3. Toque em “Create new key” (ou “Create API key”) e digite qualquer nome.\n4. Copie o texto longo que aparece. ⚠️ Normalmente ele só aparece uma vez, então copie antes de fechar; se perder, exclua e crie outro.\n5. A maioria desses serviços só funciona depois de adicionar um cartão e algum crédito na página “Billing”. A recarga mínima basta; você paga o que usar.\n6. Volte a este app, toque em “Chave de API”, cole e toque em “Salvar”.\n\nQuer de graça? Escolha o Gemini para as respostas da IA e o Groq para a transcrição."</string>
+    <string name="guide_gemini">"O Gemini tem uma cota gratuita e não precisa de cartão de crédito. Cerca de 3 minutos:\n\n1. Toque em “Abrir a página” abaixo (aistudio.google.com/apikey).\n2. Entre com sua conta do Google. Na primeira vez, será preciso aceitar os termos.\n3. Contas novas podem já ter uma chave — se aparecer uma, pule para o passo 5. Senão, toque em “Criar chave de API” (Create API key).\n4. Se pedir para escolher um projeto, escolha o padrão ou crie um novo (qualquer nome) e crie a chave.\n5. Toque na chave da lista e copie o texto longo que começa com AIza (dá para voltar e copiar de novo depois).\n6. Volte a este app, toque em “Chave de API”, cole, toque em “Salvar” e depois em “Testar conexão”.\n\nObs.: no nível gratuito (sem faturamento), o Google pode usar o que você envia para melhorar os produtos dele, então não envie informações privadas. A cota gratuita do Gemini normalmente não pesquisa na web; para notícias recentes, a opção grátis é responder no app de IA."</string>
+    <string name="guide_generic">"1. Toque em “Abrir a página” abaixo e cadastre-se ou entre no %1$s.\n2. Procure a página “API Keys” (geralmente no menu à esquerda ou nas configurações da conta).\n3. Toque em “Create new key” (ou “Create API key”) e digite qualquer nome.\n4. Copie o texto longo que aparece. ⚠️ Normalmente ele só aparece uma vez, então copie antes de fechar; se perder, exclua e crie outro.\n5. A maioria desses serviços só funciona depois de adicionar um cartão e algum crédito na página “Billing”. A recarga mínima basta; você paga o que usar.\n6. Volte a este app, toque em “Chave de API”, cole e toque em “Salvar”.\n\nQuer de graça? Escolha o Gemini para as respostas da IA e o Groq para a transcrição. A cota gratuita do Gemini normalmente não pesquisa na web; para notícias recentes, a opção grátis é responder no app de IA."</string>
     <string name="opts_chip">"Opções"</string>
     <string name="opts_title">"Opções"</string>
     <string name="opt_budget_sum">"A IA não pesquisa na web: gasta menos, mas pode errar notícias ou números recentes"</string>
@@ -386,7 +388,7 @@
     <string name="name_hint">"Nome"</string>
     <string name="redo">"Processar de novo"</string>
     <string name="img_delete">"Remover esta imagem"</string>
-    <string name="api_too_long">"O conteúdo é longo demais para %1$s de uma vez (planos gratuitos têm limites menores). Tente o Gemini (gratuito e aceita conteúdo bem longo) ou passe a responder no app de IA."</string>
+    <string name="api_too_long">"O conteúdo é longo demais para %1$s de uma vez (planos gratuitos têm limites menores). Tente o Gemini (aceita conteúdo bem longo) ou passe a responder no app de IA."</string>
     <string name="opt_frames">"🖼️ Verificar também as imagens do vídeo"</string>
     <string name="opt_frames_sum">"Escolhe quadros que parecem gráficos, números ou cartelas e os envia à IA. Também baixa o vídeo e usa mais dados: recomenda-se Wi-Fi"</string>
     <string name="frames_downloading">"Baixando imagens do vídeo…"</string>

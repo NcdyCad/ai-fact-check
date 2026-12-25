@@ -54,9 +54,6 @@
     <string name="ai_not_installed">"%1$s (belum terpasang)"</string>
     <string name="wait_busy">"Tunggu sampai tugas saat ini selesai"</string>
     <string name="copied">"Disalin"</string>
-    <string name="card_title">"📋 Ikuti instruksi berikut (ditambahkan oleh aplikasi)"</string>
-    <string name="card_more">"(Teks lengkap sudah disalin ke papan klip.)"</string>
-    <string name="toast_card">"Kartu instruksi terlampir: tinggal ketuk kirim di aplikasi AI"</string>
     <string name="toast_paste_if_empty">"Kalau kotak pesan kosong, tekan lama lalu tempel (sudah disalin)"</string>
     <string name="toast_no_share">"%1$s tidak menerima bagikan. Aplikasinya sudah dibuka dan teks disalin: tinggal tempel."</string>
     <string name="not_installed_title">"%1$s belum terpasang"</string>
@@ -103,9 +100,12 @@
     <string name="ans_search_skipped">"kali ini tidak mencari di web"</string>
     <string name="ans_search_off">"pencarian web mati"</string>
     <string name="ans_search_unsupported">"layanan ini tidak bisa mencari di web"</string>
+    <string name="ans_search_noquota">"kuota gratis tidak termasuk pencarian web"</string>
     <string name="ans_search_unknown">"tidak bisa memastikan pencarian web"</string>
     <string name="ans_no_sources">"⚠️ Tidak ada sumber web yang mendukung jawaban ini, jadi bisa saja usang atau salah. Periksa sendiri sebelum mengandalkan atau membagikannya."</string>
     <string name="ans_stale">"⚠️ Konten berubah setelah jawaban ini (gambar ditambah atau dihapus), jadi jawabannya belum mencakup perubahan itu. Tanyakan lagi ke AI."</string>
+    <string name="ans_cut">"⚠️ Jawaban ini terpotong sebelum selesai, jadi mungkin ada bagian yang hilang. Tanyakan lagi, atau ganti model."</string>
+    <string name="ans_noquota_tip">"Kuota gratis Gemini biasanya tidak termasuk pencarian web, jadi jawaban ini hanya berdasarkan apa yang sudah diketahui AI. Untuk memeriksa berita terbaru, ganti ke jawaban di aplikasi AI (gratis), atau atur penagihan di Google AI Studio."</string>
     <string name="answer_empty">"(AI tidak mengirim teks)"</string>
     <string name="sources">"📚 Sumber"</string>
     <string name="src_factcheck">"🔎 Cek fakta"</string>
@@ -130,6 +130,7 @@
     <string name="api_bad_key">"Kunci API %1$s salah, kedaluwarsa, atau tidak punya izin. Periksa di Setelan."</string>
     <string name="api_no_model">"Model \"%1$s\" tidak ditemukan. Pilih model lain di Setelan (\"Pilih dari daftar\" membantu)."</string>
     <string name="api_quota">"Saldo habis, perlu pembayaran, atau terlalu banyak permintaan. Coba lagi nanti, atau periksa akunmu di situs penyedia."</string>
+    <string name="api_no_answer">"AI tidak memberikan jawaban (mungkin batasnya habis saat berpikir). Tanyakan lagi, atau ganti model."</string>
     <string name="api_busy">"Layanan AI sedang sibuk atau bermasalah. Coba lagi nanti."</string>
     <string name="api_error">"Layanan AI mengembalikan galat (%1$d)."</string>
     <string name="reading_page">"Membaca halaman…"</string>
@@ -185,6 +186,8 @@
     <string name="model_sv_short">"SenseVoice"</string>
     <string name="model_omni_short">"model multibahasa"</string>
     <string name="err_login">"Konten ini perlu masuk akun untuk dilihat (pribadi, khusus anggota atau teman), jadi aplikasi tidak bisa membacanya.\nCoba tangkapan layar: ambil layar lalu bagikan ke sini."</string>
+    <string name="err_bot">"Situs memblokir pembacaan ini untuk sementara karena jaringan Anda dikira bot. Videonya tidak bermasalah.\nCoba lagi nanti, ganti jaringan (misalnya dari Wi-Fi ke data seluler), atau perbarui mesin unduhan di setelan lanjutan."</string>
+    <string name="err_live">"Video ini sedang siaran langsung atau belum dimulai, jadi belum ada konten lengkap untuk ditranskripsi. Coba lagi setelah selesai, atau bagikan tangkapan layar bagian pentingnya ke sini."</string>
     <string name="err_network">"Tidak ada koneksi. Periksa internetmu lalu coba lagi."</string>
     <string name="err_generic">"Terjadi masalah. Silakan coba lagi."</string>
     <string name="err_no_subs">"Video ini tidak punya subtitle, jadi perlu ditranskripsi. Di Setelan, pilih salah satu:\n• atur transkripsi cloud (Groq punya kuota gratis), atau\n• unduh model untuk ponsel"</string>
@@ -214,8 +217,6 @@
     <string name="pref_lang">"🌐 Bahasa jawaban AI"</string>
     <string name="lang_auto">"Sama dengan aplikasi (%1$s)"</string>
     <string name="lang_same">"Sama dengan konten"</string>
-    <string name="pref_card">"📋 Kartu instruksi bersama gambar"</string>
-    <string name="pref_card_sum">"Mati secara bawaan: sebagai gantinya Anda diingatkan untuk menempel teks lengkap di aplikasi AI. Jika dinyalakan, pertanyaan juga dikirim sebagai gambar (memakai jatah gambar dan isi yang panjang terpotong)."</string>
     <string name="pref_engine">"🎙 Transkripsi"</string>
     <string name="engine_auto">"Otomatis (disarankan): cloud jika sudah diatur, jika tidak di ponsel"</string>
     <string name="engine_cloud">"Cloud saja"</string>
@@ -301,6 +302,7 @@
     <string name="api_note_title">"ℹ️ Info"</string>
     <string name="api_note">"Kuncimu tetap di ponsel ini. Konten yang dicek (termasuk gambar) dikirim langsung ke layanan yang kamu pilih, dan biayanya ditagihkan ke akunmu di sana."</string>
     <string name="api_note_claude">"Claude: jika model yang dipilih menolak permintaan, permintaan otomatis dicoba ulang dengan model Claude lain (cadangan di sisi server)."</string>
+    <string name="api_note_gemini">"Gemini: kuota gratis biasanya tidak termasuk pencarian web. Jika begitu, aplikasi mencoba dulu model lebih kecil yang bisa mencari; jika tetap gagal, aplikasi menjawab tanpa pencarian dan memberi tahu Anda."</string>
     <string name="asr_note">"Mengubah suara jadi teks saat video tidak punya subtitle. Groq punya kuota gratis (whisper-large-v3, ~100 bahasa). OpenAI dan server /audio/transcriptions yang kompatibel OpenAI juga bisa. Kuncimu tetap di ponsel ini."</string>
     <string name="optional">"opsional"</string>
     <string name="default_">"default"</string>
@@ -365,8 +367,8 @@
     <string name="open_page">"Buka halaman"</string>
     <string name="guide_title">"Mendapatkan kunci API %1$s"</string>
     <string name="guide_groq">"Groq punya kuota gratis dan tidak perlu kartu kredit. Sekitar 3 menit:\n\n1. Ketuk “Buka halaman” di bawah (console.groq.com/keys).\n2. Masuk dengan Google paling cepat (email juga bisa; klik dulu tautan di email verifikasi).\n3. Anda akan sampai di halaman “API Keys”; jika tidak, ketuk “API Keys” di atas.\n4. Ketuk “Create API Key”, isi nama apa saja (mis. phone), lalu ketuk “Submit”.\n5. Muncul teks panjang yang diawali gsk_. Ketuk ikon salin di sebelahnya. ⚠️ Teks ini hanya ditampilkan sekali; jika tertutup sebelum disalin, hapus saja lalu buat yang baru.\n6. Kembali ke aplikasi ini, ketuk “Kunci API”, tempel, lalu ketuk “Simpan”.\n\nTips: kunci Groq yang sama bisa dipakai untuk transkripsi cloud dan jawaban AI."</string>
-    <string name="guide_gemini">"Gemini punya kuota gratis dan tidak perlu kartu kredit. Sekitar 3 menit:\n\n1. Ketuk “Buka halaman” di bawah (aistudio.google.com/apikey).\n2. Masuk dengan akun Google Anda. Pertama kali, Anda akan diminta menyetujui persyaratan.\n3. Akun baru mungkin sudah punya kunci — jika terlihat, langsung ke langkah 5. Jika tidak, ketuk “Buat kunci API” (Create API key).\n4. Jika diminta memilih proyek, pilih yang bawaan atau buat proyek baru (nama apa saja), lalu buat kuncinya.\n5. Ketuk kunci di daftar dan salin teks panjang yang diawali AIza (bisa kembali dan menyalinnya lagi nanti).\n6. Kembali ke aplikasi ini, ketuk “Kunci API”, tempel, ketuk “Simpan”, lalu ketuk “Tes koneksi”.\n\nCatatan: pada tingkat gratis (tanpa penagihan), Google dapat memakai apa yang Anda kirim untuk meningkatkan produknya, jadi jangan kirim informasi pribadi."</string>
-    <string name="guide_generic">"1. Ketuk “Buka halaman” di bawah lalu daftar atau masuk ke %1$s.\n2. Cari halaman “API Keys” (biasanya di menu kiri atau pengaturan akun).\n3. Ketuk “Create new key” (atau “Create API key”) dan isi nama apa saja.\n4. Salin teks panjang yang muncul. ⚠️ Biasanya hanya ditampilkan sekali, jadi salin sebelum menutup; jika terlewat, hapus lalu buat yang baru.\n5. Sebagian besar layanan ini baru bisa dipakai setelah Anda menambahkan kartu dan sedikit saldo di halaman “Billing”. Isi ulang minimum sudah cukup; Anda membayar sesuai pemakaian.\n6. Kembali ke aplikasi ini, ketuk “Kunci API”, tempel, lalu ketuk “Simpan”.\n\nMau gratis? Pilih Gemini untuk jawaban AI dan Groq untuk transkripsi."</string>
+    <string name="guide_gemini">"Gemini punya kuota gratis dan tidak perlu kartu kredit. Sekitar 3 menit:\n\n1. Ketuk “Buka halaman” di bawah (aistudio.google.com/apikey).\n2. Masuk dengan akun Google Anda. Pertama kali, Anda akan diminta menyetujui persyaratan.\n3. Akun baru mungkin sudah punya kunci — jika terlihat, langsung ke langkah 5. Jika tidak, ketuk “Buat kunci API” (Create API key).\n4. Jika diminta memilih proyek, pilih yang bawaan atau buat proyek baru (nama apa saja), lalu buat kuncinya.\n5. Ketuk kunci di daftar dan salin teks panjang yang diawali AIza (bisa kembali dan menyalinnya lagi nanti).\n6. Kembali ke aplikasi ini, ketuk “Kunci API”, tempel, ketuk “Simpan”, lalu ketuk “Tes koneksi”.\n\nCatatan: pada tingkat gratis (tanpa penagihan), Google dapat memakai apa yang Anda kirim untuk meningkatkan produknya, jadi jangan kirim informasi pribadi. Kuota gratis Gemini biasanya tidak bisa mencari di web; untuk berita terbaru, pilihan gratisnya adalah menjawab di aplikasi AI."</string>
+    <string name="guide_generic">"1. Ketuk “Buka halaman” di bawah lalu daftar atau masuk ke %1$s.\n2. Cari halaman “API Keys” (biasanya di menu kiri atau pengaturan akun).\n3. Ketuk “Create new key” (atau “Create API key”) dan isi nama apa saja.\n4. Salin teks panjang yang muncul. ⚠️ Biasanya hanya ditampilkan sekali, jadi salin sebelum menutup; jika terlewat, hapus lalu buat yang baru.\n5. Sebagian besar layanan ini baru bisa dipakai setelah Anda menambahkan kartu dan sedikit saldo di halaman “Billing”. Isi ulang minimum sudah cukup; Anda membayar sesuai pemakaian.\n6. Kembali ke aplikasi ini, ketuk “Kunci API”, tempel, lalu ketuk “Simpan”.\n\nMau gratis? Pilih Gemini untuk jawaban AI dan Groq untuk transkripsi. Kuota gratis Gemini biasanya tidak bisa mencari di web; untuk berita terbaru, pilihan gratisnya adalah menjawab di aplikasi AI."</string>
     <string name="opts_chip">"Opsi"</string>
     <string name="opts_title">"Opsi"</string>
     <string name="opt_budget_sum">"AI tidak mencari di web: lebih hemat, tapi bisa keliru soal berita atau angka terbaru"</string>
@@ -386,7 +388,7 @@
     <string name="name_hint">"Nama"</string>
     <string name="redo">"Proses ulang"</string>
     <string name="img_delete">"Hapus gambar ini"</string>
-    <string name="api_too_long">"Kontennya terlalu panjang untuk %1$s sekaligus (paket gratis batasnya lebih kecil). Coba Gemini (gratis dan bisa menangani konten sangat panjang), atau ganti agar dijawab di aplikasi AI."</string>
+    <string name="api_too_long">"Kontennya terlalu panjang untuk %1$s sekaligus (paket gratis batasnya lebih kecil). Coba Gemini (bisa menangani konten sangat panjang), atau ganti agar dijawab di aplikasi AI."</string>
     <string name="opt_frames">"🖼️ Periksa juga gambar video"</string>
     <string name="opt_frames_sum">"Memilih bingkai yang tampak seperti grafik, angka, atau kartu teks dan memberikannya ke AI. Juga mengunduh video sehingga memakai lebih banyak data: disarankan Wi-Fi"</string>
     <string name="frames_downloading">"Mengunduh gambar video…"</string>

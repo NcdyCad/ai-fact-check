@@ -54,9 +54,6 @@
     <string name="ai_not_installed">"%1$s (non installée)"</string>
     <string name="wait_busy">"Attendez la fin de la tâche en cours"</string>
     <string name="copied">"Copié"</string>
-    <string name="card_title">"📋 Merci de suivre ces consignes (ajoutées par l\'appli)"</string>
-    <string name="card_more">"(Le texte complet a été copié dans le presse-papiers.)"</string>
-    <string name="toast_card">"Carte de consignes jointe : il suffit d\'envoyer dans l\'appli d\'IA"</string>
     <string name="toast_paste_if_empty">"Si la zone de message est vide, appuyez longuement et collez (déjà copié)"</string>
     <string name="toast_no_share">"%1$s n\'accepte pas le partage. Je l\'ai ouverte et j\'ai copié le texte : il suffit de coller."</string>
     <string name="not_installed_title">"%1$s n\'est pas installée"</string>
@@ -103,9 +100,12 @@
     <string name="ans_search_skipped">"pas de recherche web cette fois"</string>
     <string name="ans_search_off">"recherche web désactivée"</string>
     <string name="ans_search_unsupported">"ce service ne peut pas chercher sur le web"</string>
+    <string name="ans_search_noquota">"le quota gratuit n\'inclut pas la recherche web"</string>
     <string name="ans_search_unknown">"impossible de confirmer une recherche web"</string>
     <string name="ans_no_sources">"⚠️ Aucune source web n\'appuie cette réponse : elle peut être dépassée ou fausse. Vérifiez par vous-même avant de vous y fier ou de la partager."</string>
     <string name="ans_stale">"⚠️ Le contenu a changé après cette réponse (images ajoutées ou retirées) et elle n\'en tient pas compte. Reposez la question à l\'IA."</string>
+    <string name="ans_cut">"⚠️ Cette réponse a été coupée avant la fin ; il peut en manquer une partie. Reposez la question ou changez de modèle."</string>
+    <string name="ans_noquota_tip">"Le quota gratuit de Gemini n\'inclut généralement pas la recherche web : cette réponse repose donc uniquement sur ce que l\'IA sait déjà. Pour vérifier des informations récentes, passez à la réponse dans l\'app d\'IA (gratuit) ou configurez la facturation dans Google AI Studio."</string>
     <string name="answer_empty">"(L\'IA n\'a renvoyé aucun texte)"</string>
     <string name="sources">"📚 Sources"</string>
     <string name="src_factcheck">"🔎 Vérification"</string>
@@ -130,6 +130,7 @@
     <string name="api_bad_key">"La clé d\'API %1$s est incorrecte, expirée ou sans autorisation. Vérifiez-la dans les Paramètres."</string>
     <string name="api_no_model">"Le modèle « %1$s » est introuvable. Choisissez-en un autre dans les Paramètres (« Choisir dans la liste » aide)."</string>
     <string name="api_quota">"Crédit épuisé, paiement requis ou trop de requêtes. Réessayez plus tard ou vérifiez votre compte sur le site du fournisseur."</string>
+    <string name="api_no_answer">"L\'IA n\'a renvoyé aucune réponse (elle a peut-être épuisé sa limite en réfléchissant). Reposez la question ou changez de modèle."</string>
     <string name="api_busy">"Le service d\'IA est surchargé ou rencontre un problème. Réessayez plus tard."</string>
     <string name="api_error">"Le service d\'IA a renvoyé une erreur (%1$d)."</string>
     <string name="reading_page">"Lecture de la page…"</string>
@@ -185,6 +186,8 @@
     <string name="model_sv_short">"SenseVoice"</string>
     <string name="model_omni_short">"modèle multilingue"</string>
     <string name="err_login">"Ce contenu nécessite une connexion (privé, réservé aux membres ou aux amis) ; l\'appli ne peut pas le lire.\nEssayez une capture : prenez l\'écran en photo et partagez-le ici."</string>
+    <string name="err_bot">"Le site bloque temporairement cette lecture, car il a pris votre réseau pour un robot. La vidéo n\'est pas en cause.\nRéessayez plus tard, changez de réseau (par exemple du Wi-Fi aux données mobiles) ou mettez à jour le moteur de téléchargement dans les réglages avancés."</string>
+    <string name="err_live">"Cette vidéo est en direct ou n\'a pas encore commencé : il n\'y a pas de contenu complet à transcrire. Réessayez quand elle sera terminée ou partagez ici des captures des passages importants."</string>
     <string name="err_network">"Pas de connexion. Vérifiez votre accès Internet et réessayez."</string>
     <string name="err_generic">"Une erreur s\'est produite. Veuillez réessayer."</string>
     <string name="err_no_subs">"Cette vidéo n\'a pas de sous-titres et doit être transcrite. Dans les Paramètres :\n• configurez la transcription en ligne (Groq offre un quota gratuit), ou\n• téléchargez un modèle pour le téléphone"</string>
@@ -214,8 +217,6 @@
     <string name="pref_lang">"🌐 Langue de réponse de l\'IA"</string>
     <string name="lang_auto">"Comme l\'appli (%1$s)"</string>
     <string name="lang_same">"Comme le contenu"</string>
-    <string name="pref_card">"📋 Carte de consignes avec les images"</string>
-    <string name="pref_card_sum">"Désactivé par défaut : un rappel vous invite plutôt à coller le texte complet dans l\'app d\'IA. Activé, la question est aussi envoyée en image (cela prend des places d\'image et un contenu long est coupé)."</string>
     <string name="pref_engine">"🎙 Transcription"</string>
     <string name="engine_auto">"Automatique (recommandé) : en ligne si configurée, sinon sur le téléphone"</string>
     <string name="engine_cloud">"En ligne uniquement"</string>
@@ -301,6 +302,7 @@
     <string name="api_note_title">"ℹ️ À propos"</string>
     <string name="api_note">"Votre clé reste sur ce téléphone. Le contenu vérifié (images comprises) est envoyé directement au service choisi, qui facture l\'utilisation sur votre compte."</string>
     <string name="api_note_claude">"Claude : si le modèle choisi refuse une requête, elle est automatiquement relancée sur un autre modèle Claude (repli côté serveur)."</string>
+    <string name="api_note_gemini">"Gemini : le quota gratuit n\'inclut généralement pas la recherche web. Dans ce cas, l\'appli essaie d\'abord un modèle plus petit capable de chercher ; sinon, elle répond sans recherche et vous le signale."</string>
     <string name="asr_note">"Transforme la parole en texte quand une vidéo n\'a pas de sous-titres. Groq offre un quota gratuit (whisper-large-v3, ~100 langues). OpenAI et tout serveur /audio/transcriptions compatible OpenAI fonctionnent aussi. Votre clé reste sur ce téléphone."</string>
     <string name="optional">"facultatif"</string>
     <string name="default_">"par défaut"</string>
@@ -365,8 +367,8 @@
     <string name="open_page">"Ouvrir la page"</string>
     <string name="guide_title">"Obtenir une clé API %1$s"</string>
     <string name="guide_groq">"Groq propose un quota gratuit, sans carte bancaire. Environ 3 minutes :\n\n1. Touchez « Ouvrir la page » ci-dessous (console.groq.com/keys).\n2. Le plus rapide est de vous connecter avec Google (l\'e-mail fonctionne aussi ; cliquez d\'abord sur le lien de l\'e-mail de vérification).\n3. Vous arrivez sur la page « API Keys » ; sinon, touchez « API Keys » en haut.\n4. Touchez « Create API Key », saisissez un nom quelconque (ex. phone), puis touchez « Submit ».\n5. Un long texte commençant par gsk_ apparaît. Touchez l\'icône de copie à côté. ⚠️ Il n\'est affiché qu\'une seule fois ; si vous fermez sans copier, supprimez-le et créez-en un autre.\n6. Revenez dans cette app, touchez « Clé d\'API », collez puis touchez « Enregistrer ».\n\nAstuce : la même clé Groq sert à la transcription en ligne et aux réponses de l\'IA."</string>
-    <string name="guide_gemini">"Gemini propose un quota gratuit, sans carte bancaire. Environ 3 minutes :\n\n1. Touchez « Ouvrir la page » ci-dessous (aistudio.google.com/apikey).\n2. Connectez-vous avec votre compte Google. La première fois, il faut accepter les conditions.\n3. Les nouveaux comptes ont parfois déjà une clé : si vous en voyez une, passez à l\'étape 5. Sinon, touchez « Créer une clé API » (Create API key).\n4. Si on vous demande de choisir un projet, prenez celui par défaut ou créez-en un (nom quelconque), puis créez la clé.\n5. Touchez la clé dans la liste et copiez le long texte commençant par AIza (vous pourrez revenir la copier plus tard).\n6. Revenez dans cette app, touchez « Clé d\'API », collez, touchez « Enregistrer » puis « Tester la connexion ».\n\nRemarque : avec l\'offre gratuite (sans facturation), Google peut utiliser ce que vous envoyez pour améliorer ses produits ; n\'envoyez donc pas d\'informations privées."</string>
-    <string name="guide_generic">"1. Touchez « Ouvrir la page » ci-dessous et inscrivez-vous ou connectez-vous à %1$s.\n2. Cherchez la page « API Keys » (en général dans le menu de gauche ou les paramètres du compte).\n3. Touchez « Create new key » (ou « Create API key ») et saisissez un nom quelconque.\n4. Copiez le long texte qui apparaît. ⚠️ Il n\'est généralement affiché qu\'une fois : copiez-le avant de fermer ; sinon, supprimez-le et créez-en un autre.\n5. La plupart de ces services ne fonctionnent qu\'après l\'ajout d\'une carte et d\'un peu de crédit sur la page « Billing ». Le rechargement minimum suffit ; vous payez ce que vous utilisez.\n6. Revenez dans cette app, touchez « Clé d\'API », collez puis touchez « Enregistrer ».\n\nVous voulez du gratuit ? Choisissez Gemini pour les réponses de l\'IA et Groq pour la transcription."</string>
+    <string name="guide_gemini">"Gemini propose un quota gratuit, sans carte bancaire. Environ 3 minutes :\n\n1. Touchez « Ouvrir la page » ci-dessous (aistudio.google.com/apikey).\n2. Connectez-vous avec votre compte Google. La première fois, il faut accepter les conditions.\n3. Les nouveaux comptes ont parfois déjà une clé : si vous en voyez une, passez à l\'étape 5. Sinon, touchez « Créer une clé API » (Create API key).\n4. Si on vous demande de choisir un projet, prenez celui par défaut ou créez-en un (nom quelconque), puis créez la clé.\n5. Touchez la clé dans la liste et copiez le long texte commençant par AIza (vous pourrez revenir la copier plus tard).\n6. Revenez dans cette app, touchez « Clé d\'API », collez, touchez « Enregistrer » puis « Tester la connexion ».\n\nRemarque : avec l\'offre gratuite (sans facturation), Google peut utiliser ce que vous envoyez pour améliorer ses produits ; n\'envoyez donc pas d\'informations privées. Le quota gratuit de Gemini ne permet généralement pas la recherche web ; pour l\'actualité récente, l\'option gratuite est la réponse dans l\'app d\'IA."</string>
+    <string name="guide_generic">"1. Touchez « Ouvrir la page » ci-dessous et inscrivez-vous ou connectez-vous à %1$s.\n2. Cherchez la page « API Keys » (en général dans le menu de gauche ou les paramètres du compte).\n3. Touchez « Create new key » (ou « Create API key ») et saisissez un nom quelconque.\n4. Copiez le long texte qui apparaît. ⚠️ Il n\'est généralement affiché qu\'une fois : copiez-le avant de fermer ; sinon, supprimez-le et créez-en un autre.\n5. La plupart de ces services ne fonctionnent qu\'après l\'ajout d\'une carte et d\'un peu de crédit sur la page « Billing ». Le rechargement minimum suffit ; vous payez ce que vous utilisez.\n6. Revenez dans cette app, touchez « Clé d\'API », collez puis touchez « Enregistrer ».\n\nVous voulez du gratuit ? Choisissez Gemini pour les réponses de l\'IA et Groq pour la transcription. Le quota gratuit de Gemini ne permet généralement pas la recherche web ; pour l\'actualité récente, l\'option gratuite est la réponse dans l\'app d\'IA."</string>
     <string name="opts_chip">"Options"</string>
     <string name="opts_title">"Options"</string>
     <string name="opt_budget_sum">"L\'IA ne cherche pas sur le web : plus économique, mais elle peut se tromper sur l\'actualité ou les chiffres récents"</string>
@@ -386,7 +388,7 @@
     <string name="name_hint">"Nom"</string>
     <string name="redo">"Retraiter"</string>
     <string name="img_delete">"Retirer cette image"</string>
-    <string name="api_too_long">"Le contenu est trop long pour %1$s en une seule fois (les offres gratuites ont des limites plus basses). Essayez Gemini (gratuit, gère les contenus très longs) ou passez à la réponse dans l\'app d\'IA."</string>
+    <string name="api_too_long">"Le contenu est trop long pour %1$s en une seule fois (les offres gratuites ont des limites plus basses). Essayez Gemini (gère les contenus très longs) ou passez à la réponse dans l\'app d\'IA."</string>
     <string name="opt_frames">"🖼️ Vérifier aussi les images de la vidéo"</string>
     <string name="opt_frames_sum">"Choisit les images qui ressemblent à des graphiques, chiffres ou cartons et les donne à l\'IA. Télécharge aussi la vidéo, donc plus de données : Wi-Fi conseillé"</string>
     <string name="frames_downloading">"Téléchargement des images de la vidéo…"</string>

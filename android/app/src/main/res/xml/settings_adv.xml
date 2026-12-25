@@ -6,8 +6,6 @@
             app:dialogTitle="@string/pref_lang" app:iconSpaceReserved="false" />
         <Preference app:key="prompts" app:title="@string/pref_prompts" app:summary="@string/pref_prompts_sum"
             app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:widgetLayout="@layout/pref_switch" app:key="card" app:title="@string/pref_card"
-            app:defaultValue="false" app:summary="@string/pref_card_sum" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/cat_sources" app:iconSpaceReserved="false">

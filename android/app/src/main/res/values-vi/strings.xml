@@ -54,9 +54,6 @@
     <string name="ai_not_installed">"%1$s (chưa cài)"</string>
     <string name="wait_busy">"Vui lòng chờ việc hiện tại xong"</string>
     <string name="copied">"Đã sao chép"</string>
-    <string name="card_title">"📋 Vui lòng làm theo hướng dẫn sau (ứng dụng tự thêm)"</string>
-    <string name="card_more">"(Toàn bộ nội dung đã được sao chép vào bộ nhớ tạm.)"</string>
-    <string name="toast_card">"Đã kèm thẻ hướng dẫn: chỉ cần bấm gửi trong ứng dụng AI"</string>
     <string name="toast_paste_if_empty">"Nếu khung tin nhắn trống, nhấn giữ rồi dán (đã sao chép)"</string>
     <string name="toast_no_share">"%1$s không nhận chia sẻ. Đã mở ứng dụng và sao chép chữ: chỉ cần dán."</string>
     <string name="not_installed_title">"Chưa cài %1$s"</string>
@@ -103,9 +100,12 @@
     <string name="ans_search_skipped">"lần này không tìm trên web"</string>
     <string name="ans_search_off">"đã tắt tìm trên web"</string>
     <string name="ans_search_unsupported">"dịch vụ này không tìm được trên web"</string>
+    <string name="ans_search_noquota">"hạn mức miễn phí không gồm tìm trên web"</string>
     <string name="ans_search_unknown">"không xác nhận được có tìm trên web không"</string>
     <string name="ans_no_sources">"⚠️ Câu trả lời này không có nguồn web nào làm căn cứ nên có thể đã cũ hoặc sai. Hãy tự kiểm tra trước khi tin dùng hoặc chia sẻ."</string>
     <string name="ans_stale">"⚠️ Nội dung đã thay đổi sau câu trả lời này (thêm hoặc xóa ảnh) nên câu trả lời chưa phản ánh điều đó. Hãy hỏi lại AI."</string>
+    <string name="ans_cut">"⚠️ Câu trả lời này bị ngắt trước khi xong nên có thể thiếu một phần. Hãy hỏi lại hoặc đổi mô hình khác."</string>
+    <string name="ans_noquota_tip">"Hạn mức miễn phí của Gemini thường không gồm tìm trên web, nên câu trả lời này chỉ dựa vào những gì AI đã biết. Để kiểm tra tin mới, hãy chuyển sang trả lời trong ứng dụng AI (miễn phí) hoặc thiết lập thanh toán trong Google AI Studio."</string>
     <string name="answer_empty">"(AI không trả về nội dung)"</string>
     <string name="sources">"📚 Nguồn"</string>
     <string name="src_factcheck">"🔎 Kiểm chứng"</string>
@@ -130,6 +130,7 @@
     <string name="api_bad_key">"Khóa API %1$s sai, hết hạn hoặc không có quyền. Vui lòng kiểm tra trong Cài đặt."</string>
     <string name="api_no_model">"Không tìm thấy mô hình \"%1$s\". Hãy chọn mô hình khác trong Cài đặt (\"Chọn từ danh sách\" sẽ giúp bạn)."</string>
     <string name="api_quota">"Hết tín dụng, cần thanh toán hoặc quá nhiều yêu cầu. Hãy thử lại sau hoặc kiểm tra tài khoản trên trang của nhà cung cấp."</string>
+    <string name="api_no_answer">"AI không trả về câu trả lời (có thể đã dùng hết giới hạn khi suy nghĩ). Hãy hỏi lại hoặc đổi mô hình khác."</string>
     <string name="api_busy">"Dịch vụ AI đang bận hoặc gặp sự cố. Vui lòng thử lại sau."</string>
     <string name="api_error">"Dịch vụ AI trả về lỗi (%1$d)."</string>
     <string name="reading_page">"Đang đọc trang…"</string>
@@ -185,6 +186,8 @@
     <string name="model_sv_short">"SenseVoice"</string>
     <string name="model_omni_short">"mô hình đa ngôn ngữ"</string>
     <string name="err_login">"Nội dung này cần đăng nhập mới xem được (riêng tư, chỉ thành viên hoặc bạn bè), nên ứng dụng không đọc được.\nHãy thử ảnh chụp màn hình: chụp lại rồi chia sẻ vào đây."</string>
+    <string name="err_bot">"Trang web tạm chặn lần đọc này vì tưởng mạng của bạn là bot. Video không có vấn đề gì.\nHãy thử lại sau, đổi mạng (ví dụ từ Wi-Fi sang dữ liệu di động), hoặc cập nhật bộ tải xuống trong cài đặt nâng cao."</string>
+    <string name="err_live">"Video này đang phát trực tiếp hoặc chưa bắt đầu nên chưa có nội dung đầy đủ để chép lời. Hãy thử lại sau khi kết thúc, hoặc chụp màn hình phần quan trọng rồi chia sẻ vào đây."</string>
     <string name="err_network">"Không có kết nối. Hãy kiểm tra mạng rồi thử lại."</string>
     <string name="err_generic">"Có lỗi xảy ra. Vui lòng thử lại."</string>
     <string name="err_no_subs">"Video này không có phụ đề nên cần chép lời. Trong Cài đặt, hãy:\n• thiết lập chép lời trên đám mây (Groq có hạn mức miễn phí), hoặc\n• tải mô hình về điện thoại"</string>
@@ -214,8 +217,6 @@
     <string name="pref_lang">"🌐 Ngôn ngữ trả lời của AI"</string>
     <string name="lang_auto">"Giống ứng dụng (%1$s)"</string>
     <string name="lang_same">"Giống nội dung"</string>
-    <string name="pref_card">"📋 Thẻ hướng dẫn kèm ảnh"</string>
-    <string name="pref_card_sum">"Mặc định tắt: thay vào đó sẽ nhắc bạn dán toàn bộ nội dung vào ứng dụng AI. Nếu bật, câu hỏi cũng được gửi dưới dạng ảnh (chiếm số lượng ảnh và nội dung dài sẽ bị cắt)."</string>
     <string name="pref_engine">"🎙 Chép lời"</string>
     <string name="engine_auto">"Tự động (khuyên dùng): đám mây nếu đã thiết lập, nếu không thì trên máy"</string>
     <string name="engine_cloud">"Chỉ đám mây"</string>
@@ -301,6 +302,7 @@
     <string name="api_note_title">"ℹ️ Thông tin"</string>
     <string name="api_note">"Khóa của bạn chỉ nằm trên điện thoại này. Nội dung cần kiểm chứng (kể cả hình ảnh) được gửi thẳng tới dịch vụ bạn chọn, và chi phí tính vào tài khoản của bạn ở đó."</string>
     <string name="api_note_claude">"Claude: nếu mô hình đã chọn từ chối yêu cầu, yêu cầu sẽ tự động được thử lại bằng một mô hình Claude khác (dự phòng phía máy chủ)."</string>
+    <string name="api_note_gemini">"Gemini: hạn mức miễn phí thường không gồm tìm trên web. Khi đó ứng dụng sẽ thử một mô hình nhỏ hơn có thể tìm kiếm; nếu vẫn không được thì trả lời không tìm kiếm và báo cho bạn biết."</string>
     <string name="asr_note">"Chuyển giọng nói thành chữ khi video không có phụ đề. Groq có hạn mức miễn phí (whisper-large-v3, ~100 ngôn ngữ). OpenAI và mọi máy chủ /audio/transcriptions tương thích OpenAI cũng dùng được. Khóa của bạn chỉ nằm trên điện thoại này."</string>
     <string name="optional">"tùy chọn"</string>
     <string name="default_">"mặc định"</string>
@@ -365,8 +367,8 @@
     <string name="open_page">"Mở trang"</string>
     <string name="guide_title">"Lấy khóa API %1$s"</string>
     <string name="guide_groq">"Groq có hạn mức miễn phí và không cần thẻ tín dụng. Khoảng 3 phút:\n\n1. Nhấn “Mở trang” bên dưới (console.groq.com/keys).\n2. Đăng nhập bằng Google là nhanh nhất (dùng email cũng được; nhấn vào liên kết trong email xác minh trước).\n3. Bạn sẽ đến trang “API Keys”; nếu không, nhấn “API Keys” ở trên cùng.\n4. Nhấn “Create API Key”, đặt tên bất kỳ (ví dụ phone), rồi nhấn “Submit”.\n5. Một chuỗi dài bắt đầu bằng gsk_ hiện ra. Nhấn biểu tượng sao chép bên cạnh. ⚠️ Chuỗi này chỉ hiện một lần; nếu lỡ đóng mà chưa sao chép, chỉ cần xóa và tạo cái mới.\n6. Quay lại ứng dụng này, nhấn “Khóa API”, dán rồi nhấn “Lưu”.\n\nMẹo: cùng một khóa Groq dùng được cho cả chép lời trên đám mây và câu trả lời của AI."</string>
-    <string name="guide_gemini">"Gemini có hạn mức miễn phí và không cần thẻ tín dụng. Khoảng 3 phút:\n\n1. Nhấn “Mở trang” bên dưới (aistudio.google.com/apikey).\n2. Đăng nhập bằng tài khoản Google. Lần đầu sẽ được yêu cầu đồng ý điều khoản.\n3. Tài khoản mới có thể đã có sẵn khóa — nếu thấy, chuyển sang bước 5. Nếu không, nhấn “Tạo khóa API” (Create API key).\n4. Nếu được yêu cầu chọn dự án, chọn dự án mặc định hoặc tạo dự án mới (tên bất kỳ), rồi tạo khóa.\n5. Nhấn vào khóa trong danh sách và sao chép chuỗi dài bắt đầu bằng AIza (có thể quay lại sao chép sau).\n6. Quay lại ứng dụng này, nhấn “Khóa API”, dán, nhấn “Lưu” rồi nhấn “Kiểm tra kết nối”.\n\nLưu ý: ở gói miễn phí (chưa thiết lập thanh toán), Google có thể dùng nội dung bạn gửi để cải thiện sản phẩm, vì vậy đừng gửi thông tin riêng tư."</string>
-    <string name="guide_generic">"1. Nhấn “Mở trang” bên dưới rồi đăng ký hoặc đăng nhập %1$s.\n2. Tìm trang “API Keys” (thường ở menu bên trái hoặc trong cài đặt tài khoản).\n3. Nhấn “Create new key” (hoặc “Create API key”) và đặt tên bất kỳ.\n4. Sao chép chuỗi dài hiện ra. ⚠️ Thường chỉ hiện một lần, nên hãy sao chép trước khi đóng; nếu lỡ, xóa đi và tạo cái mới.\n5. Hầu hết các dịch vụ này chỉ dùng được sau khi bạn thêm thẻ và nạp một ít tiền ở trang “Billing”. Nạp mức tối thiểu là đủ; dùng bao nhiêu trả bấy nhiêu.\n6. Quay lại ứng dụng này, nhấn “Khóa API”, dán rồi nhấn “Lưu”.\n\nMuốn miễn phí? Chọn Gemini cho câu trả lời AI và Groq cho chép lời."</string>
+    <string name="guide_gemini">"Gemini có hạn mức miễn phí và không cần thẻ tín dụng. Khoảng 3 phút:\n\n1. Nhấn “Mở trang” bên dưới (aistudio.google.com/apikey).\n2. Đăng nhập bằng tài khoản Google. Lần đầu sẽ được yêu cầu đồng ý điều khoản.\n3. Tài khoản mới có thể đã có sẵn khóa — nếu thấy, chuyển sang bước 5. Nếu không, nhấn “Tạo khóa API” (Create API key).\n4. Nếu được yêu cầu chọn dự án, chọn dự án mặc định hoặc tạo dự án mới (tên bất kỳ), rồi tạo khóa.\n5. Nhấn vào khóa trong danh sách và sao chép chuỗi dài bắt đầu bằng AIza (có thể quay lại sao chép sau).\n6. Quay lại ứng dụng này, nhấn “Khóa API”, dán, nhấn “Lưu” rồi nhấn “Kiểm tra kết nối”.\n\nLưu ý: ở gói miễn phí (chưa thiết lập thanh toán), Google có thể dùng nội dung bạn gửi để cải thiện sản phẩm, vì vậy đừng gửi thông tin riêng tư. Hạn mức miễn phí của Gemini thường không tìm được trên web; để xem tin mới miễn phí, hãy trả lời trong ứng dụng AI."</string>
+    <string name="guide_generic">"1. Nhấn “Mở trang” bên dưới rồi đăng ký hoặc đăng nhập %1$s.\n2. Tìm trang “API Keys” (thường ở menu bên trái hoặc trong cài đặt tài khoản).\n3. Nhấn “Create new key” (hoặc “Create API key”) và đặt tên bất kỳ.\n4. Sao chép chuỗi dài hiện ra. ⚠️ Thường chỉ hiện một lần, nên hãy sao chép trước khi đóng; nếu lỡ, xóa đi và tạo cái mới.\n5. Hầu hết các dịch vụ này chỉ dùng được sau khi bạn thêm thẻ và nạp một ít tiền ở trang “Billing”. Nạp mức tối thiểu là đủ; dùng bao nhiêu trả bấy nhiêu.\n6. Quay lại ứng dụng này, nhấn “Khóa API”, dán rồi nhấn “Lưu”.\n\nMuốn miễn phí? Chọn Gemini cho câu trả lời AI và Groq cho chép lời. Hạn mức miễn phí của Gemini thường không tìm được trên web; để xem tin mới miễn phí, hãy trả lời trong ứng dụng AI."</string>
     <string name="opts_chip">"Tùy chọn"</string>
     <string name="opts_title">"Tùy chọn"</string>
     <string name="opt_budget_sum">"AI không tìm trên web: tiết kiệm hơn, nhưng có thể sai về tin tức hay số liệu gần đây"</string>
@@ -386,7 +388,7 @@
     <string name="name_hint">"Tên"</string>
     <string name="redo">"Xử lý lại"</string>
     <string name="img_delete">"Xóa ảnh này"</string>
-    <string name="api_too_long">"Nội dung quá dài để %1$s xử lý một lần (gói miễn phí có giới hạn nhỏ hơn). Hãy thử Gemini (miễn phí, xử lý được nội dung rất dài) hoặc chuyển sang trả lời trong ứng dụng AI."</string>
+    <string name="api_too_long">"Nội dung quá dài để %1$s xử lý một lần (gói miễn phí có giới hạn nhỏ hơn). Hãy thử Gemini (xử lý được nội dung rất dài) hoặc chuyển sang trả lời trong ứng dụng AI."</string>
     <string name="opt_frames">"🖼️ Kiểm tra cả hình ảnh trong video"</string>
     <string name="opt_frames_sum">"Tự chọn các khung hình giống biểu đồ, số liệu hoặc thẻ chữ và gửi cho AI. Phải tải thêm video nên tốn dữ liệu hơn: nên dùng Wi-Fi"</string>
     <string name="frames_downloading">"Đang tải hình ảnh video…"</string>

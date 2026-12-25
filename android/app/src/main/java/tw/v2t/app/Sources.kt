@@ -1,7 +1,5 @@
 package tw.v2t.app
 
-import java.io.ByteArrayOutputStream
-
 /**
  * AI 回答的來源：
  * ・AI 自己在回答裡寫的網址，拿去比對 API 實際搜尋到的結果（AI 可能記錯、編出網址）
@@ -31,49 +29,88 @@ object Sources {
 
     // ───── 網址比對 ─────
 
-    private val urlRe = Regex("^(?i)https?://([^/?#\\s]+)([^?#\\s]*)(\\?[^#\\s]*)?")
+    /** 主機、路徑、?參數、#片段。整個字串都要是網址：中間有空白或反斜線的不比對 */
+    private val urlRe = Regex("^(?i)(https?)://([^/?#\\s\\\\]+)([^?#\\s\\\\]*)(\\?[^#\\s]*)?(#\\S*)?$")
     /** 追蹤用的參數：同一頁加了這些還是同一頁（OpenAI 會在網址後面加 utm_source=openai） */
-    private val trackParam = Regex("^(utm_\\w+|fbclid|gclid|igshid|si|mc_cid|mc_eid|ref_src|ocid)$", RegexOption.IGNORE_CASE)
+    private val trackParam = Regex("^(utm_\\w+|fbclid|gclid|igshid|igsh|mc_cid|mc_eid|ref_src|ocid)$", RegexOption.IGNORE_CASE)
+    /** si 只有在這些網站是分享追蹤碼；別的網站可能是真的參數 */
+    private val siHosts = setOf("youtube.com", "youtu.be", "music.youtube.com", "open.spotify.com")
     private val domainRe = Regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$", RegexOption.IGNORE_CASE)
 
     /** 搜尋服務自己的轉址網域：看不出真正的網頁，只能看標題（Gemini 的標題是網域） */
     private val redirectHosts = setOf("vertexaisearch.cloud.google.com")
 
+    /** gov.tw、com.tw、co.uk 這種「大家共用的網域尾巴」：不是一個網站 */
+    private val publicSuffix = Regex("^(com|org|net|edu|gov|gob|gouv|govt|mil|idv|co|ac|go|or|ne|gv)\\.[a-z]{2}$")
+    /** 每個人各有一個子網域的平台：a.blogspot.com 和 b.blogspot.com 是不同人的網站 */
+    private val sharedHosts = setOf("blogspot.com", "pixnet.net", "wordpress.com", "medium.com", "substack.com", "github.io",
+        "weebly.com", "wixsite.com", "tumblr.com", "google.com", "naver.com", "yahoo.com")
+
     /** 網域正規化：小寫、去掉帳號密碼和連接埠，www.／m.／amp. 這些同一個網站的前綴也去掉 */
     fun normHost(h0: String): String {
-        var h = h0.lowercase().substringAfterLast('@').substringBefore(':').trimEnd('.')
-        for (p in listOf("www.", "m.", "mobile.", "amp.")) if (h.startsWith(p) && h.count { it == '.' } >= 2) h = h.removePrefix(p)
+        val a = h0.lowercase().substringAfterLast('@')
+        var h = (if (a.startsWith("[")) a.substringBefore(']') + "]" else a.substringBefore(':')).trimEnd('.')
+        for (p in listOf("www.", "m.", "mobile.", "amp.")) if (h.startsWith(p) && h.count { it == '.' } >= 2) {
+            val rest = h.removePrefix(p)
+            // www.gov.tw 是一個網站，去掉 www. 會變成所有的政府網域
+            if (publicSuffix.matches(rest)) break
+            h = rest
+        }
         return h
     }
 
-    /** 網址正規化（比對用）：http／https、前綴、結尾的 /、#後面、追蹤參數、%編碼都不影響是不是同一頁 */
+    /**
+     * 網址正規化（比對用）：http／https、前綴、結尾的 /、追蹤參數、一般文字的 %編碼都不影響是不是同一頁。
+     * 會讓「不同的頁」變成一樣的都要保留：編碼過的分隔符號（%2F 不是 /）、不是 UTF-8 的編碼（Big5 網址）、
+     * 連接埠、#/ 和 #! 開頭的片段（有些網站用它分頁）。
+     */
     fun norm(u: String): String? {
         val m = urlRe.find(u.trim()) ?: return null
-        val host = normHost(m.groupValues[1]).ifEmpty { return null }
-        val path = decode(m.groupValues[2]).trimEnd('/')
-        val q = m.groupValues[3].removePrefix("?").split('&')
-            .filter { it.isNotEmpty() && !trackParam.matches(it.substringBefore('=')) }
-            .map { decode(it) }.sorted().joinToString("&")
-        return host + path + if (q.isEmpty()) "" else "?$q"
+        val host = normHost(m.groupValues[2]).ifEmpty { return null }
+        val port = Regex(":(\\d+)$").find(m.groupValues[2])?.groupValues?.get(1)?.takeIf { it != "80" && it != "443" }
+        val path = decode(m.groupValues[3], PATH_KEEP).trimEnd('/')
+        val q = m.groupValues[4].removePrefix("?").split('&').filter { p ->
+            val k = p.substringBefore('=')
+            p.isNotEmpty() && !trackParam.matches(k) && !(k == "si" && host in siHosts)
+        }.map { decode(it, QUERY_KEEP) }.sorted().joinToString("&")
+        val frag = m.groupValues[5].takeIf { it.startsWith("#/") || it.startsWith("#!") }.orEmpty()
+        return host + (if (port != null) ":$port" else "") + path + (if (q.isEmpty()) "" else "?$q") + decode(frag, PATH_KEEP).trimEnd('/')
     }
 
-    private fun hostOfNorm(n: String) = n.substringBefore('/').substringBefore('?')
+    private fun hostOfNorm(n: String) = n.substringBefore('/').substringBefore('?').substringBefore('#')
 
-    /** %E5%8F%B0 → 台（壞掉的編碼就原樣保留） */
-    private fun decode(s: String): String {
+    /** 解開之後意思會變的字元：維持 %XX 的寫法 */
+    private const val PATH_KEEP = "/?#%;\\"
+    private const val QUERY_KEEP = "&=+#%;\\"
+
+    /**
+     * %E5%8F%B0 → 台。只解開合法的 UTF-8；解不開的（Big5 網址、壞掉的編碼）和 [keep] 裡的分隔符號
+     * 維持 %XX（統一成大寫）。以前全部硬解，壞掉的都變成同一個「�」，不同的頁就被當成同一頁。
+     */
+    private fun decode(s: String, keep: String): String {
         if ('%' !in s) return s
-        return runCatching {
-            val b = ByteArrayOutputStream()
-            var i = 0
-            while (i < s.length) {
-                val hex = if (s[i] == '%' && i + 2 < s.length) s.substring(i + 1, i + 3).toIntOrNull(16) else null
-                if (hex != null) { b.write(hex); i += 3; continue }
-                val cp = s.codePointAt(i)
-                b.write(String(Character.toChars(cp)).toByteArray(Charsets.UTF_8))
-                i += Character.charCount(cp)
-            }
-            String(b.toByteArray(), Charsets.UTF_8)
-        }.getOrDefault(s)
+        fun hex(i: Int): Int {
+            if (i + 2 >= s.length || s[i] != '%') return -1
+            val a = Character.digit(s[i + 1], 16); val b = Character.digit(s[i + 2], 16)
+            return if (a < 0 || b < 0 || s[i + 1].code > 127 || s[i + 2].code > 127) -1 else a * 16 + b
+        }
+        val out = StringBuilder()
+        var i = 0
+        while (i < s.length) {
+            val b = hex(i)
+            if (b < 0) { out.append(s[i++]); continue }
+            val n = when { b < 0x80 -> 1; b in 0xC2..0xDF -> 2; b in 0xE0..0xEF -> 3; b in 0xF0..0xF4 -> 4; else -> 0 }
+            val bytes = ByteArray(n)
+            var ok = n > 0
+            for (k in 0 until n) { val x = hex(i + k * 3); if (x < 0) { ok = false; break }; bytes[k] = x.toByte() }
+            val t = if (!ok) null else runCatching {
+                Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+            }.getOrNull()
+            if (t != null && !(n == 1 && (b <= 0x20 || b == 0x7F || t[0] in keep))) { out.append(t); i += n * 3 }
+            else { out.append(String.format("%%%02X", b)); i += 3 }
+        }
+        return out.toString()
     }
 
     /**
@@ -99,7 +136,9 @@ object Sources {
             val n = norm(u) ?: return Check.NOT_FOUND
             if (n in pages) return Check.FOUND
             val h = hostOfNorm(n)
-            return if (sites.any { h == it || h.endsWith(".$it") }) Check.SITE else Check.NOT_FOUND
+            // 子網域也算同一個網站；gov.tw 這種共用的尾巴、每人一個子網域的平台不算
+            val same = sites.any { h == it || (h.endsWith(".$it") && !publicSuffix.matches(it) && it !in sharedHosts) }
+            return if (same) Check.SITE else Check.NOT_FOUND
         }
     }
 
@@ -108,8 +147,6 @@ object Sources {
     /** 「來源」標題（各語言），後面可以接冒號 */
     private val headRe = Regex("^(來源|来源|參考資料|参考资料|資料來源|资料来源|參考來源|参考来源|Sources?|References?|出典|参考資料|출처|참고 자료|" +
         "Fuentes|Fontes|Quellen|Sumber|Nguồn|Nguồn tham khảo|แหล่งที่มา|แหล่งอ้างอิง)\\s*[:：]?\\s*(.*)$", RegexOption.IGNORE_CASE)
-    private val mdLink = Regex("\\[([^\\]]+)]\\((https?://[^)\\s]+)\\)")
-    private val bareUrl = Regex("https?://[^\\s<>()\\[\\]（）「」『』，。、；！？]+")
     private val listy = Regex("^(\\d+[.)、]|[-*+•・]|\\[\\d+])\\s*\\S")
     private val sepRe = Regex("^(-{3,}|\\*{3,}|_{3,})$")
 
@@ -125,12 +162,13 @@ object Sources {
     /** 只有「來源」標題、後面沒有別的字（社群回覆在這裡結束） */
     fun isHead(line: String) = headRest(line) == ""
 
+    /** 只有編號、不是真的標題（Grok 的引用標題是 "1"、"2"） */
+    fun numTitle(s: String) = Regex("\\[*\\d*\\]*").matches(s.trim())
+
     private fun cleanTitle(s: String) = s.trim()
         .replace(Regex("^(\\d+[.)、]|[-*+•・]|\\[\\d+])\\s*"), "")
         .replace("**", "").replace("__", "")
         .trim().trim('—', '–', '-', ':', '：', '|', '｜', '(', ')', '（', '）', '<', '>', ',', '，', '·', ' ')
-
-    private fun trimUrl(u: String) = u.trimEnd('.', ',', ';', ':', '!', '?', '\'', '"')
 
     /**
      * 把回答最後的「來源」清單拆出來。找不到清單、或清單裡一個網址都沒有，就原樣回傳（不動正文）。
@@ -142,7 +180,7 @@ object Sources {
         for (i in lines.indices.reversed()) {
             val r = headRest(lines[i]) ?: continue
             // 「Sources say…」這種句子不是標題：標題同一行後面有字的話，要是網址才算
-            if (r.isEmpty() || bareUrl.containsMatchIn(r)) { h = i; break }
+            if (r.isEmpty() || Links.bare.containsMatchIn(r)) { h = i; break }
         }
         if (h < 0) return Split(text, emptyList())
 
@@ -150,15 +188,15 @@ object Sources {
         var pending: String? = null   // 「1. 標題」下一行才是網址
         fun flush() { pending?.let { items += it to "" }; pending = null }
         fun take(t: String): Boolean {
-            val links = mdLink.findAll(t).toList()
+            val links = Links.md.findAll(t).toList()
             if (links.isNotEmpty()) {
                 flush()
-                links.forEach { items += cleanTitle(it.groupValues[1]) to trimUrl(it.groupValues[2]) }
+                links.forEach { items += cleanTitle(it.groupValues[1]) to Links.trimUrl(it.groupValues[2]) }
                 return true
             }
-            val urls = bareUrl.findAll(t).map { trimUrl(it.value) }.toList()
+            val urls = Links.bare.findAll(t).map { Links.trimUrl(it.value) }.toList()
             if (urls.isNotEmpty()) {
-                val rest = cleanTitle(bareUrl.replace(t, " "))
+                val rest = cleanTitle(Links.bare.replace(t, " "))
                 val p = pending
                 if (rest.isEmpty() && p != null) { pending = null; items += p to urls[0] } else { flush(); items += rest to urls[0] }
                 urls.drop(1).forEach { items += "" to it }
@@ -183,7 +221,8 @@ object Sources {
         val after = lines.subList(j, lines.size)
         val body = (if (after.any { it.isNotBlank() }) before + "" + after else before).joinToString("\n").trim()
         val listed = items.filter { it.first.isNotEmpty() || it.second.isNotEmpty() }
-            .map { (t, u) -> t.ifEmpty { Markdown.host(u).ifEmpty { u } } to u }
+            // 標題只有編號（[1]、[[1]]）的不是標題，改用網域
+            .map { (t, u) -> t.takeUnless { numTitle(it) }.orEmpty().ifEmpty { Markdown.host(u).ifEmpty { u } } to u }
             .distinctBy { norm(it.second) ?: it.first }
         return Split(body, listed)
     }

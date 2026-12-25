@@ -46,7 +46,7 @@ object Cfg {
         val l = Llm.of(sp.getString("llm", null))
         val base = if (l == Llm.CUSTOM) sp.getString("llmUrl", "").orEmpty().trim().trimEnd('/') else l.base
         val model = sp.getString("llmModel.${l.name}", "").orEmpty().trim().ifEmpty { l.model }
-            .let { if (it in Llm.RETIRED) l.model else it }
+            .let { if (Llm.retired(l, it)) l.model else it }
         return LlmCfg(l, key(llmKeyPref(l)).trim(), model, base,
             sp.getBoolean("llmSearch", true) && l.search, lanHttp(sp))
     }
@@ -66,16 +66,18 @@ object Cfg {
         if (e is InsecureUrl) return ctx.getString(R.string.insecure_url)
         if (e is TooLarge) return ctx.getString(R.string.response_too_large)
         val m = e.message.orEmpty()
-        if (e !is ApiError) return if (Regex("resolve host|unreachable|timed out|timeout|Connection", RegexOption.IGNORE_CASE).containsMatchIn(m))
+        // 連不上、連到一半斷掉（訊息都是英文的技術用語）
+        if (e !is ApiError) return if (e is java.io.IOException || Regex("resolve host|unreachable|timed out|timeout|Connection", RegexOption.IGNORE_CASE).containsMatchIn(m))
             ctx.getString(R.string.err_network) else m
         val tooBig = e.code == 413 || Regex("too large|tokens per minute|context length|context_length|maximum context", RegexOption.IGNORE_CASE).containsMatchIn(m)
         return when {
+            e.code == NO_ANSWER -> ctx.getString(R.string.api_no_answer)
             e.code == REFUSED -> ctx.getString(R.string.api_refused) + if (m.isNotEmpty()) "\n\n$m" else ""
             e.code == 401 || e.code == 403 || (e.code == 400 && m.contains("API key", true)) -> ctx.getString(R.string.api_bad_key, c.llm.label) + "\n\n" + m
             tooBig -> ctx.getString(R.string.api_too_long, c.llm.label.substringBefore(" (")) + "\n\n" + m
             e.code == 404 || m.contains("model", true) && m.contains("not", true) && e.code == 400 -> ctx.getString(R.string.api_no_model, c.model) + "\n\n" + m
             e.code == 429 || e.code == 402 -> ctx.getString(R.string.api_quota) + "\n\n" + m
-            e.code == 529 || e.code == 503 || e.code == 500 -> ctx.getString(R.string.api_busy) + "\n\n" + m
+            e.code == 529 || e.code in 500..504 -> ctx.getString(R.string.api_busy) + "\n\n" + m
             else -> ctx.getString(R.string.api_error, e.code) + "\n\n" + m
         }
     }

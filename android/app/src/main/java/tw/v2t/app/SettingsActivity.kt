@@ -109,7 +109,6 @@ abstract class BasePrefs : PreferenceFragmentCompat() {
         setOnPreferenceChangeListener { _, _ -> view?.post { onChange() }; true }
     }
 
-    /** 存自訂服務網址：不能用的網址（不是 https://）提醒一下 */
     /** 存網址。不能用的網址（不是 https、也沒開區網 http）照存，網址欄說明會加一行警告 */
     protected fun saveUrl(pref: String, url: String) = sp.edit().putString(pref, url).apply()
 
@@ -373,7 +372,9 @@ class AdvancedFragment : BasePrefs() {
         findPreference<SwitchPreferenceCompat>("tw")!!.isVisible = Prompt.appLang() == "zh-TW"
         findPreference<Preference>("update")!!.apply {
             isVisible = BuildConfig.SELF_UPDATE
-            summary = s(R.string.update_current, Core.version(c) ?: s(R.string.loading))
+            val v = Core.version(c)
+            summary = s(R.string.update_current, v ?: s(R.string.loading))
+            if (v == null && isVisible) bg({ Core.askVersion(c) ?: "?" }) { if (!Core.busy) summary = s(R.string.update_current, it) }
             setOnPreferenceClickListener { p ->
                 if (Core.busy) { toast(s(R.string.update_busy)); return@setOnPreferenceClickListener true }
                 p.summary = s(R.string.updating)
@@ -390,8 +391,6 @@ class AdvancedFragment : BasePrefs() {
     }
 
     private fun refresh() {
-        // 提問卡只有「開 AI App」時才用得到
-        findPreference<Preference>("card")?.isVisible = !Cfg.useApi(sp)
         findPreference<Preference>("asrPage")?.apply {
             val a = Cfg.asr(requireContext())
             summary = a.p.label + sep + a.model + sep + s(if (a.ready) R.string.key_set else R.string.key_unset)
@@ -492,7 +491,7 @@ class ApiFragment : BasePrefs() {
         preferenceManager.sharedPreferencesName = "cfg"
         val c = requireContext()
         // 存的是服務商已經停用的模型（例如 groq/compound）：清掉，改回預設
-        for (l in Llm.entries) if (sp.getString("llmModel.${l.name}", null) in Llm.RETIRED) sp.edit().remove("llmModel.${l.name}").apply()
+        for (l in Llm.entries) if (Llm.retired(l, sp.getString("llmModel.${l.name}", null).orEmpty())) sp.edit().remove("llmModel.${l.name}").apply()
         val scr = preferenceManager.createPreferenceScreen(c)
         scr.addPreference(ListPreference(c).apply {
             key = "llm"; setTitle(R.string.pref_service); isIconSpaceReserved = false
@@ -552,7 +551,7 @@ class ApiFragment : BasePrefs() {
         findPreference<Preference>("g")?.apply { isVisible = l.keyUrl != null; summary = l.keyUrl?.removePrefix("https://") }
         findPreference<Preference>("t")?.summary = s(R.string.test_sum)
         findPreference<Preference>("n")?.summary = s(R.string.api_note) +
-            if (l == Llm.ANTHROPIC) "\n" + s(R.string.api_note_claude) else ""
+            when (l) { Llm.ANTHROPIC -> "\n" + s(R.string.api_note_claude); Llm.GEMINI -> "\n" + s(R.string.api_note_gemini); else -> "" }
     }
 
     /** 從服務商抓模型清單讓使用者挑 */

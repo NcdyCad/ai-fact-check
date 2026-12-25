@@ -62,9 +62,6 @@
     <string name="ai_not_installed">"%1$s (not installed)"</string>
     <string name="wait_busy">"Please wait for the current job to finish"</string>
     <string name="copied">"Copied"</string>
-    <string name="card_title">"📋 Please follow these instructions (added by the app)"</string>
-    <string name="card_more">"(The full text has been copied to the clipboard.)"</string>
-    <string name="toast_card">"Instruction card attached: just press send in the AI app"</string>
     <string name="toast_paste_if_empty">"If the message box is empty, long-press and paste (already copied)"</string>
     <string name="toast_no_share">"%1$s doesn\'t accept shares. Opened it and copied the text: just paste."</string>
     <string name="not_installed_title">"%1$s isn\'t installed"</string>
@@ -111,9 +108,12 @@
     <string name="ans_search_skipped">"didn\'t search the web this time"</string>
     <string name="ans_search_off">"web search off"</string>
     <string name="ans_search_unsupported">"this service can\'t search the web"</string>
+    <string name="ans_search_noquota">"web search not included in the free quota"</string>
     <string name="ans_search_unknown">"couldn\'t confirm a web search"</string>
     <string name="ans_no_sources">"⚠️ No web sources back this answer, so it may be outdated or wrong. Check it yourself before relying on it or sharing it."</string>
     <string name="ans_stale">"⚠️ The content changed after this answer (images were added or removed), so the answer doesn\'t cover that. Ask the AI again to update it."</string>
+    <string name="ans_cut">"⚠️ This answer was cut off before it finished, so it may be missing parts. Ask again, or switch to another model."</string>
+    <string name="ans_noquota_tip">"Gemini\'s free quota usually doesn\'t include web search, so this answer relies only on what the AI already knows. To check recent news, switch to answering in the AI app (free), or set up billing in Google AI Studio."</string>
     <string name="answer_empty">"(The AI returned no text)"</string>
     <string name="sources">"📚 Sources"</string>
     <string name="src_factcheck">"🔎 Fact-check"</string>
@@ -138,6 +138,7 @@
     <string name="api_bad_key">"The API key for %1$s is wrong, expired or lacks permission. Please check it in Settings."</string>
     <string name="api_no_model">"Model \"%1$s\" wasn\'t found. Pick another one in Settings (\"Choose from list\" helps)."</string>
     <string name="api_quota">"Out of credit, payment needed, or too many requests. Try again later, or check your account on the provider\'s website."</string>
+    <string name="api_no_answer">"The AI returned no answer (it may have used up its limit while thinking). Please ask again, or switch to another model."</string>
     <string name="api_busy">"The AI service is busy or having problems. Please try again later."</string>
     <string name="api_error">"The AI service returned an error (%1$d)."</string>
     <string name="reading_page">"Reading the page…"</string>
@@ -193,6 +194,8 @@
     <string name="model_sv_short">"SenseVoice"</string>
     <string name="model_omni_short">"multilingual model"</string>
     <string name="err_login">"This content needs a login to view (private, members or friends only), so the app can\'t read it.\nTry a screenshot instead: capture the screen and share it here."</string>
+    <string name="err_bot">"The site is temporarily blocking this read because it mistook your network for a bot. The video itself is fine.\nTry again later, switch networks (for example from Wi-Fi to mobile data), or update the download engine in Advanced settings."</string>
+    <string name="err_live">"This video is live or hasn\'t started yet, so there is no complete content to transcribe. Try again after it ends, or take screenshots of the important parts and share them here."</string>
     <string name="err_network">"Can\'t connect. Check your internet connection and try again."</string>
     <string name="err_generic">"Something went wrong. Please try again."</string>
     <string name="err_no_subs">"This video has no subtitles, so it needs transcription. In Settings, either:\n• set up cloud transcription (Groq has a free quota), or\n• download an on-device model"</string>
@@ -222,8 +225,6 @@
     <string name="pref_lang">"🌐 AI reply language"</string>
     <string name="lang_auto">"Same as the app (%1$s)"</string>
     <string name="lang_same">"Same as the content"</string>
-    <string name="pref_card">"📋 Instruction card with images"</string>
-    <string name="pref_card_sum">"Off by default: you\'ll be reminded to paste the full text in the AI app instead. When on, your question is also sent as a picture (it takes up image slots, and long content gets cut off)."</string>
     <string name="pref_engine">"🎙 Transcription"</string>
     <string name="engine_auto">"Auto (recommended): cloud if set up, otherwise on-device"</string>
     <string name="engine_cloud">"Cloud only"</string>
@@ -309,6 +310,7 @@
     <string name="api_note_title">"ℹ️ About"</string>
     <string name="api_note">"Your key stays on this phone. The content you check (including images) is sent directly to the service you chose, and usage is billed to your account there."</string>
     <string name="api_note_claude">"Claude: if the chosen model declines a request, it is automatically retried on another Claude model (server-side fallback)."</string>
+    <string name="api_note_gemini">"Gemini: the free quota usually doesn\'t include web search. When it doesn\'t, the app first tries a smaller model that can search, then answers without searching and tells you so."</string>
     <string name="asr_note">"Turns speech into text when a video has no subtitles. Groq has a free quota (whisper-large-v3, ~100 languages). OpenAI and any OpenAI-compatible /audio/transcriptions server also work. Your key stays on this phone."</string>
     <string name="optional">"optional"</string>
     <string name="default_">"default"</string>
@@ -380,8 +382,8 @@
     <string name="open_page">"Open the page"</string>
     <string name="guide_title">"Getting a %1$s API key"</string>
     <string name="guide_groq">"Groq has a free quota and doesn\'t need a credit card. About 3 minutes:\n\n1. Tap “Open the page” below (console.groq.com/keys).\n2. Signing in with Google is fastest (email works too; click the link in the verification email first).\n3. You\'ll land on the “API Keys” page; if not, tap “API Keys” at the top.\n4. Tap “Create API Key”, enter any name (e.g. phone), then tap “Submit”.\n5. A long text starting with gsk_ appears. Tap the copy icon next to it. ⚠️ It\'s shown only this once; if you close it without copying, just delete it and create a new one.\n6. Come back to this app, tap “API key”, paste and Save.\n\nTip: the same Groq key works for both cloud transcription and AI answers."</string>
-    <string name="guide_gemini">"Gemini has a free quota and doesn\'t need a credit card. About 3 minutes:\n\n1. Tap “Open the page” below (aistudio.google.com/apikey).\n2. Sign in with your Google account. The first time, you\'ll be asked to accept the terms.\n3. New accounts may already have a key — if you see one, skip to step 5. Otherwise tap “Create API key”.\n4. If asked to choose a project, pick the default one or create a new one (any name), then create the key.\n5. Tap the key in the list and copy the long text starting with AIza (you can come back and copy it again later).\n6. Come back to this app, tap “API key”, paste and Save, then tap “Test connection”.\n\nNote: on the free tier (no billing set up), Google may use what you send to improve its products, so don\'t send private information."</string>
-    <string name="guide_generic">"1. Tap “Open the page” below and sign up or sign in to %1$s.\n2. Find the “API Keys” page (usually in the left menu or your account settings).\n3. Tap “Create new key” (or “Create API key”) and enter any name.\n4. Copy the long text that appears. ⚠️ It\'s usually shown only once, so copy it before closing; if you miss it, delete it and create a new one.\n5. Most of these services only work after you add a credit card and some credit on the “Billing” page. The minimum top-up is enough; you pay for what you use.\n6. Come back to this app, tap “API key”, paste and Save.\n\nWant it free? Choose Gemini for AI answers and Groq for transcription."</string>
+    <string name="guide_gemini">"Gemini has a free quota and doesn\'t need a credit card. About 3 minutes:\n\n1. Tap “Open the page” below (aistudio.google.com/apikey).\n2. Sign in with your Google account. The first time, you\'ll be asked to accept the terms.\n3. New accounts may already have a key — if you see one, skip to step 5. Otherwise tap “Create API key”.\n4. If asked to choose a project, pick the default one or create a new one (any name), then create the key.\n5. Tap the key in the list and copy the long text starting with AIza (you can come back and copy it again later).\n6. Come back to this app, tap “API key”, paste and Save, then tap “Test connection”.\n\nNote: on the free tier (no billing set up), Google may use what you send to improve its products, so don\'t send private information. The free quota usually can\'t search the web; for recent news, answering in the AI app is the free option."</string>
+    <string name="guide_generic">"1. Tap “Open the page” below and sign up or sign in to %1$s.\n2. Find the “API Keys” page (usually in the left menu or your account settings).\n3. Tap “Create new key” (or “Create API key”) and enter any name.\n4. Copy the long text that appears. ⚠️ It\'s usually shown only once, so copy it before closing; if you miss it, delete it and create a new one.\n5. Most of these services only work after you add a credit card and some credit on the “Billing” page. The minimum top-up is enough; you pay for what you use.\n6. Come back to this app, tap “API key”, paste and Save.\n\nWant it free? Choose Gemini for AI answers and Groq for transcription. The free quota usually can\'t search the web; for recent news, answering in the AI app is the free option."</string>
     <string name="opts_chip">"Options"</string>
     <string name="opts_title">"Options"</string>
     <string name="opt_budget_sum">"The AI won\'t search the web: uses less, but recent news or figures may be wrong"</string>
@@ -401,7 +403,7 @@
     <string name="name_hint">"Name"</string>
     <string name="redo">"Process again"</string>
     <string name="img_delete">"Remove this image"</string>
-    <string name="api_too_long">"The content is too long for %1$s in one go (free plans have smaller limits). Try Gemini (free, handles very long content), or switch to answering in the AI app."</string>
+    <string name="api_too_long">"The content is too long for %1$s in one go (free plans have smaller limits). Try Gemini (handles very long content), or switch to answering in the AI app."</string>
     <string name="opt_frames">"🖼️ Also check video frames"</string>
     <string name="opt_frames_sum">"Picks frames that look like charts, figures or text slides and gives them to the AI. Downloads the video too, so it uses more data: Wi-Fi recommended"</string>
     <string name="frames_downloading">"Downloading video frames…"</string>

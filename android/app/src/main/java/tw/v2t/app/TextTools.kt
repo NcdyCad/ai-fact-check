@@ -1,6 +1,8 @@
 package tw.v2t.app
 
 import org.json.JSONObject
+import org.json.JSONTokener
+import org.json.JSONArray
 
 /** 純文字處理（不碰 Android 介面），方便單獨測試 */
 object TextTools {
@@ -26,7 +28,7 @@ object TextTools {
                 val e = ev.getJSONObject(i)
                 val segs = e.optJSONArray("segs") ?: continue
                 val sb = StringBuilder()
-                for (j in 0 until segs.length()) sb.append(segs.getJSONObject(j).optString("utf8"))
+                for (j in 0 until segs.length()) sb.append(segs.getJSONObject(j).str("utf8"))
                 val t = sb.toString().replace("\n", " ").trim()
                 if (t.isNotEmpty()) lines.add(e.optLong("tStartMs", 0) / 1000.0 to t)
             }
@@ -42,7 +44,7 @@ object TextTools {
                 if (l.isEmpty() || "-->" in l || l.startsWith("WEBVTT") || l.startsWith("Kind:") || l.startsWith("Language:")) continue
                 // 只有數字的一行：緊接著時間軸的是字幕編號，要丟；其他的是字幕內容（例如「2024」），要留
                 if (l.all { it.isDigit() } && all.getOrNull(i + 1)?.contains("-->") == true) continue
-                lines.add(at to l.replace(Regex("<[^>]+>"), ""))
+                lines.add(at to decodeEntities(l.replace(Regex("<[^>]+>"), "")))   // 「A &amp; B」→「A & B」
             }
         }
         val dd = ArrayList<Pair<Double, String>>()
@@ -65,7 +67,7 @@ object TextTools {
     /** 聽寫結果偵測到的語言：verbose_json 的 language，或 gpt-transcribe 的 languages[0].code */
     fun heardLang(body: String): String = runCatching {
         val j = JSONObject(body)
-        j.optString("language").ifEmpty { j.optJSONArray("languages")?.optJSONObject(0)?.optString("code").orEmpty() }
+        j.str("language").ifEmpty { j.optJSONArray("languages")?.optJSONObject(0)?.str("code").orEmpty() }
     }.getOrNull().orEmpty()
 
     /**
@@ -76,16 +78,16 @@ object TextTools {
     fun cleanWhisper(body: String, prompt: String, cues: MutableList<FrameScore.Cue>? = null, log: (String) -> Unit = {}): String {
         val j = runCatching { JSONObject(body) }.getOrNull() ?: return body.trim()
         val segs = j.optJSONArray("segments")
-        log("Whisper 判斷語言：${j.optString("language", "?")}；原始全文：${j.optString("text").trim().take(150)}")
+        log("Whisper 判斷語言：${j.str("language", "?")}；原始全文：${j.str("text").trim().take(150)}")
         if (segs == null) {
-            val t = j.optString("text").trim()
+            val t = j.str("text").trim()
             log("沒有分段資料，全文：${t.take(200)}")
             return if (isJunk(t, prompt)) "" else t
         }
         val kept = ArrayList<String>()
         for (i in 0 until segs.length()) {
             val sg = segs.getJSONObject(i)
-            val t = sg.optString("text").trim()
+            val t = sg.str("text").trim()
             val nsp = sg.optDouble("no_speech_prob", 0.0)
             val lp = sg.optDouble("avg_logprob", 0.0)
             // 與 OpenAI Whisper 官方相同的判斷：「沒人聲機率高」而且「信心低」才當成沒人說話
@@ -118,14 +120,31 @@ object TextTools {
 
     // ───── 網址 ─────
 
-    private val urlRe = Regex("https?://[^\\s<>\"'，。、！？；「」『』（）【】〔〕《》]+")
+    private const val URL_REST = "[^\\s<>\"'，。、！？；：「」『』（）【】〔〕《》]"
+    private val urlRe = Regex("https?://[^\\s<>\"'，。、！？；「」『』（）【】〔〕《》]+", RegexOption.IGNORE_CASE)
+    /** 沒寫 https:// 的網址：www. 開頭，或常見的影音、社群網站（一般文字裡的「3.5」「a.b」不能算） */
+    private val bareRe = Regex("(?<![\\w@./:-])(?:www\\.(?:[a-z0-9-]+\\.)+[a-z]{2,}(?:[/?#]$URL_REST*)?|" +
+        "(?:m\\.|www\\.)?(?:youtube|facebook|instagram|tiktok|twitter|x|threads|bilibili)\\.com/$URL_REST+|" +
+        "(?:youtu\\.be|fb\\.watch|vt\\.tiktok\\.com|threads\\.net|b23\\.tv|ptt\\.cc|dcard\\.tw)/$URL_REST+)", RegexOption.IGNORE_CASE)
+
+    /** 使用者貼的文字裡的網址：（原文裡的寫法, 可以連線的網址）。沒寫 https:// 的常見網址也認得；沒有就 null */
+    fun findLink(t: String): Pair<String, String>? {
+        findUrl(t)?.let { u -> return u to Regex("^https?", RegexOption.IGNORE_CASE).replace(u) { it.value.lowercase() } }
+        val u = trimTail(bareRe.find(t)?.value ?: return null)
+        // 一大段文章裡剛好提到某個網站：要查的是文章，不是那個網站
+        return if (t.length - u.length > 120) null else u to "https://$u"
+    }
 
     /**
      * 從分享來的一段文字裡找出網址（後面黏著的標點去掉）。
      * 括號只在沒成對時才去掉：維基百科的 Mercury_(planet) 最後的「)」是網址的一部分。
      */
     fun findUrl(t: String): String? {
-        var u = urlRe.find(t)?.value ?: return null
+        return trimTail(urlRe.find(t)?.value ?: return null).ifEmpty { null }
+    }
+
+    private fun trimTail(u0: String): String {
+        var u = u0
         while (u.isNotEmpty()) {
             val c = u.last()
             val drop = when (c) {
@@ -137,7 +156,7 @@ object TextTools {
             if (!drop) break
             u = u.dropLast(1)
         }
-        return u.ifEmpty { null }
+        return u
     }
 
     /** 可以點開的網址（http/https、有主機名稱）：AI 回的引用來源只留這種，空白或亂碼的不算佐證 */
@@ -152,6 +171,14 @@ object TextTools {
     fun isVideoHost(host: String): Boolean {
         val h = host.lowercase().removePrefix("www.")
         return videoHosts.any { h == it || h.endsWith(".$it") }
+    }
+
+    /** YouTube 的頻道、播放清單、搜尋結果頁（不是某一支影片） */
+    fun isYtList(u: String): Boolean {
+        val m = Regex("(?i)^https?://(?:www\\.|m\\.|music\\.)?youtube\\.com(/[^?#]*)?(\\?[^#]*)?").find(u) ?: return false
+        if (Regex("[?&]v=").containsMatchIn(m.groupValues[2])) return false
+        return Regex("(?i)/?|/(playlist|results|feed(/.*)?|hashtag/.*|(@[^/]+|channel/[^/]+|c/[^/]+|user/[^/]+)" +
+            "(/(videos|shorts|streams|featured|playlists|podcasts|releases|about|community|posts))?)/?").matches(m.groupValues[1])
     }
 
     /** yt-dlp 說「這裡沒有影片」（純文字或純圖片貼文；YouTube 頻道沒有那個分頁） */
@@ -184,7 +211,9 @@ object TextTools {
     // ───── 網頁文字 ─────
 
     data class Page(val title: String, val desc: String, val site: String, val text: String,
-                    val images: List<String> = emptyList(), val url: String = "") {
+                    val images: List<String> = emptyList(), val url: String = "",
+                    /** 發布日期（2026-12-20）；網頁沒寫就空的 */
+                    val date: String = "") {
         /** 有沒有讀到可以拿來查證的內容 */
         val useful get() = text.length >= 50 || desc.length >= 15
     }
@@ -193,15 +222,20 @@ object TextTools {
     private val junkDesc = Regex("Log in|Log into|登入|登录|See posts, photos and more|Create an account|" +
         "JavaScript is not available|Enable JavaScript|請啟用 JavaScript", RegexOption.IGNORE_CASE)
 
-    fun decodeEntities(s: String): String = Regex("&(#x[0-9a-fA-F]+|#\\d+|[a-zA-Z]+);").replace(s) { m ->
+    private fun codePoint(c: Int) = if (Character.isValidCodePoint(c) && c != 0) String(Character.toChars(c)) else null
+
+    fun decodeEntities(s: String): String = Regex("&(#[xX][0-9a-fA-F]+|#\\d+|[a-zA-Z]+);").replace(s) { m ->
         val e = m.groupValues[1]
         when {
-            e.startsWith("#x") -> e.substring(2).toIntOrNull(16)?.let { String(Character.toChars(it)) } ?: m.value
-            e.startsWith("#") -> e.substring(1).toIntOrNull()?.let { String(Character.toChars(it)) } ?: m.value
+            // 超出範圍的編號（&#x110000;）原樣留著：以前會丟例外，整頁都讀不到
+            e.startsWith("#x") || e.startsWith("#X") -> e.substring(2).toIntOrNull(16)?.let(::codePoint) ?: m.value
+            e.startsWith("#") -> e.substring(1).toIntOrNull()?.let(::codePoint) ?: m.value
             else -> when (e) {
                 "amp" -> "&"; "lt" -> "<"; "gt" -> ">"; "quot" -> "\""; "apos" -> "'"; "nbsp" -> " "
                 "hellip" -> "…"; "mdash" -> "—"; "ndash" -> "–"; "ldquo" -> "“"; "rdquo" -> "”"
-                "lsquo" -> "‘"; "rsquo" -> "’"; "middot" -> "·"
+                "lsquo" -> "‘"; "rsquo" -> "’"; "middot" -> "·"; "bull" -> "•"; "copy" -> "©"; "reg" -> "®"
+                "deg" -> "°"; "times" -> "×"; "laquo" -> "«"; "raquo" -> "»"; "lsaquo" -> "‹"; "rsaquo" -> "›"; "euro" -> "€"; "yen" -> "¥"; "pound" -> "£"
+                "ensp", "emsp", "thinsp" -> " "; "zwnj", "zwj", "shy" -> ""
                 else -> m.value
             }
         }
@@ -233,33 +267,119 @@ object TextTools {
         if (junkDesc.containsMatchIn(desc)) desc = ""
         val site = meta(html, "og:site_name")
 
-        var h = html.replace(Regex("(?is)<(script|style|noscript|svg|header|footer|nav|aside|form|template)\\b.*?</\\1\\s*>"), " ")
+        val ld = jsonLd(html)
+        // 批踢踢的「是否年滿 18 歲」頁：不是文章，不能當成讀到了
+        if (Regex("(?i)action=\"/ask/over18").containsMatchIn(html)) return Page(title, "", site, "")
+
+        val cut = html.replace(Regex("(?is)<(title|script|style|noscript|svg|header|footer|nav|aside|template|button|select)\\b.*?</\\1\\s*>"), " ")
             .replace(Regex("(?s)<!--.*?-->"), " ")
-        Regex("(?is)<article\\b.*?</article\\s*>").findAll(h).maxByOrNull { it.value.length }?.let { h = it.value }
+            .replace(Regex("(?is)<div class=\"push\">.*?</div>"), " ")   // 批踢踢的推文不是文章內容
+        // 表單多半是登入、留言框；但有些網站（ASP.NET，很多政府網站）整頁都包在 <form> 裡，拿掉就什麼都沒了
+        val noForm = cut.replace(Regex("(?is)<form\\b.*?</form\\s*>"), " ")
+        var text = ""
+        for (body in listOf(noForm, cut).distinct()) {
+            val h = Regex("(?is)<article\\b.*?</article\\s*>").findAll(body).maxByOrNull { it.value.length }?.value
+            text = paragraphs(h ?: body)
+            if (text.length < SHORT) {
+                // 內文不是用 <p> 寫的（批踢踢、很多政府網站用 <div> 和 <br>），或 <article> 只是相關新聞的卡片
+                val more = listOfNotNull(h?.let { paragraphs(body) }, blocks(h ?: body), h?.let { blocks(body) }).firstOrNull { it.length >= SHORT }
+                if (more != null && more.length > text.length * 2) text = more
+            }
+            if (text.length >= SHORT) break
+        }
+        // 內容要跑程式才會出現的網頁：很多新聞網站另外附了一份給搜尋引擎看的全文
+        val body = clean(find(ld, "articleBody"))
+        if (text.length < 400 && body.length > text.length * 3 / 2) text = body
+        if (text.length > 8000) text = text.take(8000) + " …"
+        val date = meta(html, "article:published_time").ifEmpty { find(ld, "datePublished") }
+            .ifEmpty { itemprop(html, "datePublished") }
+        val imgs = listOf(meta(html, "og:image"), meta(html, "twitter:image")).filter { it.startsWith("http") }.distinct()
+        return Page(title, desc, site, text, imgs.take(1), meta(html, "og:url"), day(date))
+    }
+
+    /** 內文少於這個長度時，試試看別的抓法 */
+    private const val SHORT = 120
+
+    /** 用 <p>、標題、清單寫的內文（一般新聞、部落格） */
+    private fun paragraphs(h: String): String {
         val seen = HashSet<String>()
         // 太短的多半是選單、按鈕；但文章裡用句號結尾的短句要留（「此為假訊息。」這種更正聲明常常很短）
-        val sentence = Regex(".{2,}[。！？!?]$")
-        val paras = Regex("(?is)<(p|h[1-3]|li|blockquote)\\b[^>]*>(.*?)</\\1\\s*>").findAll(h)
+        return Regex("(?is)<(p|h[1-3]|li|blockquote)\\b[^>]*>(.*?)</\\1\\s*>").findAll(h)
             .map { it.groupValues[1].lowercase() to clean(it.groupValues[2]) }
             .filter { (tag, t) -> (t.length >= 8 || (tag in setOf("p", "blockquote") && sentence.matches(t))) &&
                 !junkDesc.containsMatchIn(t) && seen.add(t) }
-            .map { it.second }
-            .toList()
-        var text = paras.joinToString("\n")
-        if (text.length > 8000) text = text.take(8000) + " …"
-        val imgs = listOf(meta(html, "og:image"), meta(html, "twitter:image")).filter { it.startsWith("http") }.distinct()
-        return Page(title, desc, site, text, imgs.take(1), meta(html, "og:url"))
+            .joinToString("\n") { it.second }
+    }
+
+    private val sentence = Regex(".{2,}[。！？!?]$")
+    private val blockTag = Regex("(?i)</?(?:div|p|br|li|ul|ol|dl|dt|dd|tr|td|th|table|section|article|main|h[1-6]|blockquote|figure|figcaption|pre|hr|form|label)\\b[^>]*>")
+
+    /** 不靠 <p>：把所有區塊標籤當成換行，去掉整行都是連結的（選單、相關新聞） */
+    private fun blocks(h: String): String {
+        val a = h.replace(Regex("(?is)<a\\b[^>]*>(.*?)</a\\s*>")) { "\u0001" + it.groupValues[1].replace(Regex("<[^>]+>"), "") + "\u0002" }
+        val seen = HashSet<String>()
+        var prev = 0   // 上一行（空行不算）留下來的字數
+        return clean(blockTag.replace(a, "\n")).lines().filter { it.isNotBlank() }.mapNotNull { l ->
+            val link = Regex("\u0001[^\u0002]*").findAll(l).sumOf { it.value.length - 1 }
+            val t = l.replace("\u0001", "").replace("\u0002", "").trim()
+            // 接在長句後面的短行多半是斷行斷出來的（「him.」），不能漏；整行是網址的常常是文章附的出處
+            t.takeIf { (it.length >= 6 || sentence.matches(it) || prev >= 15 && link == 0 && it.any(Char::isLetterOrDigit)) &&
+                (link * 10 < it.length * 7 || it.startsWith("http")) && !junkDesc.containsMatchIn(it) && seen.add(it) }
+                .also { prev = it?.length ?: 0 }
+        }.joinToString("\n")
+    }
+
+    /** 網頁裡給搜尋引擎看的資料（JSON-LD） */
+    private fun jsonLd(html: String): List<Any> =
+        Regex("(?is)<script\\b[^>]*application/ld\\+json[^>]*>(.*?)</script\\s*>").findAll(html)
+            .mapNotNull { m -> runCatching { JSONTokener(m.groupValues[1].trim()).nextValue() }.getOrNull() }.toList()
+
+    /** 在 JSON-LD 裡找第一個叫 [key] 的文字欄位 */
+    private fun find(o: Any?, key: String): String = when (o) {
+        is JSONObject -> (o.opt(key) as? String)?.trim()?.ifEmpty { null }
+            ?: o.keys().asSequence().map { find(o.opt(it), key) }.firstOrNull { it.isNotEmpty() }
+        is JSONArray -> (0 until o.length()).asSequence().map { find(o.opt(it), key) }.firstOrNull { it.isNotEmpty() }
+        is List<*> -> o.asSequence().map { find(it, key) }.firstOrNull { it.isNotEmpty() }
+        else -> null
+    }.orEmpty()
+
+    private fun itemprop(html: String, name: String): String =
+        Regex("(?is)<[^>]+\\bitemprop\\s*=\\s*[\"']$name[\"'][^>]*>").find(html)?.value?.let { t ->
+            Regex("(?i)\\b(?:content|datetime)\\s*=\\s*[\"']([^\"']+)").find(t)?.groupValues?.get(1)
+        }.orEmpty()
+
+    /** 2026-12-19T23:30:00Z → 使用者時區的日期 2026-12-20；看不懂的時間格式只取日期部分，沒有日期就空的 */
+    internal fun day(iso: String, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String {
+        val m = Regex("^(\\d{4}-\\d{2}-\\d{2})(?:[T ](\\d{2}:\\d{2})(?::\\d{2})?(?:\\.\\d+)?\\s*(Z|[+-]\\d{2}:?\\d{2})?)?").find(iso.trim()) ?: return ""
+        val (d, t, z) = m.destructured
+        if (t.isEmpty() || z.isEmpty()) return d
+        return runCatching {
+            val off = if (z == "Z") "+0000" else z.replace(":", "")
+            val at = java.text.SimpleDateFormat("yyyy-MM-dd HH:mmZ", java.util.Locale.US).parse("$d $t$off")!!
+            java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { timeZone = zone }.format(at)
+        }.getOrDefault(d)
     }
 
     // ───── 擋機器人、社群貼文 ─────
 
-    /** Cloudflare 之類的「確認你是真人」頁面、或拒絕存取 */
-    private val botWall = Regex("Just a moment\\.\\.\\.|cf-chl-|challenge-platform|Attention Required! \\| Cloudflare|" +
-        "Verify you are human|Checking your browser|Pardon Our Interruption|Access Denied|Are you a robot|captcha-delivery|" +
-        "px-captcha|_Incapsula_Resource|請完成安全驗證|请完成安全验证|DDoS protection by", RegexOption.IGNORE_CASE)
+    /** 只有驗證頁才有的程式碼 */
+    private val botCode = Regex("cf-chl-|_cf_chl_opt|challenge-platform/h/\\w+/orchestrate|captcha-delivery|px-captcha|_Incapsula_Resource",
+        RegexOption.IGNORE_CASE)
+    /** 驗證頁會寫的字：正常文章也可能提到，所以頁面上幾乎沒有別的字時才算 */
+    private val botText = Regex("Just a moment\\.\\.\\.|Attention Required! \\| Cloudflare|Verify you are human|Checking your browser|" +
+        "Pardon Our Interruption|Access Denied|Are you a robot|請完成安全驗證|请完成安全验证|DDoS protection by", RegexOption.IGNORE_CASE)
+    private val codeBlock = Regex("(?is)<(script|style)\\b.*?</\\1>|<[^>]*>")
 
-    fun isBotWall(code: Int, html: String): Boolean =
-        (code == 403 || code == 429 || code == 503) || (html.length < 60_000 && botWall.containsMatchIn(html))
+    /**
+     * 是不是「請證明你不是機器人」的頁面。Cloudflare 在正常網頁裡也會放一段偵測程式
+     * （challenge-platform/scripts/jsd），以前看到就當成被擋，批踢踢這類網站明明讀到了卻被丟掉。
+     */
+    fun isBotWall(code: Int, html: String): Boolean {
+        if (code == 403 || code == 429 || code == 503) return true
+        if (html.length >= 60_000) return false
+        return botCode.containsMatchIn(html) ||
+            botText.containsMatchIn(html) && codeBlock.replace(html, " ").replace(Regex("\\s+"), " ").length < 1200
+    }
 
     /** 社群網站：貼文通常很短，圖片才是重點，順便把貼文圖片抓下來給 AI 看 */
     private val socialHosts = listOf("facebook.com", "fb.com", "threads.net", "threads.com", "instagram.com", "x.com",
@@ -273,7 +393,7 @@ object TextTools {
 
     fun isFacebook(host: String): Boolean {
         val h = host.lowercase()
-        return h.endsWith("facebook.com") || h.endsWith("fb.com") || h == "fb.watch"
+        return listOf("facebook.com", "fb.com", "fb.watch").any { h == it || h.endsWith(".$it") }   // notfacebook.com 不是
     }
 
     /** FB 官方的「嵌入貼文」網址：公開貼文不用登入就看得到全文 */
@@ -341,8 +461,12 @@ object TextTools {
         val i = lines.indexOfLast { it.trimStart('#', ' ', '*', '>').startsWith("💬") }
         if (i < 0) return null
         val head = lines[i].trimStart('#', ' ', '*', '>').removePrefix("💬").trim().trim('*')
+        // 整段被引號包起來才拿掉引號：「『喝熱水治癌』是假的」開頭的引號是內容的一部分
+        fun unquote(t: String): String {
+            val close = mapOf('"' to '"', '「' to '」', '『' to '』', '“' to '”')[t.firstOrNull()] ?: return t
+            return if (t.length > 2 && t.last() == close && t.indexOf(close, 1) == t.length - 1) t.substring(1, t.length - 1) else t
+        }
         fun clean(t: String) = t.removePrefix(">").trim().replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
-            .replace(Regex("^[\"「『“]|[\"」』”]$"), "")
         val out = ArrayList<String>()
         // 標題同一行後面就接著回覆（「💬 社群回覆：……」）。結尾是冒號的是引言（「可以這樣回：」），不是回覆
         val sameLine = head.substringAfter('：', "").ifEmpty { head.substringAfter(": ", "") }.trim()
@@ -357,9 +481,14 @@ object TextTools {
             if (t.isEmpty()) { if (out.any { it.isNotEmpty() }) break else continue }
             out.add(clean(t))
         }
-        val r = out.joinToString("\n").trim().replace(Regex("\n{3,}"), "\n\n")
+        // 社群回覆是要直接貼出去的純文字：[文字](網址) 換成「文字 網址」
+        fun finish(t: String) = unquote(Links.md.replace(t.trim()) { m ->
+            val (label, link) = m.destructured
+            if (Sources.numTitle(label) || label == link) link else "$label $link"
+        }).trim()
+        val r = finish(out.joinToString("\n").replace(Regex("\n{3,}"), "\n\n"))
         // 很短的回覆只寫在標題同一行（「💬 社群回覆：這則消息尚未證實。」），後面沒有別的
-        if (r.isEmpty() && inline) return clean(sameLine).ifEmpty { null }
+        if (r.isEmpty() && inline) return finish(clean(sameLine)).ifEmpty { null }
         return r.ifEmpty { null }
     }
 }

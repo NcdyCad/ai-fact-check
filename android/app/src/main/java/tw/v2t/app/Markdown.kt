@@ -15,14 +15,19 @@ import android.text.style.URLSpan
 object Markdown {
 
     /** 粗體、程式碼、[文字](網址)、斜體、裸露的長網址（只顯示網域，點了一樣開得到，畫面不會被網址塞滿） */
-    private val inline = Regex("\\*\\*(.+?)\\*\\*|__(.+?)__|`([^`]+)`|\\[([^\\]]+)]\\((https?://[^)\\s]+)\\)|(?<![*\\w])\\*([^*\\n]+)\\*(?!\\*)|" +
-        "(https?://[^\\s<>()\\[\\]（）「」『』，。、；！？]+)")
+    private val inline = Regex("\\*\\*(.+?)\\*\\*|__(.+?)__|`([^`]+)`|" + Links.MD +
+        "|(?<![*\\w])\\*(?!\\s)([^*\\n]+?)(?<!\\s)\\*(?!\\*)|" + Links.BARE, RegexOption.IGNORE_CASE)
+
+    private val br = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
 
     /** mark：網址 → 要接在連結後面的提醒（例如「⚠️ 未核對」），沒有就 null */
     fun render(md: String, accent: Int, sub: Int, indent: Int, mark: (String) -> String? = { null }): CharSequence {
         val sb = SpannableStringBuilder()
         var inCode = false
-        val lines = md.replace("\r", "").lines()
+        // AI 常在表格裡用 <br> 換行：表格的一列要留在同一行，其他地方就真的換行
+        val lines = md.replace("\r", "").lines().flatMap { l ->
+            if (!br.containsMatchIn(l)) listOf(l) else if (l.trim().startsWith("|")) listOf(br.replace(l, " ")) else br.split(l)
+        }
         for (raw in lines) {
             var line = raw.trimEnd()
             if (line.trimStart().startsWith("```")) { inCode = !inCode; continue }
@@ -98,7 +103,10 @@ object Markdown {
     fun shortUrl(u: String): String = "🔗" + host(u).ifEmpty { u }
 
     /** 網址實際連到的網域（去掉 www.）；https://good.com@evil.com/ 這種寫法連的是 evil.com */
-    fun host(u: String): String = runCatching { java.net.URL(u).host }.getOrNull().orEmpty().lowercase().removePrefix("www.")
+    fun host(u: String): String = runCatching {
+        // 瀏覽器把 \ 當成 /：https://evil.com\@good.com 開的是 evil.com，但 java.net.URL 會說是 good.com
+        java.net.URL(u.replace('\\', '/')).host
+    }.getOrNull().orEmpty().lowercase().removePrefix("www.")
 
     /** 搜尋服務自己的轉址網域：標題才是真正的網站，網域對使用者沒有意義（Gemini 的來源都是這種） */
     private val redirectHosts = setOf("vertexaisearch.cloud.google.com")
@@ -123,7 +131,7 @@ object Markdown {
             val g = m.groupValues
             when {
                 g[1].isNotEmpty() || g[2].isNotEmpty() -> {
-                    sb.append(g[1].ifEmpty { g[2] })
+                    appendInline(sb, g[1].ifEmpty { g[2] }, accent, sub, mark)   // 粗體裡面可能有連結
                     sb.setSpan(StyleSpan(Typeface.BOLD), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 g[3].isNotEmpty() -> {
@@ -144,11 +152,11 @@ object Markdown {
                     appendMark(sb, mark(g[5]), sub)
                 }
                 g[6].isNotEmpty() -> {
-                    sb.append(g[6])
+                    appendInline(sb, g[6], accent, sub, mark)
                     sb.setSpan(StyleSpan(Typeface.ITALIC), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 g[7].isNotEmpty() -> {
-                    val u = g[7].trimEnd('.', ',', ';', ':', '!', '?', '\'', '"')
+                    val u = Links.trimUrl(g[7])
                     sb.append(shortUrl(u))
                     sb.setSpan(URLSpan(u), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(ForegroundColorSpan(accent), st, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
